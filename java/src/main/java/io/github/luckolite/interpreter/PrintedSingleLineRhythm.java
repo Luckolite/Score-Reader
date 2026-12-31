@@ -125,10 +125,66 @@ final class PrintedSingleLineRhythm {
         return n.beamCount() == 0 && n.unbeamedDurationBeats() == 1 && n.augmentationDots() == 0;
     }
 
+    // A sloping common shaft can leave the two head centers outside the
+    // ordinary attack window. Keep a separately stemmed voice independent.
+    private boolean sharedShaft(ScoreNoteEvent a, ScoreNoteEvent b, int dir) {
+        if (a.stemDirection() == -dir || b.stemDirection() == -dir
+                || a.stemDirection() == 0 && b.stemDirection() == 0
+                || Math.abs(x(a) - x(b)) > gap * .45f
+                || Math.abs(y(a) - y(b)) < gap * .8f || Math.abs(y(a) - y(b)) > gap * 4.5f
+                || (y(a) - y(b)) * (a.staffStep() - b.staffStep()) >= 0) return false;
+        var near = dir * (y(a) - y(b)) < 0 ? a : b;
+        var far = near == a ? b : a;
+        float slope = (x(far) - x(near)) / (y(far) - y(near));
+        if (Math.abs(slope) > .21f) return false;
+        int length = Math.round(Math.abs(y(a) - y(b)) + 1.35f * gap);
+        for (int offset = Math.round(gap * .4f); offset <= gap * .81f; offset++) {
+            int hits = 0, blanks = 0;
+            for (int i = 0; i <= length; i++) {
+                float at = y(far) - dir * i;
+                float sx = x(far) + dir * offset + slope * (at - y(far));
+                if (dark(sx, at) || dark(sx + 1, at) || dark(sx - 1, at)) {
+                    hits++;
+                    blanks = 0;
+                } else if (++blanks > gap * .3f) break;
+            }
+            if (hits >= length * .89f) return true;
+        }
+        return false;
+    }
+
+    private boolean dottedDyads(List<ScoreNoteEvent> row) {
+        var a = row.get(0);
+        var b = row.get(1);
+        var c = row.get(2);
+        var d = row.get(3);
+        if (a.beamCount() != 0 || b.beamCount() != 0 || a.unbeamedDurationBeats() != 1
+                || b.unbeamedDurationBeats() != 1 || a.augmentationDots() + b.augmentationDots() != 1
+                || c.beamCount() != 1 || d.beamCount() != 1
+                || c.augmentationDots() != 0 || d.augmentationDots() != 0
+                || x(c) - x(b) < 2.5f * gap || x(c) - x(b) > 9 * gap) return false;
+        for (var n : row)
+            if (n.visualSize() != ScoreNoteEvent.VisualSize.FULL || n.followingRestBeats() != 0
+                    || n.leadingRestBeats() != 0 || (n.articulations() & NoteOrnament.GRACE) != 0
+                    || NoteOrnament.tremoloBeams(n.articulations()) > 0) return false;
+        int dir = a.stemDirection() != 0 ? a.stemDirection() : b.stemDirection();
+        var dotted = a.augmentationDots() == 1 ? a : b;
+        if (dir == 0 || !sharedShaft(a, b, dir) || !sharedShaft(c, d, dir)
+                || !dot(x(dotted), y(dotted))) return false;
+        for (int i = 0; i < 4; i++) {
+            var n = row.get(i);
+            float pos = i < 2 ? (a.positionInMeasure() + b.positionInMeasure()) / 2
+                    : (c.positionInMeasure() + d.positionInMeasure()) / 2;
+            row.set(i, n.withPositionInMeasure(pos).withBeamDotsAndStem(n.beamCount(), i < 2 ? 1 : 0, dir));
+        }
+        return true;
+    }
+
     private boolean repair(List<ScoreNoteEvent> row, List<Integer> owners,
             double expected, double actual, double silence, List<ScoreRestEvent> rests) {
         var first = row.get(0);
         var last = row.get(row.size() - 1);
+        if (silence == 0 && (expected == 0 || expected == 2) && row.size() == 4 && dottedDyads(row)) return true;
         if (silence == 0 && expected == 4 && row.size() == 2 && first.beamCount() == 0
                 && first.unbeamedDurationBeats() == 4 && first.augmentationDots() == 0
                 && last.positionInMeasure() == 1 && last.stemDirection() == 0

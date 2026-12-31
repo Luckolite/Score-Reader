@@ -199,6 +199,58 @@ final class NavigationSegnoGlyphs {
                 : null;
     }
 
+    /**
+     * An engraved return sign can touch the ending bracket or lose a slash tip.
+     * At a proved D.S. close, use the local staff instead of a component box.
+     * The two exposures must agree on the crossed body and both flank dots.
+     */
+    static boolean atClosingBar(byte[] gray, byte[] source, int width, int height,
+            MeasureRegion previous, MeasureRegion bar) {
+        if (gray == null || source == null || source == gray) return false;
+        float dx = (bar.left() + bar.right() - previous.left() - previous.right()) * width;
+        if (!(dx > 0)) return false;
+        float slope = (bar.top() + bar.bottom() - previous.top() - previous.bottom()) * height / dx;
+        float span = (bar.bottom() - bar.top()) * height - Math.abs(slope) * (bar.right() - bar.left()) * width;
+        float hint = span / 8.2f, edge = bar.right() * width;
+        float sample = edge - 3 * hint;
+        var frame = LocalDirectionRails.at(gray, source, width, height, previous, bar, sample, hint);
+        if (frame == null || !(frame.gap() >= 8 && frame.gap() <= 24)) return false;
+        float gap = frame.gap();
+        float center = frame.bottom() - 2 * gap + (edge - sample) * slope;
+        if (returnSign(gray, source, width, height, edge, center, gap, slope, false)) return true;
+        // A printed natural can move the box edge past the actual double rule.
+        // Search inside that edge only if the double rule and natural are both present.
+        float inner = edge - 2 * gap;
+        return CourtesyCancellationClosing.atClosingSign(gray, source, width, height, previous, bar, inner, gap)
+                && returnSign(gray, source, width, height, inner, center - 2 * gap * slope, gap, slope, true);
+    }
+
+    private static boolean returnSign(byte[] gray, byte[] source, int width, int height,
+            float edge, float center, float gap, float slope, boolean courtesy) {
+        int radius = Math.round(2.25f * gap), size = 2 * radius + 1;
+        byte[] prepared = new byte[size * size], original = new byte[size * size];
+        for (int i = 0; i < prepared.length; i++) {
+            float across = i % size - radius, rise = i / size - radius - 4 * gap;
+            int x = Math.round(edge + across - (!courtesy && Math.abs(slope) > .1f ? slope * rise : 0));
+            int y = Math.round(center + rise + slope * across);
+            if (x < 0 || x >= width || y < 0 || y >= height) return false;
+            prepared[i] = gray[y * width + x];
+            original[i] = source[y * width + x];
+        }
+        int tolerance = Math.round(.7f * gap);
+        for (int w = Math.max(16, Math.round(1.4f * gap)); w <= 2.25f * gap; w++)
+            for (int h = Math.round(1.15f * w); h <= 1.43f * w; h++)
+                for (int x = radius - tolerance - w / 2; x <= radius + tolerance - w / 2; x++)
+                    for (int b = Math.round(radius + 1.2f * gap); b <= Math.round(radius + 1.88f * gap); b++) {
+                        int y = b - h + 1;
+                        if (crossedBody(prepared, size, x, y, w, h) == 1
+                                && crossedBody(original, size, x, y, w, h) == 1) return true;
+                        if (courtesy && joined(prepared, size, x, y, x + w - 1, b, gap)
+                                && joined(original, size, x, y, x + w - 1, b, gap)) return true;
+                    }
+        return false;
+    }
+
     private static int crossedBody(byte[] ink, int stride, int left, int top, int w, int h) {
         int a = terminal(ink, top * stride + left, 1, stride, w, h);
         return a != 0 && a == terminal(ink, (top + h - 1) * stride + left + w - 1, -1, -stride, w, h) ? a : 0;

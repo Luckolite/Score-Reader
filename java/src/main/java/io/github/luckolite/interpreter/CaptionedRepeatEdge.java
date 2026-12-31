@@ -285,9 +285,20 @@ final class CaptionedRepeatEdge {
                             if (spacing >= gap * .62f && spacing <= gap * 1.32f
                                     && Math.abs((middle + upper) * .5f - center) <= gap * tolerance) {
                                 // Staff crossings interrupt local contrast even on an unbroken barline.
+                                // In a shaded photograph even bare paper can fall below
+                                // the nominal threshold. Require local paper on both sides.
                                 int dark = 0;
-                                for (int row = top; row <= bottom; row++)
-                                    if ((gray[row * width + x] & 255) < 158) dark++;
+                                for (int row = top; row <= bottom; row++) {
+                                    int at = row * width + x;
+                                    int value = gray[at] & 255;
+                                    if (value >= 158) continue;
+                                    if (value >= 105) {
+                                        double paper = Math.min(localMedian(gray, at, left, paperSamples),
+                                                localMedian(gray, at, right, paperSamples));
+                                        if (paper >= 120 && value + 16 >= paper) continue;
+                                    }
+                                    dark++;
+                                }
                                 if (dark >= (bottom - top + 1) * .92f) continue columns;
                                 return new DotPair(x, upper, middle);
                             }

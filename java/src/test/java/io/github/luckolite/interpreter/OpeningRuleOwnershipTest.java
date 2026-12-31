@@ -46,6 +46,18 @@ public final class OpeningRuleOwnershipTest {
         assertNull(CaptionedRepeatEdge.find(ink, 400, 240, 288, 120, 16, true));
     }
 
+    @Test public void shadedPaperSeparatesTwoDotsButCannotSplitAContinuousRule() {
+        var ink = mirrored(true);
+        for (int i = 0; i < ink.length; i++)
+            ink[i] = (byte) Math.min(145, ink[i] & 255);
+        assertNotNull(CaptionedRepeatEdge.find(ink, 400, 240, 288, 120, 16, true));
+        for (int y = 88; y <= 152; y++) {
+            Arrays.fill(ink, y * 400 + 271, y * 400 + 276, (byte) 0);
+            if ((y - 88) % 16 < 4) Arrays.fill(ink, y * 400 + 260, y * 400 + 287, (byte) 0);
+        }
+        assertNull(CaptionedRepeatEdge.find(ink, 400, 240, 288, 120, 16, true));
+    }
+
     @Test public void shiftedClosingRuleOwnsOnlyItsHeavyInkOnBothPlanes() {
         var ink = mirrored(true);
         var source = ink.clone();

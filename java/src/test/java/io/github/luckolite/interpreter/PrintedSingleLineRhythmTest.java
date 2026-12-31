@@ -180,6 +180,46 @@ public final class PrintedSingleLineRhythmTest {
         assertSame(corrected, apply(corrected, ink));
     }
 
+    @Test public void tiltedDottedChordNeedsBothShaftsAndThePrintedDot() {
+        var notes = List.of(
+                chordHead(60, 80, 5, 0, 0, 1), chordHead(64, 130, 0, 0, 1, 1),
+                chordHead(170, 80, 5, 1, 0, 1), chordHead(174, 120, 1, 1, 0, 0));
+        var page = page(notes).withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        var ink = blank();
+        for (int y = 48; y <= 130; y++) {
+            int dx = Math.round((y - 80) * .08f);
+            fill(ink, 71 + dx, 73 + dx, y, y);
+            if (y <= 120) fill(ink, 181 + dx, 183 + dx, y, y);
+        }
+        assertSame(page, apply(page, ink));
+        fill(ink, 88, 92, 128, 132);
+        var result = apply(page, ink);
+        assertEquals(1, result.notes().get(0).augmentationDots());
+        var unmarked = page.withMeterChanges(List.of());
+        assertEquals(result.notes(), apply(unmarked, ink).notes());
+        var triple = page(notes);
+        assertSame(triple, apply(triple, ink));
+        for (int i : new int[] {0, 2}) {
+            var upper = result.notes().get(i);
+            var lower = result.notes().get(i + 1);
+            assertEquals(upper.positionInMeasure(), lower.positionInMeasure(), 0);
+            assertEquals(upper.stemDirection(), lower.stemDirection());
+        }
+        assertSame(result, apply(result, ink));
+        var broken = ink.clone();
+        for (int y = 88; y <= 109; y++) Arrays.fill(broken, y * WIDTH + 170, y * WIDTH + 190, (byte) 255);
+        assertSame(page, PrintedSingleLineRhythm.apply(page, ink, broken, WIDTH, HEIGHT));
+        var opposed = page(List.of(notes.get(0), notes.get(1).withStemDirection(-1), notes.get(2), notes.get(3)))
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        assertSame(opposed, apply(opposed, ink));
+    }
+
+    private static ScoreNoteEvent chordHead(int x, int y, int step, int beams, int dots, int stem) {
+        return new ScoreNoteEvent(0, (x - 15f) / 270, step, 0, 1, y / (float) HEIGHT,
+                false, dots, beams, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, beams == 0 ? 1 : 0)
+                .withStemDirection(stem);
+    }
+
     private static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] ink) {
         return PrintedSingleLineRhythm.apply(score, ink, ink.clone(), WIDTH, HEIGHT);
     }

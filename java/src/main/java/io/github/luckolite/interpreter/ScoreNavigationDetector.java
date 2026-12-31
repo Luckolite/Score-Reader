@@ -442,7 +442,16 @@ final class ScoreNavigationDetector {
             directions.set(directions.indexOf(trigger),
                     new ScorePlaybackDirection(opticalCodaAnchors.get(trigger), ScorePlaybackDirection.Kind.TO_CODA));
         }
-        if (originMark != null && !closingSegnos.isEmpty()) {
+        boolean closing = !closingSegnos.isEmpty();
+        if (originMark != null && !closing && boundary >= 2 && boundary <= measures.size()
+                && origin < boundary - 1 && (boundary == measures.size()
+                        || measures.get(boundary).left() < measures.get(boundary - 1).left())
+                && NavigationSegnoGlyphs.atClosingBar(gray, source, width, height,
+                        measures.get(boundary - 2), measures.get(boundary - 1))) {
+            directions.add(new ScorePlaybackDirection(boundary - 1, ScorePlaybackDirection.Kind.SEGNO));
+            closing = true;
+        }
+        if (originMark != null && closing) {
             // The second printed Segno is at the very barline carrying this jump.
             // Preserve the printed sign and explicitly link the earlier destination.
             String id = "printed-coda-return:" + boundary + ":" + Math.round(jump.suffix().centerX() * width)

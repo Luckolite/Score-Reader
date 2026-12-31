@@ -298,4 +298,21 @@ public class NavigationSegnoGlyphsTest {
         Arrays.fill(faint, 88 * W, 101 * W, (byte) 255);
         assertFalse(NavigationSegnoGlyphs.ownsCloseFragment(gray, faint, W, H, 108, 94, 134, 15));
     }
+
+    @Test public void pairedReturnAboveLocalRailsNeedsBothDotsAndBothExposures() {
+        closeBody();
+        for (int y = 134; y <= 194; y += 15) line(8, y, 40, y);
+        var previous = new MeasureRegion(0, .20f, 102.5f / H, 225.5f / H);
+        var bar = new MeasureRegion(.22f, 113f / W, 102.5f / H, 225.5f / H);
+        assertFalse(NavigationSegnoGlyphs.atClosingBar(gray, gray.clone(), W, H, previous, bar));
+        dot(126, 103);
+        var partial = gray.clone();
+        dot(100, 113);
+        assertTrue(NavigationSegnoGlyphs.atClosingBar(gray, gray.clone(), W, H, previous, bar));
+        assertFalse(NavigationSegnoGlyphs.atClosingBar(gray, partial, W, H, previous, bar));
+        assertFalse(NavigationSegnoGlyphs.atClosingBar(gray, gray, W, H, previous, bar));
+        byte[] missing = gray.clone();
+        Arrays.fill(missing, 134 * W, 202 * W, (byte) 255);
+        assertFalse(NavigationSegnoGlyphs.atClosingBar(gray, missing, W, H, previous, bar));
+    }
 }

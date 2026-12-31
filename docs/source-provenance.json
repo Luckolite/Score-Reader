@@ -2885,20 +2885,20 @@
     "OpeningRuleOwnershipTest.java": {
       "license": "Apache-2.0",
       "review_note": "Require full containment within the heavy repeat bar and agreement on both rasters before rejecting a note mask.",
-      "reviewed_app_commit": "efb24fac9a136cea65a82dee8d8d2988cf7480c9",
+      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/OpeningRuleOwnershipTest.java",
-      "source_sha256": "e8eb4be5a62d70048b63981212ba78b32be913814cd402b5c8ecccb174508596",
-      "source_normalized_sha256": "e8eb4be5a62d70048b63981212ba78b32be913814cd402b5c8ecccb174508596",
+      "source_sha256": "1a0ea9e381021b5af48968e695c54940213274fdb72189824112ed1556f6c3d9",
+      "source_normalized_sha256": "1a0ea9e381021b5af48968e695c54940213274fdb72189824112ed1556f6c3d9",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/OpeningRuleOwnershipTest.java",
-      "standalone_sha256": "9960cbe0a63014d0f11f011726d8e0e5594c4775c74bb32c041322280a5a58ea",
-      "standalone_normalized_sha256": "9960cbe0a63014d0f11f011726d8e0e5594c4775c74bb32c041322280a5a58ea",
+      "standalone_sha256": "b4ed2f549ea47bc8096a90024a9868debb0177e35fe58a1fe08d08deaae89f77",
+      "standalone_normalized_sha256": "b4ed2f549ea47bc8096a90024a9868debb0177e35fe58a1fe08d08deaae89f77",
       "stem_evidence_review": "Require both image layers to verify a closing repeat at a measure boundary.",
       "beam_repeat_review": "Check quarter rest silhouette, paired beam and printed repeat ownership, preserving literal rests and independent pitches.",
       "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
       "repeat_rail_review": "Check both ends of tall masks against a confirmed closing repeat before splitting.",
       "repeat_shaft_review": "Check repeat borders and shaft ownership before accepting dots, tremolo fragments or a second beam.",
       "sloping_staff_review": "Check inclined staff assignment, double beam evidence and rests following flagged chords.",
-      "solo_geometry_and_rhythm_review": "Require agreement from local staff lines and stems while preserving independent voices and matching nearby articulations."
+      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
     },
     "BowedGraceSlurTest.java": {
       "license": "Apache-2.0",
@@ -4183,14 +4183,14 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Paired synthetic controls with the same source after namespace normalization.",
-      "source_sha256": "039ee0029c866cb0e6ef43a982ea46647fe905e773f5c8ca5909b612c3d6454a",
-      "source_normalized_sha256": "039ee0029c866cb0e6ef43a982ea46647fe905e773f5c8ca5909b612c3d6454a",
-      "standalone_sha256": "c88e1c3b72213a50e65bb0252fc62338ee5c6cf76e772af83132e09e2020f274",
-      "standalone_normalized_sha256": "c88e1c3b72213a50e65bb0252fc62338ee5c6cf76e772af83132e09e2020f274",
-      "reviewed_app_commit": "180864084c26089be49d2d6f0e1b1edef9eef5af",
+      "source_sha256": "c699b051e19b64bb12dc759f8b7c3e942a066a3bd78fbb91704bf8fb87ea2f41",
+      "source_normalized_sha256": "c699b051e19b64bb12dc759f8b7c3e942a066a3bd78fbb91704bf8fb87ea2f41",
+      "standalone_sha256": "4bb0980f7ffe89c99a93542b90f65a8a317197d206b6ccb90a5819127638997a",
+      "standalone_normalized_sha256": "4bb0980f7ffe89c99a93542b90f65a8a317197d206b6ccb90a5819127638997a",
+      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
       "printed_evidence_review": "Verify ink continuing into tilted rows and require open curls in the dark-core fallback.",
       "segno_frame_review": "Check the slash and both opposing terminals on source and corrected paper. Use measured staff clearance at the sign for tilted staves and bound clipped contours by local scale.",
-      "solo_geometry_and_rhythm_review": "Review visual ownership for ledger chords, solo notes, rests and signs, and anchor delayed moving voices with an independent rest and pulse."
+      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
     },
     "UntrackedEndingTest.java": {
       "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
@@ -11098,18 +11098,18 @@
     },
     "NavigationSegnoGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationSegnoGlyphs.java",
-      "source_sha256": "cc5879ff234e8d77d0687c331459246dc6eb8f20058382cd7df9c0d9b1594a02",
-      "reviewed_app_commit": "180864084c26089be49d2d6f0e1b1edef9eef5af",
-      "source_normalized_sha256": "cc5879ff234e8d77d0687c331459246dc6eb8f20058382cd7df9c0d9b1594a02",
+      "source_sha256": "0964af237a813b981421975fed6995126b2f7b90383549a410fdfbd59f9ae9f4",
+      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
+      "source_normalized_sha256": "0964af237a813b981421975fed6995126b2f7b90383549a410fdfbd59f9ae9f4",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NavigationSegnoGlyphs.java",
       "shared_detector_review": "Namespace-equivalent horizontal run capture. The faint-ink scan runs only when the stronger pass encounters intermediate ink.",
-      "standalone_sha256": "2ff1c5fc69c10ee99e99141d5cd01da5d5d387e0febc45f14b244d048982e431",
-      "standalone_normalized_sha256": "2ff1c5fc69c10ee99e99141d5cd01da5d5d387e0febc45f14b244d048982e431",
+      "standalone_sha256": "33fed04ab704ef02705ab94887a5701e16d060e7cf08e877977f447f4e8cb976",
+      "standalone_normalized_sha256": "33fed04ab704ef02705ab94887a5701e16d060e7cf08e877977f447f4e8cb976",
       "reviewed_source_state": "committed-app-source",
       "navigation_optical_review": "Both products require both exposures to corroborate dark dot cores.",
       "printed_evidence_review": "Verify ink continuing into tilted rows and require open curls in the dark-core fallback.",
       "segno_frame_review": "Check the slash and both opposing terminals on source and corrected paper. Use measured staff clearance at the sign for tilted staves and bound clipped contours by local scale.",
-      "solo_geometry_and_rhythm_review": "Review visual ownership for ledger chords, solo notes, rests and signs, and anchor delayed moving voices with an independent rest and pulse."
+      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
     },
     "NavigationSignGlyphs.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/NavigationSignGlyphs.java",
@@ -15768,18 +15768,19 @@
     },
     "ScoreNavigationDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationDetector.java",
-      "source_sha256": "1826f90a29a7dcfd7d47e9388d5d9b7d5e3886aff5b0d9e2997bee425a3f1770",
-      "source_normalized_sha256": "1826f90a29a7dcfd7d47e9388d5d9b7d5e3886aff5b0d9e2997bee425a3f1770",
+      "source_sha256": "4d278e0102f4bd1d9820cb61b6f5ddf158c3e30ff05ab1cd975d32b05eec414c",
+      "source_normalized_sha256": "4d278e0102f4bd1d9820cb61b6f5ddf158c3e30ff05ab1cd975d32b05eec414c",
       "review_note": "Coalesce overlaid OCR words and resolve coincident numbered Coda labels before attaching signs. Leave independent lines and contradictory complete jumps to traversal. Skip impossible split prefixes.",
-      "standalone_sha256": "9bb195dbdfdd7c35079c1e118e71c692bd5fde31c271da208176798cb9b36a2b",
+      "standalone_sha256": "a8368bf4dd2bb848c31b883cd845d413b0899ac717dd4a6c87706aca43cb2d57",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "5409f6b7cf042735eb631166aa9b947087bca12e",
+      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNavigationDetector.java",
       "recognition151_review_note": "Both producers retain raised Segno destinations, PDF navigation evidence, and the shared-barline Segno rule.",
-      "standalone_normalized_sha256": "9bb195dbdfdd7c35079c1e118e71c692bd5fde31c271da208176798cb9b36a2b",
+      "standalone_normalized_sha256": "a8368bf4dd2bb848c31b883cd845d413b0899ac717dd4a6c87706aca43cb2d57",
       "shared_direction_review": "Namespace-equivalent printed navigation and owner selection. NavigationEvidencePolicy preserves numbered coda, repeat qualifier, and trailing system behavior of the paired build. ASCII separators use a direct scan. Non-ASCII text keeps the original runtime regex.",
       "navigation_optical_review": "Both products require a verified below-system suffix, prior Segno when applicable, optical trigger at a barline, and labelled Coda destination.",
-      "printed_evidence_review": "Locate faint crossed rings on paired rasters and bind the destination to measured opening rails when caption height is distorted."
+      "printed_evidence_review": "Locate faint crossed rings on paired rasters and bind the destination to measured opening rails when caption height is distorted.",
+      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
     },
     "ScoreNavigationNoteProjection.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNavigationNoteProjection.java",
@@ -22279,14 +22280,14 @@
     },
     "CaptionedRepeatEdge.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatEdge.java",
-      "source_sha256": "66497c2f901e4e4d4cd09fedf2ddefa96f4ed16b38e8f0c7f4eddd84d7f3d0a8",
-      "source_normalized_sha256": "66497c2f901e4e4d4cd09fedf2ddefa96f4ed16b38e8f0c7f4eddd84d7f3d0a8",
+      "source_sha256": "2c3199898f2fd43ac6cb6a3acebcb73ae392b313fd25d2484054707f70a0869d",
+      "source_normalized_sha256": "2c3199898f2fd43ac6cb6a3acebcb73ae392b313fd25d2484054707f70a0869d",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/CaptionedRepeatEdge.java",
-      "standalone_sha256": "43596dfc3d90058a9424c60884be85af5a2fbaaaff3b6e6cc24971987f3dece2",
-      "reviewed_app_commit": "efb24fac9a136cea65a82dee8d8d2988cf7480c9",
+      "standalone_sha256": "2e2ff8c3ba2823c060c85b3f382837bd1d43a66f6e217705008b197ad2e4283f",
+      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
       "license": "Apache-2.0",
       "review_note": "Shared repeat evidence and playback helper. The committed source matches after line ending and namespace normalization.",
-      "standalone_normalized_sha256": "43596dfc3d90058a9424c60884be85af5a2fbaaaff3b6e6cc24971987f3dece2",
+      "standalone_normalized_sha256": "2e2ff8c3ba2823c060c85b3f382837bd1d43a66f6e217705008b197ad2e4283f",
       "attached_repeat_dot_review": "Both packages corroborate locally connected repeat dots with complete paired shafts on the same bar. A seedless repeat requires corroboration across staves.",
       "notation_review": "Confirm repeat edge strokes against the gutter and dots on both rasters.",
       "reviewed_source_state": "committed-app-source",
@@ -22298,7 +22299,7 @@
       "dyad_subdivision_review": "Check sloped repeat boundaries, crossed dyad strokes and subdivision support before interpreting harmonics or shortening dotted notes.",
       "repeat_rail_review": "Check both ends of tall masks against a confirmed closing repeat before splitting.",
       "repeat_shaft_review": "Check repeat borders and shaft ownership before accepting dots, tremolo fragments or a second beam.",
-      "solo_geometry_and_rhythm_review": "Require agreement from local staff lines and stems while preserving independent voices and matching nearby articulations."
+      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
     },
     "CaptionedRepeatOpeningMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/CaptionedRepeatOpeningMeter.java",
@@ -24814,10 +24815,12 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedSingleLineRhythm.java",
       "license": "Apache-2.0",
       "rhythm_figure_review": "Checks duration outliers in single-line bars against the original and prepared rasters.",
-      "source_sha256": "5a531dbbd77e822dbd0b162540b9a6d0e34891e341dd139389bb3096fc2fef70",
-      "source_normalized_sha256": "392509fdb1e0481dc85b9867feb5b0d3fae65542679a01019ab2973f7e359882",
-      "standalone_sha256": "20ea630aa7ef37bedd4cd4153996968c1a7768ffefebb22f029f3f6a388cd71d",
-      "standalone_normalized_sha256": "3ad268a50131a77126079562d56dc07c30b54945f2a29de572fefa63844029f6"
+      "source_sha256": "496d778d3c2ca0bfa359968cdbbea4019d310852b824e300ef5fe72a7cbf5996",
+      "source_normalized_sha256": "496d778d3c2ca0bfa359968cdbbea4019d310852b824e300ef5fe72a7cbf5996",
+      "standalone_sha256": "11816a189606ad3152461d1f9e5252338f567732496d43508b884394017d7b78",
+      "standalone_normalized_sha256": "11816a189606ad3152461d1f9e5252338f567732496d43508b884394017d7b78",
+      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
+      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
     },
     "PrintedTupletGroups.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTupletGroups.java",
@@ -24846,10 +24849,12 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedSingleLineRhythmTest.java",
       "license": "Apache-2.0",
       "rhythm_figure_review": "Procedural tests of rhythmic values, noteheads, beams and false attacks.",
-      "source_sha256": "062c98234b2e2f95d388a8aa1448d38db3d473e6e0f10770965af6ad55928297",
-      "source_normalized_sha256": "f4bc4960e551d77a982601001313c59e947285ef007af74ae779ac1ee6cdf37d",
-      "standalone_sha256": "2a415d88a61fa134aa2a22a2a60faf880d81a15e22d216d72fd3af47670e4862",
-      "standalone_normalized_sha256": "d481a849cc38b54f0773a66995e4e150a0cf84673fdce6d7761d8f6c43b16a56"
+      "source_sha256": "767982a52b8dbccfa2130a6c41a98790499c66077e64f9528a742cf00dafdf94",
+      "source_normalized_sha256": "767982a52b8dbccfa2130a6c41a98790499c66077e64f9528a742cf00dafdf94",
+      "standalone_sha256": "5e871a483d43307b615013e35bb5beeb067891fad3adc39548a174b9ca901b25",
+      "standalone_normalized_sha256": "5e871a483d43307b615013e35bb5beeb067891fad3adc39548a174b9ca901b25",
+      "reviewed_app_commit": "0320231df7357e6e0065dbf807738b27706b171f",
+      "solo_geometry_and_rhythm_review": "Check joined curls and local paper contrast before navigation and preserve shared timing on slanted chords."
     },
     "PrintedTupletGroupsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedTupletGroupsTest.java",
