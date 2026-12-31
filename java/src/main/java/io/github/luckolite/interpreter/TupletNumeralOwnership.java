@@ -10,6 +10,41 @@ import java.util.List;
 final class TupletNumeralOwnership {
     private TupletNumeralOwnership() {}
 
+    // A folio digit can follow an abbreviated word with a small baseline
+    // offset. The period and adjacent letter bodies must form one text run.
+    static boolean afterAbbreviation(Glyph glyph, byte[] ink, int width, int height) {
+        int h = glyph.bottom() - glyph.top() + 1;
+        if (h < 8 || h > 72 || glyph.left() < 3 * h) return false;
+        int left = Math.max(0, glyph.left() - 4 * h);
+        int right = glyph.left() - Math.round(.24f * h);
+        int top = Math.max(0, glyph.top() - h / 2);
+        int bottom = Math.min(height, glyph.bottom() + 1 + Math.round(.6f * h));
+        record Box(int left, int right, int bottom, int height) {}
+        var bodies = new java.util.ArrayList<Box>();
+        boolean complete = new PrintedInkComponents().scan(ink, width, left, top, right, bottom, 155,
+                (l,t,r,b,count) -> {
+                    if (l > left && r < right && t > top && b < bottom
+                            && Math.abs(b - glyph.bottom() - 1) <= .38f * h
+                            && count >= .026f * h * h && r - l <= 1.15f * h && b - t <= 1.34f * h)
+                        bodies.add(new Box(l, r, b, b-t));
+                    return bodies.size() < 16;
+                });
+        if (!complete || bodies.size() < 4) return false;
+        bodies.sort(java.util.Comparator.comparingInt(Box::right).reversed());
+        var period = bodies.get(0);
+        if (period.height() > .38f * h || period.right() - period.left() > .38f * h
+                || glyph.left() - period.right() > 1.1f * h) return false;
+        int prior = period.left(), tall = 0;
+        for (int i = 1; i <= 3; i++) {
+            var letter = bodies.get(i);
+            if (letter.height() < .56f * h || Math.abs(letter.bottom() - period.bottom()) > .16f * h
+                    || prior - letter.right() > .34f * h || letter.right() > prior + .12f * h) return false;
+            if (letter.height() >= .90f * h) tall++;
+            prior = letter.left();
+        }
+        return tall > 0 && tall < 3 && period.left() - prior >= 1.45f * h;
+    }
+
     /** An isolated letter can match a digit. Require a connected row of neighboring
      * letter bodies on its baseline before vetoing a detached numeral. */
     static boolean inLetterRun(Glyph glyph, byte[] gray, int width, int height) {

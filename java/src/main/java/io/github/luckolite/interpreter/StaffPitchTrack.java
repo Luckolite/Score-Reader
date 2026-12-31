@@ -229,6 +229,42 @@ final class StaffPitchTrack {
                         new float[] {width - 1, bottom + slope * (width - 1 - width * .5f), gap}));
     }
 
+    // A central tangent can point away from a bowed opening. Start at the
+    // outer bar and walk back to the center on two independent rule fits.
+    // Only replace a straight fallback and preserve its entire right half.
+    StaffPitchTrack ensembleOpening(byte[] gray, byte[] raw, int width, int height, int left) {
+        int center = width / 2;
+        if (verified || points.length != 2 || gray == raw || left < 0 || left > .30f * width
+                || points[0][0] != 0 || points[1][0] != width - 1 || Float.isFinite(tailStart)) return this;
+        float gap = points[0][2];
+        if (!(gap >= 9 && gap <= 26) || center - left < 20 * gap || center - left > 80 * gap) return this;
+        int start = left + Math.round(2 * gap);
+        float[] seed = at(start);
+        if (PrintedDirectionStaff.printedRules(gray, width, height, start, seed[0], gap) != null) return this;
+        var fit = PrintedDirectionStaff.nearbyPrintedRules(gray, width, height, start, seed[0], gap);
+        if (fit == null || Math.abs(fit[0] - seed[0]) < 1.35f * gap) return this;
+        float direction = Math.signum(fit[0] - seed[0]);
+        var samples = new ArrayList<float[]>();
+        int count = Math.max(4, Math.round((center - start) / (7 * gap)));
+        float drift = Float.POSITIVE_INFINITY;
+        for (int i = 0; i <= count; i++) {
+            int x = start + i * (center - start) / count;
+            var a = i == 0 ? fit : PrintedDirectionStaff.printedRules(gray, width, height, x, fit[0], fit[1]);
+            if (a == null || Math.abs(a[1] - gap) > .08f * gap || Math.abs(a[0] - fit[0]) > .55f * gap) return this;
+            var b = PrintedDirectionStaff.printedRules(raw, width, height, x, a[0], a[1]);
+            if (b == null || Math.abs(a[0] - b[0]) > .16f * gap || Math.abs(a[1] - b[1]) > .06f * gap) return this;
+            float[] prior = at(x);
+            float shift = direction * (a[0] - prior[0]);
+            if (shift > drift + .08f * gap || shift < -.18f * gap
+                    || i == count && Math.abs(shift) > .20f * gap) return this;
+            drift = shift;
+            fit = a;
+            samples.add(i == count ? new float[]{x, prior[0], prior[1]} : new float[]{x, a[0], a[1]});
+        }
+        samples.add(points[1]);
+        return new StaffPitchTrack(samples);
+    }
+
     // A central fit extrapolates the wrong slope before a bend. Require a
     // continuous run of five printed rules in both views, not a single shift.
     StaffPitchTrack extendOpening(byte[] gray, byte[] raw, int w, int h) {

@@ -3405,7 +3405,7 @@ final class OmrScoreInterpreter {
                                 localPitch[0], localGap, step))
                     step = 14;
             }
-            if (!unpitched && staff.count == 1 && step == -4 && attachedFirstLedger(
+            if (!unpitched && step == -4 && firstLedgerSpace(staff.count,
                     gray, annotationGray, width, height, head.centerX, head.centerY, localBottom, localGap))
                 step = -3;
             else if (!unpitched && staff.count == 1 && step == -3
@@ -37822,15 +37822,19 @@ final class OmrScoreInterpreter {
             if (!projected && (staff.count < 3 || !staff.printedSlope || staff.printedPhase || staff.clipped != null
                     || staff.pitchTrack == null || staff.pitchTrack.verified())) continue;
             float mid = (staff.top + staff.bottom) * .5f / height;
-            int end = 0;
+            int start = width, end = 0;
             for (var bar : measures)
-                if (bar.top() < mid && bar.bottom() > mid) end = Math.max(end, Math.round(bar.right() * width));
+                if (bar.top() < mid && bar.bottom() > mid) {
+                    start = Math.min(start, Math.round(bar.left() * width));
+                    end = Math.max(end, Math.round(bar.right() * width));
+                }
             if (projected) {
                 var tail = CurvedStaffTrack.projectedTail(gray, raw, width, height, end,
                         staff.pitchBottom, staff.pitchGap, staff.pitchSlope, staff.pitchTrack);
                 if (tail != null) staff.pitchTrack = tail;
                 continue;
             }
+            staff.pitchTrack = staff.pitchTrack.ensembleOpening(gray, raw, width, height, start);
             staff.pitchTrack = CurvedStaffTrack.ensembleTail(gray, raw, width, height, end, staff.gap, staff.pitchTrack);
         }
     }
@@ -41576,6 +41580,17 @@ final class OmrScoreInterpreter {
     private static boolean tripleLowerLedgerSpace(byte[] gray, byte[] raw, int width, int height,
             Component head, float bottom, float gap) {
         return pairedLowerLedgerSpace(gray, raw, width, height, head, bottom, gap, 3);
+    }
+
+    // The same ledger that admits a distant ensemble head also owns its
+    // pitch when the projected staff rounds it onto a nonexistent second line.
+    static boolean firstLedgerSpace(int count, byte[] gray, byte[] raw, int w, int h,
+            float x, float y, float bottom, float gap) {
+        if (count == 1) return attachedFirstLedger(gray, raw, w, h, x, y, bottom, gap);
+        return count >= 3 && gray != raw && sameRaster(gray, raw)
+                && y >= bottom + 1.65f * gap && y <= bottom + 2.05f * gap
+                && stretchedEnsembleLedger(gray, w, h, x, y, gap)
+                && stretchedEnsembleLedger(raw, w, h, x, y, gap);
     }
 
     /** Keep a first-ledger space when the gap below the short rule is stretched. */

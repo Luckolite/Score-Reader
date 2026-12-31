@@ -298,4 +298,40 @@ public class StaffPitchTrackTest {
         assertSame(chord, OmrScoreInterpreter.terminalBassReturns(chord, rests, bars, rows,
                 flag, flag.clone(), 320, 200).notes());
     }
+
+    private static byte[] bowedOpening() {
+        byte[] ink = new byte[1600 * 240];
+        Arrays.fill(ink, (byte)255);
+        for (int x = 160; x < 1500; x++) {
+            int bottom = Math.round(144 + Math.max(0,800-x)*.04f);
+            for (int rule = 0; rule < 5; rule++) {
+                int p = (bottom - 12*rule) * 1600 + x;
+                ink[p] = ink[p + 1600] = 0;
+            }
+        }
+        return ink;
+    }
+
+    @Test public void bowedEntranceRefitsOnlyTheUnsupportedSideOfALinearTrack() {
+        var line = StaffPitchTrack.linear(1600,144,12,0);
+        byte[] ink = bowedOpening();
+        var track = line.ensembleOpening(ink,ink.clone(),1600,240,220);
+        assertNotSame(line,track);
+        assertEquals(166,track.at(260)[0],1);
+        assertEquals(156,track.at(500)[0],1);
+        assertArrayEquals(line.at(800),track.at(800),.001f);
+        assertArrayEquals(line.at(1500),track.at(1500),.001f);
+        assertFalse(track.verifiedAt(1500));
+        assertSame(track,track.ensembleOpening(ink,ink.clone(),1600,240,220));
+    }
+
+    @Test public void isolatedOpeningOrGapInSecondImageCannotBendTrack() {
+        var line = StaffPitchTrack.linear(1600,144,12,0);
+        byte[] ink = bowedOpening();
+        byte[] broken = ink.clone();
+        for (int y = 0; y < 240; y++) Arrays.fill(broken,1600*y+420,1600*y+635,(byte)255);
+        assertSame(line,line.ensembleOpening(ink,broken,1600,240,220));
+        assertSame(line,line.ensembleOpening(ink,ink,1600,240,220));
+        assertSame(line,line.ensembleOpening(ink,ink.clone(),1600,240,720));
+    }
 }

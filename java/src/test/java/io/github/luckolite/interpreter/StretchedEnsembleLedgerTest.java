@@ -39,4 +39,15 @@ public class StretchedEnsembleLedgerTest {
         Arrays.fill(lower, 137 * W + 104, 137 * W + 137, (byte) 0);
         assertFalse(owns(lower));
     }
+
+    @Test public void pitchCorrectionRequiresTwoExposuresOfTheFirstLedger() {
+        var ink = page(true, true);
+        assertTrue(OmrScoreInterpreter.firstLedgerSpace(3, ink, ink.clone(), W, H, 120, 137, 108, 16));
+        assertFalse(OmrScoreInterpreter.firstLedgerSpace(3, ink, ink, W, H, 120, 137, 108, 16));
+        assertFalse(OmrScoreInterpreter.firstLedgerSpace(3, ink, page(true, false), W, H, 120, 137, 108, 16));
+        assertFalse(OmrScoreInterpreter.firstLedgerSpace(2, ink, ink.clone(), W, H, 120, 137, 108, 16));
+        var second = ink.clone();
+        for (int y = 136; y <= 139; y++) Arrays.fill(second, y * W + 104, y * W + 137, (byte) 0);
+        assertFalse(OmrScoreInterpreter.firstLedgerSpace(3, ink, second, W, H, 120, 137, 108, 16));
+    }
 }

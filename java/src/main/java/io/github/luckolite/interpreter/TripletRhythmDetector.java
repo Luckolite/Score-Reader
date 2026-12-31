@@ -1699,6 +1699,10 @@ final class TripletRhythmDetector extends TripletOnsetOwnership {
                         && b.indices().size() == 2 && c.indices().size() == 2
                         && fingersAboveStraightSixthCadence(gray, width, height, region, gap,
                                 numeral, groups, result, i, virtualStart, enclosingBar)) continue;
+                if (!bracket && !recoveredJoined && first.staffIndex() == first.staffCount() - 1
+                        && a.indices().get(0) >= virtualStart && c.indices().get(0) >= virtualStart
+                        && numeral.top() > region.bottom() * height + gap
+                        && TupletNumeralOwnership.afterAbbreviation(numeral, gray, width, height)) continue;
                 // Vertically stacked small numbers assign fingers to chord tones.
                 // They do not turn the surrounding three chord attacks into a tuplet.
                 if (a.indices().size() > 1

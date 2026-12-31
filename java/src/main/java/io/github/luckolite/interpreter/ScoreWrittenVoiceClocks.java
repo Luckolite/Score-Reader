@@ -259,7 +259,48 @@ final class ScoreWrittenVoiceClocks {
         return Double.NaN;
     }
 
+    // Resolve each stem direction on its own clock. A rest in one line can
+    // coincide with a sustained note in the other, even in a single staff.
+    static double restLedParallelOnset(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        if (voice.size() < 5 || voice.size() > 32 || voice.get(0).leadingRestBeats() != 0)
+            return Double.NaN;
+        int up = 0, down = 1, column = 0;
+        double result = Double.NaN;
+        for (int i = 0; i < voice.size();) {
+            float x = voice.get(i).positionInMeasure();
+            boolean top = false, bottom = false;
+            boolean owner = false;
+            do {
+                var note = voice.get(i++);
+                if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || note.crossStaffBeam() || note.tupletDivisor() != 1 || note.augmentationDots() != 0
+                        || note.beamCount() != 0 || note.followingRestBeats() != 0 || ScoreNoteTiming.grace(note)
+                        || note.positionInMeasure() < x || NoteOrnament.tremoloBeams(note.articulations()) != 0)
+                    return Double.NaN;
+                owner |= note == target;
+                if (note.stemDirection() == 1 && note.unbeamedDurationBeats() == 2 && note.leadingRestBeats() == 0) {
+                    top = true;
+                } else if (note.stemDirection() == -1 && note.unbeamedDurationBeats() == 1) {
+                    int before = down == 1 ? 1 : 0;
+                    if (note.leadingRestBeats() != before) return Double.NaN;
+                    bottom = true;
+                } else return Double.NaN;
+            } while (i < voice.size() && voice.get(i).positionInMeasure() - x <= SAME_ONSET_POSITION);
+            if (i < voice.size() && voice.get(i).positionInMeasure() - x < .06f) return Double.NaN;
+            if (top != (column == up) || bottom != (column == down)) return Double.NaN;
+            if (owner) result = column;
+            if (top) up += 2;
+            if (bottom) down++;
+            column++;
+        }
+        return column == beats && up == beats && down == beats ? result : Double.NaN;
+    }
+
     static double onsetBesideHold(ScoreNoteEvent target, List<ScoreNoteEvent> voice, double beats) {
+        if (target.staffCount() >= 2 && beats == 4) {
+            double onset = restLedParallelOnset(target, voice, beats);
+            if (Double.isFinite(onset)) return onset;
+        }
         if (beats == 2 && voice.size() >= 8) {
             double onset = voice.get(0).augmentationDots() == 0
                     ? insetChordOnset(target, voice) : chordsUnderDottedHold(target, voice);

@@ -102,4 +102,20 @@ public class CompetingTupletNumeralOwnershipTest {
                     bar, 16, W, H));
         }
     }
+
+    @Test public void detachedNumberAfterShiftedAbbreviationNeedsPrintedPunctuation() {
+        byte[] ink = new byte[W * H];
+        Arrays.fill(ink, (byte)255);
+        var digit = new TripletRhythmDetector.Glyph(200,300,211,319);
+        for (int i = 0; i < 3; i++) {
+            int x = 136 + 14*i;
+            int top = i == 1 ? 303 : 309;
+            for (int y = top; y < 324; y++) Arrays.fill(ink, y*W+x, y*W+x+10, (byte)0);
+        }
+        assertFalse(TupletNumeralOwnership.afterAbbreviation(digit,ink,W,H));
+        for (int y = 319; y < 324; y++) Arrays.fill(ink, y*W+179, y*W+184, (byte)0);
+        assertTrue(TupletNumeralOwnership.afterAbbreviation(digit,ink,W,H));
+        for (int y = 309; y < 324; y++) Arrays.fill(ink, y*W+136, y*W+146, (byte)255);
+        assertFalse(TupletNumeralOwnership.afterAbbreviation(digit,ink,W,H));
+    }
 }

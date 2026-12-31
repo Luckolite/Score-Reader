@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "RestLedParallelTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals.",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/RestLedParallelTest.java",
+      "source_sha256": "30d130a7631b9ef511f8fe8a982d71c5b1a371d654c7a10f2d6fc6ea8801c909",
+      "source_normalized_sha256": "30d130a7631b9ef511f8fe8a982d71c5b1a371d654c7a10f2d6fc6ea8801c909",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/RestLedParallelTest.java",
+      "standalone_sha256": "14219913a0e9d603d3c0436db3b25beee90938cce5e2194eb4dada0a258f1005",
+      "standalone_normalized_sha256": "14219913a0e9d603d3c0436db3b25beee90938cce5e2194eb4dada0a258f1005"
+    },
     "ThreeEighthPickupTest.java": {
       "license": "Apache-2.0",
       "review_note": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings.",
@@ -3778,13 +3789,13 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Same terminal staff and flag regressions added to existing platform-specific test suites.",
-      "source_sha256": "d43b27119e093767106bedddc87d5e0c6eb5fc668b50f6243f550dad39ce04a0",
-      "source_normalized_sha256": "d43b27119e093767106bedddc87d5e0c6eb5fc668b50f6243f550dad39ce04a0",
-      "standalone_sha256": "5ecd0c155b50251b02784aa61465704b2cbb6faf50df1893fa9ec9931ed1d1f3",
-      "standalone_normalized_sha256": "5ecd0c155b50251b02784aa61465704b2cbb6faf50df1893fa9ec9931ed1d1f3",
-      "reviewed_app_commit": "c5f3f98ef0280b2ab2da2876873e1c75d582c1a8",
+      "source_sha256": "55081d2522bd55b691b3fd8a62ec4c9cb544fe11f09f9f5fc11924ba3ef33ffa",
+      "source_normalized_sha256": "55081d2522bd55b691b3fd8a62ec4c9cb544fe11f09f9f5fc11924ba3ef33ffa",
+      "standalone_sha256": "43145010b6408527eb62364c07ca8db70eb7cd7dda10e9c7424dbb7d82750453",
+      "standalone_normalized_sha256": "43145010b6408527eb62364c07ca8db70eb7cd7dda10e9c7424dbb7d82750453",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
       "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters.",
-      "solo_geometry_and_rhythm_review": "Use printed rules and independent stems to preserve voice timing and pitch across camera angles."
+      "solo_geometry_and_rhythm_review": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals."
     },
     "ProjectedFirstLedgerTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ProjectedFirstLedgerTest.java",
@@ -12187,15 +12198,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "5b7ff2d5b964b1bbc4263e8a8538590df3d84cb50e6c7260b3b6617ef63e2971",
+      "source_sha256": "8e985da366eed125d4658326c5f87e39ddc4e1de172fe5686fc25aec8e7befdd",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "5b7ff2d5b964b1bbc4263e8a8538590df3d84cb50e6c7260b3b6617ef63e2971",
+      "source_normalized_sha256": "8e985da366eed125d4658326c5f87e39ddc4e1de172fe5686fc25aec8e7befdd",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "93325ea4fdd95313b7dbf702e32f749df581087da657d35fc51dd8188dbbb838",
+      "standalone_sha256": "1e2b69b372ca84fab9f8b3e88efe008936438422a50533a7d25a62b5cf8fc407",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "376c44246914b43140b5f7b5465421754fee3815",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -12206,7 +12217,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "93325ea4fdd95313b7dbf702e32f749df581087da657d35fc51dd8188dbbb838",
+      "standalone_normalized_sha256": "1e2b69b372ca84fab9f8b3e88efe008936438422a50533a7d25a62b5cf8fc407",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12519,7 +12530,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Review staff-local header ink, repeat post aliases, pickup clocks and phrase hooks at both endings."
+      "solo_geometry_and_rhythm_review": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -18068,14 +18079,14 @@
     },
     "StaffPitchTrack.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffPitchTrack.java",
-      "source_sha256": "22ee030dc90d8301a0c2e083c41d687302b5cd6f758888975cba0bc157593d0f",
-      "source_normalized_sha256": "e4565efe7b8cce8d5e29493a91e54a249468f7d28bba185d863542b5d4d040f1",
+      "source_sha256": "f69c8ed323241901abe681c4118dd917ca04486651df541baf86434aa4f2ccda",
+      "source_normalized_sha256": "db83192dbac9c1018c89aef700ec27c472ac81e8db766a8286a66a635a9d10d5",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "review_note": "Bound verified sampled staff authority to its observed horizontal range; retain existing local rule recovery outside it. Original generated rule regressions, no source-score pixels.",
       "reviewed_source_state": "committed-app-source",
       "source_state": "Reviewed preparatory app working-tree source; final functional adoption commit pending",
-      "standalone_sha256": "8eb784e5b19d7312872a3c95bccfd4c59baa34613016e0f7344a14126af91ebf",
-      "reviewed_app_commit": "dd6ce3892ae077279da79ad8c73c91191e635296",
+      "standalone_sha256": "1c87299b7f53db8e2be6f67323b89679dfc7afe4799ac107b14e8d13ef08f5a0",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
       "scoped_reviewed_app_commit": "6c4dabfcdb0108e8d4dcede82b09550f5b839c3f",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffPitchTrack.java",
       "literal_faint_quarter_review": {
@@ -18097,7 +18108,7 @@
         "app_commit": "fefff1f322489713f99d5d8eed1af6f745f9d6cb"
       },
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "8eb784e5b19d7312872a3c95bccfd4c59baa34613016e0f7344a14126af91ebf",
+      "standalone_normalized_sha256": "1c87299b7f53db8e2be6f67323b89679dfc7afe4799ac107b14e8d13ef08f5a0",
       "whole_staff_slur_review": "Slur-only supplemental capture after complete legacy capture uses unique raw whole-width five-rule/no-sixth proof on failed staff slots. Source-sealed, independently bounded, atomic refusal and valid larger-page legacy preservation. Default frame consumers and existing source IDs remain unchanged; existing broad head-row tolerance confers no new pitch/clock authority.",
       "app_optimization_port_review": "Uses the portable packed contrast mask and preserves source thresholds, staff phase and edge checks.",
       "shared_rail_row_support_review": {
@@ -18112,7 +18123,8 @@
       },
       "paired_source_review": "The app adds reuse of physical row projections to the same existing deskew retry sequence. Standalone already has its own cached projection, including its existing packed helper implementation.",
       "opening_ink_review": "Verify curved staff registration, detached rule fragments, ledger admission and terminal flags against both rasters.",
-      "curve_review": "Follow five printed lines before decoding a curved opening and require independent flat bowls and spines."
+      "curve_review": "Follow five printed lines before decoding a curved opening and require independent flat bowls and spines.",
+      "solo_geometry_and_rhythm_review": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals."
     },
     "StemEndBranchOwnership.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StemEndBranchOwnership.java",
@@ -18677,11 +18689,11 @@
         "integrated_app_normalized_sha256": "821fa7e9ac4f4c29bd00821cc39c86648178705533281574dadf7db6c70e37bc"
       },
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TripletRhythmDetector.java",
-      "source_sha256": "bb570c897cb7c6c7ed8ad4b8e6194559d589f922e0d560a073aa32b8f1b8bd60",
-      "source_normalized_sha256": "bb570c897cb7c6c7ed8ad4b8e6194559d589f922e0d560a073aa32b8f1b8bd60",
+      "source_sha256": "cfa9dfb254922f0e91b7e74219aca02c106f25222b36fce81b82701f77e9e3b1",
+      "source_normalized_sha256": "cfa9dfb254922f0e91b7e74219aca02c106f25222b36fce81b82701f77e9e3b1",
       "review_note": "Shared compound duplet call only. Retained platform-specific rest adapters.",
-      "standalone_sha256": "867d9adc2fca33051b756e1ae03d4885fe6b586b21902127408f6143ef9e9c0b",
-      "reviewed_app_commit": "ca35e7657630f670d195ba85a8afc06248755ac0",
+      "standalone_sha256": "b65ad1699361e4ece7aa36fbbf593c7c756eb603cc2b60ed938fdd8dc5fcee01",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
       "reviewed_app_base_commit": "e9ed7bb25697a8d657285ebd9bdef7bb8df15880",
       "scoped_reviewed_app_commit": "cb837eed837cdbe6f36214e34e0079053adae02c",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TripletRhythmDetector.java",
@@ -18715,7 +18727,7 @@
         "reviewed_app_commit": "c8206f732dbc4b1e09f8f4e184c252560a2712a2"
       },
       "recognition151_review_note": "Both include complete bracket and beam ownership, evidence-gated neutral pairs, source rest offsets, and correct chord/voice clocks. Standalone retains indexed groups and work reuse while preserving source note fields in ratio and rest copies.",
-      "standalone_normalized_sha256": "867d9adc2fca33051b756e1ae03d4885fe6b586b21902127408f6143ef9e9c0b",
+      "standalone_normalized_sha256": "b65ad1699361e4ece7aa36fbbf593c7c756eb603cc2b60ed938fdd8dc5fcee01",
       "dense_decode_performance_review": "Retains slope order, ink thresholds, shape and ownership. Both bracket searches share bounded call-local pixel probes and reject a slope only when remaining columns cannot meet a threshold.",
       "app_optimization_port_review": "Raw four eligibility and middle-band proof preserve app numeral callback order, including repeated observations needed by literal fallback.",
       "optimization_port_review": "Ports packed next-ink scanning using portable byte loads without replacing Android's existing component traversal.",
@@ -18736,7 +18748,7 @@
       "integrated_source_review": "Both check repeated seven-note runs against the source raster through readRepeatedSevens and BoundedTupletBeam. Staff geometry and enclosing bar evidence remain local to the two adapters.",
       "sequence44_review": "Shared compound duplet call only. Retained platform-specific rest adapters.",
       "accuracy_review": "Keep printed ratio identity, written grouping, and exact playable durations in ordinary measures. Preserve independently anchored terminal repeat playback.",
-      "solo_geometry_and_rhythm_review": "Match a damaged triplet numeral only on two independently confirmed neighboring beams in one voice."
+      "solo_geometry_and_rhythm_review": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals."
     },
     "TupletConsensusFont.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TupletConsensusFont.java",
@@ -23023,13 +23035,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreWrittenVoiceClocks.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreWrittenVoiceClocks.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "ca35e7657630f670d195ba85a8afc06248755ac0",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared opening bass, duple and common-time proof while retaining original timing-session order and nested result record owners.",
-      "source_sha256": "36fe858b949b36d1a6a5c42059ba11e24ff9cac5f2ce348eaf14dc130460a0d4",
-      "source_normalized_sha256": "36fe858b949b36d1a6a5c42059ba11e24ff9cac5f2ce348eaf14dc130460a0d4",
-      "standalone_sha256": "6c8b704806536e0d93fd8ac4c70e9a64579cf2dfb0ccdb5295a24c65d5846283",
-      "standalone_normalized_sha256": "6c8b704806536e0d93fd8ac4c70e9a64579cf2dfb0ccdb5295a24c65d5846283",
+      "source_sha256": "04df75ed679c06f08bcce06a12b39dddb5d3119466f5701efc0d851a74f97c32",
+      "source_normalized_sha256": "04df75ed679c06f08bcce06a12b39dddb5d3119466f5701efc0d851a74f97c32",
+      "standalone_sha256": "971b59f88b35999b0a3d04401533426e4e940671beede6f43a64924f2be61302",
+      "standalone_normalized_sha256": "971b59f88b35999b0a3d04401533426e4e940671beede6f43a64924f2be61302",
       "historical_piano_voice_review": "Exact source after Java namespace and newline normalization.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of ScoreWrittenVoiceClocks.",
       "sequence48_review": "Reviewed corresponding optical and timing changes in both implementations of ScoreWrittenVoiceClocks.",
@@ -23038,7 +23050,7 @@
       "opening_ink_review": "Require independent staff and symbol evidence before resolving header ownership, barline fragments, ledger notes and lower voice rhythm.",
       "delayed_voice_review": "Require complete written time, agreeing chord members and printed spacing before counting the delayed entrance once.",
       "opening_frame_review": "Check the two beam flanks against nearby stems and validate the voice clock against complete opposing chord spans.",
-      "solo_geometry_and_rhythm_review": "Keep augmentation on its voice and require a common shaft for attached dyad durations."
+      "solo_geometry_and_rhythm_review": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals."
     },
     "ScoreCrossStaffAttackClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreCrossStaffAttackClock.java",
@@ -23657,16 +23669,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralOwnership.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TupletNumeralOwnership.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "8faa455787f30ac77d13077ed9269ee7fd5e035c",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Reconciled against Music Sheets 1.19.1: Android/worker and standalone source match after namespace normalization.",
-      "source_sha256": "93548d2b4d929569801ce1ef42d6c2be70c406651637b90ddea4174413b7d940",
-      "source_normalized_sha256": "93548d2b4d929569801ce1ef42d6c2be70c406651637b90ddea4174413b7d940",
-      "standalone_sha256": "170bc201a1667af76ab8343455e2dede62ca4049314bc2b02ccaac96d831e1f3",
-      "standalone_normalized_sha256": "170bc201a1667af76ab8343455e2dede62ca4049314bc2b02ccaac96d831e1f3",
+      "source_sha256": "75c6b7699200b0bf99d8a474daf0742de2f6af3685db8289399e0a7052abac80",
+      "source_normalized_sha256": "75c6b7699200b0bf99d8a474daf0742de2f6af3685db8289399e0a7052abac80",
+      "standalone_sha256": "b6d908b95193490f457acd48d60bb08bf99485517fcb3e42a8f7f545dfbb7086",
+      "standalone_normalized_sha256": "b6d908b95193490f457acd48d60bb08bf99485517fcb3e42a8f7f545dfbb7086",
       "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes.",
       "opening_ink_review": "Check local rule geometry, dark paper and independent letter and beam evidence. Preserve true beam and numeral controls.",
-      "lyric_review": "Guard against numerals on text baselines while retaining independent beam and bracket evidence."
+      "lyric_review": "Guard against numerals on text baselines while retaining independent beam and bracket evidence.",
+      "solo_geometry_and_rhythm_review": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals."
     },
     "TupletNumeralSearch.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TupletNumeralSearch.java",
@@ -31936,14 +31949,15 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StretchedEnsembleLedgerTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StretchedEnsembleLedgerTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "e11dd2ea1a9a5473b5999dc05eff4819a4e79942f8698a9c7bfd551808f85da6",
-      "source_normalized_sha256": "e11dd2ea1a9a5473b5999dc05eff4819a4e79942f8698a9c7bfd551808f85da6",
-      "standalone_sha256": "489fb2b4e1cdc67a742c96b86d4480532b595b57c06562ed603122237e48c31e",
-      "standalone_normalized_sha256": "489fb2b4e1cdc67a742c96b86d4480532b595b57c06562ed603122237e48c31e",
-      "reviewed_app_commit": "f45fffd6fb0e246cd2b80c7f1030996ee7a02010",
+      "source_sha256": "28de35c6530eaf3b5508e8f27e47bcf0eec9f629818f280e6923f4a90e00cb7d",
+      "source_normalized_sha256": "28de35c6530eaf3b5508e8f27e47bcf0eec9f629818f280e6923f4a90e00cb7d",
+      "standalone_sha256": "36ad05cee21c904b65f97afb503896052a2775b33955dcb05af95c910c43c52a",
+      "standalone_normalized_sha256": "36ad05cee21c904b65f97afb503896052a2775b33955dcb05af95c910c43c52a",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
       "reviewed_source_state": "committed-app-source",
       "sequence47_review": "Procedural paired controls for StretchedEnsembleLedger.",
-      "review_note": "Procedural paired controls for StretchedEnsembleLedger."
+      "review_note": "Procedural paired controls for StretchedEnsembleLedger.",
+      "solo_geometry_and_rhythm_review": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals."
     },
     "AlignedEighthPickupTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/AlignedEighthPickupTest.java",
@@ -38958,12 +38972,13 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/CompetingTupletNumeralOwnershipTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CompetingTupletNumeralOwnershipTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "a2dcd016901a7934765bffb2df464a6060fbf4a5240a8e898c8014a0781ebf51",
-      "source_normalized_sha256": "a2dcd016901a7934765bffb2df464a6060fbf4a5240a8e898c8014a0781ebf51",
-      "standalone_sha256": "cbb0447af3787a764e7dbc013033dfb1c42b56e348f71bf55124ca707a0555ed",
-      "standalone_normalized_sha256": "cbb0447af3787a764e7dbc013033dfb1c42b56e348f71bf55124ca707a0555ed",
-      "reviewed_app_commit": "21ad926cfce3540a10737a35d4583bb0bad6de3e",
-      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes."
+      "source_sha256": "c9b770b52f58d9b8af471ef26354a4f08130e409e15a0a5dba8f7c9ac885b2d2",
+      "source_normalized_sha256": "c9b770b52f58d9b8af471ef26354a4f08130e409e15a0a5dba8f7c9ac885b2d2",
+      "standalone_sha256": "210c2c194781b08edc9f3cba73920c9e6f8cca76e38d097cbb79481046dffef2",
+      "standalone_normalized_sha256": "210c2c194781b08edc9f3cba73920c9e6f8cca76e38d097cbb79481046dffef2",
+      "reviewed_app_commit": "205f51774d97cdcf10ba7e595084990c8b075308",
+      "accuracy_review": "Require separately owned printed tuplets and use both raster planes to distinguish flag returns from rests and repeated quarter-rest silhouettes.",
+      "solo_geometry_and_rhythm_review": "Verify complete rest-led chord clocks, two-plane ledger and staff evidence, and reject detached footer numerals."
     },
     "DenseFlagClosure.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/DenseFlagClosure.java",
