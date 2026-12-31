@@ -336,4 +336,38 @@ public class ConfirmedCurvedPitchTest {
                     x, y, x-10, x+10, BOTTOM-GAP, GAP, 0));
         }
     }
+
+    @Test
+    public void steepFlanksNeedAgreementAndSurvivingMiddleRules() {
+        byte[] paper = new byte[WIDTH * HEIGHT];
+        Arrays.fill(paper, (byte) 240);
+        for (int x = 0; x < WIDTH; x++) {
+            int floor = BOTTOM + Math.round((x - 190) * .083f);
+            for (int i = 0; i < 5; i++) {
+                if ((i == 1 || i == 3) && Math.abs(x - 190) < 45) continue;
+                int at = (floor - i * 12) * WIDTH + x;
+                paper[at] = paper[at + WIDTH] = 17;
+            }
+        }
+        var frame = inclined(paper, paper.clone());
+        assertNotNull(frame);
+        assertEquals(BOTTOM, frame[0], 1.5f);
+        assertEquals(12, frame[1], .5f);
+        assertNull(inclined(paper, paper));
+        for (int center : new int[]{70, 190, 310}) {
+            var broken = paper.clone();
+            for (int y = 0; y < HEIGHT; y++)
+                Arrays.fill(broken, y*WIDTH+center-51, y*WIDTH+center+51, (byte)240);
+            assertNull(inclined(broken, paper));
+            assertNull(inclined(paper, broken));
+        }
+        assertNull(StaffLocalRules.inclinedMeasure(paper, paper.clone(), WIDTH, HEIGHT,
+                BOTTOM, 12, .083f, 96, 284));
+    }
+
+    private static float[] inclined(byte[] paper, byte[] raw) {
+        var fit = StaffLocalRules.inclinedMeasure(paper, raw, WIDTH, HEIGHT,
+                BOTTOM+11, 12, .047f, 96, 284);
+        return StaffLocalRules.inclinedHead(fit, paper, raw, WIDTH, HEIGHT, 190, BOTTOM-30, BOTTOM+11, 12);
+    }
 }

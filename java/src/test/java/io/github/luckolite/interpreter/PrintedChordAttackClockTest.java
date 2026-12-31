@@ -34,6 +34,28 @@ public final class PrintedChordAttackClockTest {
         }
     }
 
+    @Test public void unknownDirectionOnEitherMemberKeepsAProvenSingleStaffColumn() {
+        for (int unknown = 0; unknown < 2; unknown++) {
+            var notes = List.of(note(.12f, 0, 0).withStemDirection(unknown),
+                    note(.16f, 3, 0).withStemDirection(1 - unknown), note(.43f, 2, 0), note(.70f, 2, 0));
+            var page = score(notes).withBeamSource(source(notes.size(), 0, 1, 2));
+            try (var timing = ScoreNoteTiming.beginTimingSession(page)) {
+                assertEquals(3, ScoreNoteTiming.rhythmGroups(ScoreNoteTiming.measureVoice(notes.get(0), notes)).size());
+                assertEquals(ScoreNoteTiming.beatInMeasure(notes.get(0), notes, 2),
+                        ScoreNoteTiming.beatInMeasure(notes.get(1), notes, 2), .0001);
+            }
+        }
+    }
+
+    @Test public void opposedDirectionsStillSeparateProvenNeighbors() {
+        var notes = List.of(note(.12f, 0, 0), note(.16f, 3, 0).withStemDirection(-1),
+                note(.43f, 2, 0), note(.70f, 2, 0));
+        var page = score(notes).withBeamSource(source(notes.size(), 0, 1, 2));
+        try (var timing = ScoreNoteTiming.beginTimingSession(page)) {
+            assertEquals(4, ScoreNoteTiming.rhythmGroups(ScoreNoteTiming.measureVoice(notes.get(0), notes)).size());
+        }
+    }
+
     private static ScoreNoteEvent note(float x, int step, int measure) {
         return new ScoreNoteEvent(measure, x, step, 0, 1, .5f - step * .02f, false, 0, 1).withStemDirection(1);
     }

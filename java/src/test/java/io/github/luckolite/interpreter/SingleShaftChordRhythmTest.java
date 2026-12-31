@@ -244,4 +244,59 @@ public class SingleShaftChordRhythmTest {
         assertEquals(0, run().get(2).beamCount());
     }
 
+
+    static List<ScoreNoteEvent> tilted(int w, int h, byte[] labels, byte[] ink, byte[] raw,
+            float gap, float x, float y, float u, float v, int edge) throws Exception {
+        var root = OmrScoreInterpreter.class;
+        var head = Class.forName(root.getName()+"$Component").getDeclaredConstructors()[0];
+        var detected = Class.forName(root.getName()+"$DetectedNote");
+        var note = detected.getDeclaredConstructors()[0];
+        var event = detected.getDeclaredMethod("event");
+        head.setAccessible(true);
+        note.setAccessible(true);
+        event.setAccessible(true);
+        var row = new ArrayList<>();
+        for (int i = 0; i < 2; i++) {
+            float cx = i == 0 ? x : u, cy = i == 0 ? y : v;
+            int left = i == 0 ? Math.round(x-.6f*gap) : edge;
+            var oval = head.newInstance(180, left, left+14, (int)cy-5, (int)cy+5, cx, cy);
+            var e = new ScoreNoteEvent(0, .2f + i*.03f, 8-i*4, 0, 1, cy/h, false, 0, i, 2, 1f-i)
+                    .withBeamAndStem(i, -1, 1f-i).withArticulations(i == 0 ? NoteArticulation.STACCATO : 0);
+            row.add(note.newInstance(e, oval, gap));
+        }
+        var m = root.getDeclaredMethod("reconcileSingleShaftChords", List.class, byte[].class,
+                byte[].class, byte[].class, int.class, int.class);
+        m.setAccessible(true);
+        var result = new ArrayList<ScoreNoteEvent>();
+        for (var item : (List<?>) m.invoke(null, row, labels, ink, raw, w, h))
+            result.add((ScoreNoteEvent)event.invoke(item));
+        return result;
+    }
+
+    @Test public void tiltedOpeningNeedsOneAttachedBeamAndBothShaftImages() throws Exception {
+        Arrays.fill(gray, (byte)255);
+        Arrays.fill(labels, (byte)0);
+        for (int y = 50; y <= 82; y++) {
+            int x = Math.round(90 + 7*(y-50)/32f);
+            shaft(x, y, y);
+            shaft(x+1, y, y);
+        }
+        shaft(97, 82, 130);
+        for (int y = 130; y < 138; y++) {
+            Arrays.fill(labels, y*W+97, y*W+146, (byte)5);
+            Arrays.fill(gray, y*W+97, y*W+146, (byte)0);
+        }
+        var raw = gray.clone();
+        var found = tilted(W,H,labels,gray,raw,16,100,50,107,82,97);
+        assertEquals(1,found.get(0).beamCount());
+        assertEquals(found.get(0).positionInMeasure(),found.get(1).positionInMeasure(),0);
+        assertEquals(NoteArticulation.STACCATO,found.get(0).articulations());
+        Arrays.fill(raw, 94*W, 112*W, (byte)255);
+        assertEquals(0,tilted(W,H,labels,gray,raw,16,100,50,107,82,97).get(0).beamCount());
+        for (int y = 116; y < 123; y++) {
+            Arrays.fill(labels, y*W+97, y*W+146, (byte)5);
+            Arrays.fill(gray, y*W+97, y*W+146, (byte)0);
+        }
+        assertEquals(0,tilted(W,H,labels,gray,gray.clone(),16,100,50,107,82,97).get(0).beamCount());
+    }
 }

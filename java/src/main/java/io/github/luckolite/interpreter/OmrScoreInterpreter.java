@@ -65431,6 +65431,88 @@ final class OmrScoreInterpreter {
                 && bottom <= .47f*g && top-bottom >= .1f*g && middle <= top+1;
     }
 
+    // A skewed shared shaft can make the beam counter see different
+    // tips on the two heads. Check the shaft and rail before tying.
+    private static void linkedThird(List<DetectedNote> notes, int i,
+            byte[] gray, byte[] raw, int w, int h) {
+        int high = notes.get(i).head.centerY < notes.get(i+1).head.centerY ? i : i+1;
+        int low = high==i ? i+1 : i;
+        var a = notes.get(high);
+        var b = notes.get(low);
+        float g = a.staffGap;
+        var u = a.event;
+        var l = b.event;
+        if (g < 9 || g > 24 || u.staffCount()!=1 || l.staffCount()!=1
+                || u.measureIndex()!=l.measureIndex() || !plainStemMember(u) || !plainStemMember(l)
+                || u.articulations()!=0 || l.articulations()!=0
+                || Math.abs(a.head.centerX-b.head.centerX) > .3f*g
+                || b.head.centerY-a.head.centerY < .78f*g || b.head.centerY-a.head.centerY > 1.16f*g) return;
+        int interval = u.staffStep()-l.staffStep();
+        boolean displaced = interval==1 && u.beamCount()==2 && l.beamCount()==2;
+        boolean split = interval==2 && u.beamCount()+l.beamCount()==3 && Math.min(u.beamCount(),l.beamCount())==1;
+        boolean hook = interval==2 && u.beamCount()==0 && l.beamCount()==0
+                && u.unbeamedDurationBeats()==1 && l.unbeamedDurationBeats()==1;
+        if (!displaced && !split && !hook) return;
+        if (i>0 && notes.get(i-1).event.measureIndex()==u.measureIndex()
+                        && b.head.centerX-notes.get(i-1).head.centerX<g
+                || i+2<notes.size() && notes.get(i+2).event.measureIndex()==u.measureIndex()
+                        && notes.get(i+2).head.centerX-b.head.centerX<g) return;
+        int left = neighborThird(notes,i-2,b,g), right = neighborThird(notes,i+2,b,g);
+        if (displaced ? left!=2 || right!=2 : hook ? left!=1 : left!=2 && right!=2) return;
+        var shaft = fittedDyadShaft(gray,raw,w,h,a.head,b.head,g,24,2.4f,165);
+        var tip = attachedRawStem(raw,w,h,a.head,g);
+        if (tip==null || tip[2]!=-1 || a.head.centerY-tip[1]<2.6f*g || a.head.centerY-tip[1]>3.55f*g) return;
+        if (shaft==null || Math.abs(shaft.x-tip[0])>.28f*g) return;
+        if (displaced) {
+            notes.set(high,new DetectedNote(u.withStaffStep(l.staffStep()+2),a.head,g));
+            return;
+        }
+        if (!(((hook || left==2) && doubleRailTip(gray,raw,w,h,tip[0],tip[1],-1,g,hook))
+                || (!hook && right==2 && doubleRailTip(gray,raw,w,h,tip[0],tip[1],1,g,false)))) return;
+        notes.set(high,new DetectedNote(u.withBeamAndStem(2,1,0),a.head,g));
+        notes.set(low,new DetectedNote(l.withBeamAndStem(2,1,0).withPositionInMeasure(u.positionInMeasure()),b.head,g));
+    }
+
+    private static int neighborThird(List<DetectedNote> notes, int i, DetectedNote ref, float g) {
+        if (i<0 || i+1>=notes.size()) return 0;
+        var a=notes.get(i);
+        var b=notes.get(i+1);
+        if (a.head.centerY>b.head.centerY) { var t=a; a=b; b=t; }
+        float dx=Math.abs(b.head.centerX-ref.head.centerX);
+        if (dx<1.55f*g || dx>3.6f*g || Math.abs(a.head.centerX-b.head.centerX)>.32f*g
+                || a.event.measureIndex()!=ref.event.measureIndex() || b.event.measureIndex()!=ref.event.measureIndex()
+                || !plainStemMember(a.event) || !plainStemMember(b.event)
+                || b.event.staffStep()!=ref.event.staffStep() || a.event.staffStep()!=b.event.staffStep()+2
+                || Math.abs(b.head.centerY-ref.head.centerY)>.32f*g
+                || Math.abs(a.head.centerY-ref.head.centerY+g)>.36f*g
+                || a.event.beamCount()!=b.event.beamCount()) return 0;
+        return b.event.beamCount();
+    }
+
+    static boolean doubleRailTip(byte[] ink, byte[] raw, int w, int h,
+            int x, int y, int dir, float g, boolean hook) {
+        if (x<2*g || x>=w-2*g || y<0 || y>=h-2*g) return false;
+        int strong=0, clear=0, primary=0;
+        for (int j=Math.round((hook ? .22f : .3f)*g); j<=1.6f*g; j++) {
+            int p=y*w+x+dir*j;
+            int a=0,b=0;
+            boolean seam=false;
+            for (int k=Math.round(.12f*g); k<=1.28f*g; k++) {
+                int at=p+k*w;
+                if ((ink[at]&255)<138 && (raw[at]&255)<145) {
+                    if (k<=.60f*g) a++;
+                    if (k>=.88f*g) b++;
+                } else if (k>=.58f*g && k<=.93f*g && (ink[at]&255)>=150 && (raw[at]&255)>=130) seam=true;
+            }
+            if (a<.32f*g) continue;
+            primary++;
+            if (hook && j>=1.1f*g && b<=.13f*g) clear++;
+            if ((!hook || j<=.88f*g) && b>=.27f*g && seam) strong++;
+        }
+        return primary>=1.1f*g && (hook ? strong>=.24f*g && clear>=.27f*g : strong>=.52f*g);
+    }
+
+
     // A spur at a stem/rule crossing can either pull one mask upward or
     // split into a second component. Adjacent voicings nominate an interval,
     // but the displaced head and isolated returning flag must both be visible.
@@ -65530,6 +65612,7 @@ final class OmrScoreInterpreter {
     private static void confirmLevelBeams(List<DetectedNote> notes, byte[] gray, byte[] raw,
             int width, int height) {
         if (gray == raw || !sameRaster(gray,raw)) return;
+        for (int i=0; i+1<notes.size(); i++) linkedThird(notes,i,gray,raw,width,height);
         for (int i = notes.size()-1; i >= 0; i--) checkRepeatedDyad(notes,i,gray,raw,width,height);
         for (int i = notes.size()-1; i >= 0; i--)
             if (sharedShaftTip(notes, i, gray, raw, width, height)) notes.remove(i);
@@ -77300,6 +77383,21 @@ final class OmrScoreInterpreter {
             int width, int height, MeasureRegion measure, float[] nominal, RecoveredStaffHead recovered,
             boolean unpitched, List<Component> heads) {
         if (recovered != null) return new HeadFrames(recovered.phase, recovered.phase, false);
+        if (!unpitched && staff.index == 0 && staff.count <= 2 && staff.clipped == null
+                && staff.ledgerStepOffset == 0 && Math.abs(staff.pitchSlope) >= .03f
+                && staff.pitchTrack != null && !staff.pitchTrack.verifiedAt(head.centerX)
+                && head.centerX >= measure.left()*width && head.centerX <= measure.right()*width
+                && Math.abs(nominal[1] - staff.pitchGap) < .04f*staff.pitchGap
+                && Math.abs(nominal[0] - (staff.pitchBottom + staff.pitchSlope*(head.centerX-width*.5f))) < .04f*staff.pitchGap) {
+            if (staff.inclinedMeasure != measure) {
+                staff.inclinedMeasure = measure;
+                staff.incline = StaffLocalRules.inclinedMeasure(prepared, raw, width, height,
+                        staff.pitchBottom, staff.pitchGap, staff.pitchSlope, measure.left()*width, measure.right()*width);
+            }
+            var local = StaffLocalRules.inclinedHead(staff.incline, prepared, raw, width, height,
+                    head.centerX, head.centerY, nominal[0], nominal[1]);
+            if (local != null) return new HeadFrames(local, local, false);
+        }
         if (!unpitched && staff.index > 0 && staff.index + 1 < staff.count
                 && staff.pitchTrack != null && !staff.pitchTrack.verifiedAt(head.centerX)
                 && staff.clipped == null && staff.ledgerStepOffset == 0
@@ -94375,6 +94473,60 @@ final class OmrScoreInterpreter {
                 && (e.articulations() & NoteOrnament.GRACE) == 0 && e.visualSize() == ScoreNoteEvent.VisualSize.FULL;
     }
 
+    // The first shaft of a beam has no rail on its left. A tilted stem
+    // can place the two heads in separate horizontal attack windows.
+    private static boolean inclinedBeamStart(DetectedNote first, DetectedNote second,
+            byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        var up = first.head.centerY < second.head.centerY ? first : second;
+        var low = up == first ? second : first;
+        var a = up.event;
+        var b = low.event;
+        float gap = up.staffGap;
+        int x = low.head.minX, y = Math.round(low.head.centerY);
+        if (a.staffCount() != 1 || a.beamCount() != 0 || b.beamCount() != 1
+                || a.unbeamedDurationBeats() != 1 || a.stemDirection() > 0 || b.stemDirection() > 0
+                || !regularDenseBeamHead(a) || !regularDenseBeamHead(b)
+                || (a.articulations() & ~NoteArticulation.STACCATO) != 0 || b.articulations() != 0
+                || a.boundaryTies() != 0 || b.boundaryTies() != 0
+                || !(gap >= 9 && gap <= 26) || gray == raw || !sameRaster(gray, raw)
+                || labels == null || labels.length != gray.length || labels.length != (long) w*h
+                || x < 3*gap || x + 3*gap >= w || y + 6*gap >= h || up.head.centerY < 2*gap
+                || y - up.head.centerY < 1.25f*gap || y - up.head.centerY > 2.7f*gap
+                || attachedStemReach(labels,w,h,up.head,gap,true) > .5f*gap
+                || !tiltedSignShaft(gray,raw,w,low.head,up.head,gap)) return false;
+        int radius = Math.round(.26f*gap), reach = Math.round(2*gap);
+        int band = 0, end = 0, missing = 0;
+        for (int row = y + Math.round(.65f*gap); row <= y + 5.5f*gap; row++) {
+            int p = row*w+x;
+            if (row >= y + 1.6f*gap) {
+                int left = 0, right = 0;
+                for (int off = radius + 1; off <= reach; off++) {
+                    if (labels[p+off] == OmrMeasurePostProcessor.SYMBOL
+                            && (gray[p+off]&255) < 145 && (raw[p+off]&255) < 145) right++;
+                    if (labels[p-off] == OmrMeasurePostProcessor.SYMBOL
+                            && (gray[p-off]&255) < 145 && (raw[p-off]&255) < 145) left++;
+                }
+                if (right >= .8f*(reach-radius)) {
+                    if (left > radius || end != 0 || ++band > .9f*gap) return false;
+                    continue;
+                }
+            }
+            if (band > 0) {
+                if (band < .3f*gap) return false;
+                if (end == 0) end = row;
+                if (row > end + gap) return true;
+                continue;
+            }
+            boolean stem = false;
+            for (int k = p-radius; k <= p+radius; k++)
+                if (labels[k] == OmrMeasurePostProcessor.STEM_OR_REST
+                        && (gray[k]&255) < 145 && (raw[k]&255) < 145) stem = true;
+            if (stem) missing = 0;
+            else if (++missing > .25f*gap) return false;
+        }
+        return false;
+    }
+
     private static boolean inclinedDownChord(DetectedNote first, DetectedNote second, byte[] labels,
             byte[] gray, byte[] raw, int w, int h) {
         var upper = first.head.centerY < second.head.centerY ? first : second;
@@ -94482,13 +94634,15 @@ final class OmrScoreInterpreter {
             float gap = seed.staffGap;
             if (nextInStaff[i] < 0) continue;
             List<Integer> group = new ArrayList<>();
-            int inclinedPeer = -1;
+            int inclinedPeer = -1, widePeer = -1;
             boolean rhythmDiffers = false;
             for (int j = i; j >= 0; j = nextInStaff[j]) {
                 DetectedNote n = source.get(j);
                 float offset = Math.abs(n.head.centerX - seed.head.centerX);
                 if (raw != null && j != i && offset > .12f*gap && offset <= .32f*gap)
                     inclinedPeer = inclinedPeer == -1 ? j : -2;
+                else if (raw != null && offset > .32f*gap && offset <= .48f*gap)
+                    widePeer = widePeer == -1 ? j : -2;
                 if ((Math.abs(n.event.positionInMeasure() - seed.event.positionInMeasure()) < .002f
                                 || offset <= gap * .12f)
                         && offset < gap * 1.8f) {
@@ -94499,6 +94653,16 @@ final class OmrScoreInterpreter {
             }
             // Opposing-voice filtering only removes notes, so uniform rhythms stay uniform.
             var seedEvent = seed.event;
+            if (widePeer >= 0 && inclinedPeer == -1 && group.size() == 1 && !visited[widePeer]
+                    && inclinedBeamStart(seed, source.get(widePeer), labels, gray, raw, width, height)) {
+                var anchor = seed.event.beamCount() == 1 ? seed : source.get(widePeer);
+                int other = anchor == seed ? widePeer : i;
+                var n = source.get(other);
+                visited[i] = visited[widePeer] = true;
+                var event = n.event.withBeamAndStem(1, -1, 0).withPositionInMeasure(anchor.event.positionInMeasure());
+                result.set(other, new DetectedNote(event, n.head, n.staffGap));
+                continue;
+            }
             if (inclinedPeer >= 0 && group.size() == 1 && !visited[inclinedPeer]
                     && inclinedDownChord(seed, source.get(inclinedPeer), labels, gray, raw, width, height)) {
                 for (int member : new int[]{i, inclinedPeer}) {
@@ -103626,6 +103790,8 @@ final class OmrScoreInterpreter {
         List<float[]> curvedQuarters;
         StaffPitchTrack pitchTrack;
         StaffLocalRules.Curl curl, lowerCurl;
+        MeasureRegion inclinedMeasure;
+        StaffLocalRules.CurvedPhase incline;
         MeasureRegion bendMeasure;
         StaffLocalRules.Bend bend;
         SelectedMeasureOrigins.PhysicalMember provedContinuation;

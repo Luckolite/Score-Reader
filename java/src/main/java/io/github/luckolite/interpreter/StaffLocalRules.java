@@ -528,6 +528,42 @@ final class StaffLocalRules {
         return a;
     }
 
+    // Dense chords can obscure all five lines together. Interpolate only between
+    // agreeing measured flanks and check the surviving rules at the actual head.
+    static CurvedPhase inclinedMeasure(byte[] prepared, byte[] raw, int width, int height,
+            float floor, float gap, float slope, float left, float right) {
+        if (raw == prepared || prepared == null || raw == null || raw.length != (long) width * height
+                || prepared.length != raw.length || !Float.isFinite(floor+gap+slope+left+right)
+                || gap < 9 || gap > 26 || Math.abs(slope) < .03f || Math.abs(slope) > .16f
+                || right - left < 9*gap || right - left > 20*gap) return null;
+        left -= 2*gap;
+        right += 2*gap;
+        float low = floor + slope*(left-width*.5f), high = floor + slope*(right-width*.5f);
+        var a = flankPhase(prepared,raw,width,height,left,low,gap,slope);
+        if (a == null || Math.abs(a.gap()-gap) > .08f*gap || Math.abs(a.bottom()-low) < .25f*gap) return null;
+        var b = flankPhase(prepared,raw,width,height,right,high,gap,slope);
+        if (b == null || Math.abs(b.gap()-gap) > .08f*gap || Math.abs(a.gap()-b.gap()) > .04f*gap
+                || (a.bottom()-low)*(b.bottom()-high) <= 0) return null;
+        float tilt = (b.bottom()-a.bottom()) / (right-left);
+        if (Math.abs(tilt-a.slope()) > .025f || Math.abs(tilt-b.slope()) > .025f
+                || Math.abs(tilt-slope) < .018f) return null;
+        return new CurvedPhase(a.bottom() + (width*.5f-left)*tilt, (a.gap()+b.gap())*.5f, tilt);
+    }
+
+    static float[] inclinedHead(CurvedPhase frame, byte[] prepared, byte[] raw, int width, int height,
+            float x, float y, float floor, float gap) {
+        if (frame == null || !Float.isFinite(x+y+floor+gap)) return null;
+        float tilt = frame.slope(), spacing = frame.gap();
+        float bottom = frame.bottom() + (x-width*.5f)*tilt;
+        float step = (bottom-y)*2/spacing;
+        if (Math.abs(bottom-floor) < .4f*gap
+                || Math.abs(bottom-floor) > 1.35f*gap || step < -.25f || step > 8.25f
+                || Math.abs(step-Math.round(step)) > .27f
+                || !centralRules(prepared,width,height,x,bottom,spacing,tilt)
+                || !centralRules(raw,width,height,x,bottom,spacing,tilt)) return null;
+        return new float[]{bottom,spacing};
+    }
+
     // Verify the registered grid at the obscured column using two fresh
     // flank measurements. Never extend a one-sided estimate across a gap.
     static boolean bracketedFrame(byte[] prepared, byte[] raw, int width, int height,

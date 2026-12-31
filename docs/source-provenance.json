@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "LinkedThirdTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame.",
+      "reviewed_app_commit": "ebddb22754e3e7c0a08365747114b6262e04e496",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/LinkedThirdTest.java",
+      "source_sha256": "b6bf99c565bbf793814712f36fd87d67c68f683679f26774a32973024a885c4e",
+      "source_normalized_sha256": "b6bf99c565bbf793814712f36fd87d67c68f683679f26774a32973024a885c4e",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/LinkedThirdTest.java",
+      "standalone_sha256": "0589751dd126e08f11166c14f3bb50db22076d410e690c6a66c396fa487f2598",
+      "standalone_normalized_sha256": "0589751dd126e08f11166c14f3bb50db22076d410e690c6a66c396fa487f2598"
+    },
     "MarkedBodyTest.java": {
       "license": "Apache-2.0",
       "review_note": "Use shared stems and printed sign geometry to distinguish adjacent marks and confirm secondary rails.",
@@ -4783,12 +4794,14 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedChordAttackClockTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedChordAttackClockTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "4ace70a3ed184fa31e5074782c286a518a1df4050ece080ab1b8073dc59958c6",
-      "source_normalized_sha256": "4ace70a3ed184fa31e5074782c286a518a1df4050ece080ab1b8073dc59958c6",
-      "standalone_sha256": "2ea1e6fc68195a3faae8c2998bdf2e09a19d9828560ab0de974255d5bcf2e86c",
-      "standalone_normalized_sha256": "2ea1e6fc68195a3faae8c2998bdf2e09a19d9828560ab0de974255d5bcf2e86c",
+      "source_sha256": "96234aa288dd5cd617967ade5071ebde1bdcbb7757696d1d6760196f62a7589b",
+      "source_normalized_sha256": "96234aa288dd5cd617967ade5071ebde1bdcbb7757696d1d6760196f62a7589b",
+      "standalone_sha256": "c7ba91f5c37d334b1711feb974f46a78afe885de42e01fb8b2d8fc7b37a44293",
+      "standalone_normalized_sha256": "c7ba91f5c37d334b1711feb974f46a78afe885de42e01fb8b2d8fc7b37a44293",
       "scoped_reviewed_app_commit": "42d22548ca96afabb2f35a4a6488dbcbe316a63c",
-      "physical_staff_beam_review": "Original paired clock checks verify a shared printed attack and preserve unrelated attacks and unproven proximity."
+      "physical_staff_beam_review": "Original paired clock checks verify a shared printed attack and preserve unrelated attacks and unproven proximity.",
+      "reviewed_app_commit": "ebddb22754e3e7c0a08365747114b6262e04e496",
+      "solo_geometry_and_rhythm_review": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame."
     },
     "IsolatedInteriorAxisTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/IsolatedInteriorAxisTest.java",
@@ -11915,15 +11928,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "eea2bf75f136983ba4a72864e7c6ea668889faa3274736c8197cca1f6aa6c7f4",
+      "source_sha256": "b4a35b6ff81ffa30f7a8c1790f7dc9a106e15da918d7e5bd506feac2a7e79069",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "eea2bf75f136983ba4a72864e7c6ea668889faa3274736c8197cca1f6aa6c7f4",
+      "source_normalized_sha256": "b4a35b6ff81ffa30f7a8c1790f7dc9a106e15da918d7e5bd506feac2a7e79069",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "cdea79d1cb23b95a7792bf6f0f6638562e18fa9b1462c50968a66c1a90e53040",
+      "standalone_sha256": "e8773d7e207d7f275010daef6da0c089bd2b882d8e5c6e9c7927bb11452211e3",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "ea3f0bc18449d3457cdfab1c80057105ff617abb",
+      "reviewed_app_commit": "ebddb22754e3e7c0a08365747114b6262e04e496",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11934,7 +11947,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "cdea79d1cb23b95a7792bf6f0f6638562e18fa9b1462c50968a66c1a90e53040",
+      "standalone_normalized_sha256": "e8773d7e207d7f275010daef6da0c089bd2b882d8e5c6e9c7927bb11452211e3",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -12247,7 +12260,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Use shared stems and printed sign geometry to distinguish adjacent marks and confirm secondary rails."
+      "solo_geometry_and_rhythm_review": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -15414,15 +15427,16 @@
     "SingleShaftChordRhythmTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SingleShaftChordRhythmTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SingleShaftChordRhythmTest.java",
-      "source_sha256": "d255e26c5349fc6c24cce3474e038a48696f9de0cce4ddf0bd51d4a84958e0a1",
-      "source_normalized_sha256": "d255e26c5349fc6c24cce3474e038a48696f9de0cce4ddf0bd51d4a84958e0a1",
-      "standalone_sha256": "18d7f11cec5ef61243951116117c71af458b2358c24ea654283db8ae004f2fb3",
-      "reviewed_app_commit": "3f06ec09140b977d09f2fb63b5ea6589343d9f80",
+      "source_sha256": "d2fbb3704dffbbea277da3f21af10c10fb4419979f92155f69f4a2778000cd97",
+      "source_normalized_sha256": "d2fbb3704dffbbea277da3f21af10c10fb4419979f92155f69f4a2778000cd97",
+      "standalone_sha256": "b2be6085da3bb91dff841d160cc002c8eedd73eb87cdcba2545dd37aad26a830",
+      "reviewed_app_commit": "ebddb22754e3e7c0a08365747114b6262e04e496",
       "license": "Apache-2.0",
       "review_note": "Equivalent generated bare shaft, detached tie ink, and connected flag fixtures. Each port constructs its own note event record.",
-      "standalone_normalized_sha256": "18d7f11cec5ef61243951116117c71af458b2358c24ea654283db8ae004f2fb3",
+      "standalone_normalized_sha256": "b2be6085da3bb91dff841d160cc002c8eedd73eb87cdcba2545dd37aad26a830",
       "reviewed_source_state": "committed-app-source",
-      "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer."
+      "opposing_stem_review": "Protect independent opposing rhythms when an interior head has no clear stem and verify curved slur paths on both rasters before excluding a beam layer.",
+      "solo_geometry_and_rhythm_review": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame."
     },
     "LedgerJoinedNaturalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LedgerJoinedNaturalTest.java",
@@ -16064,17 +16078,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "887c6c784f59db353da989ab5fa4f7dd200fd5e69a47ecb86fc95d84cb9a13ed",
+      "source_sha256": "155dd874b935b1e2be3b44c2ddb0553e6b547c1a942a35590cf1cc735465371d",
       "review_note": "Both timing paths reuse verified rapid rails during a score timing session.",
-      "source_normalized_sha256": "887c6c784f59db353da989ab5fa4f7dd200fd5e69a47ecb86fc95d84cb9a13ed",
+      "source_normalized_sha256": "155dd874b935b1e2be3b44c2ddb0553e6b547c1a942a35590cf1cc735465371d",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "c0c4e643aed5dce97e59b3cda81f7805c1efa934a6b4ccc84c4f8547b4343d9e",
-      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
+      "standalone_sha256": "79586a8e9ea9497eae884cb4762239059d451c6b09d8180d76dfc7a076ace60f",
+      "reviewed_app_commit": "ebddb22754e3e7c0a08365747114b6262e04e496",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "c0c4e643aed5dce97e59b3cda81f7805c1efa934a6b4ccc84c4f8547b4343d9e",
+      "standalone_normalized_sha256": "79586a8e9ea9497eae884cb4762239059d451c6b09d8180d76dfc7a076ace60f",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -16116,7 +16130,7 @@
       "notation_review": "Resolve a shared chord onset from shaft contacts only with complete printed rest rhythm. Pass the page roster to system inset calibration.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "dense_stroke_review": "Check dense tremolo strokes, clipped rests and duration agreement across shared shafts.",
-      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
+      "solo_geometry_and_rhythm_review": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -23222,13 +23236,13 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffLocalRules.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffLocalRules.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "c5f3f98ef0280b2ab2da2876873e1c75d582c1a8",
+      "reviewed_app_commit": "ebddb22754e3e7c0a08365747114b6262e04e496",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Shared local staff-line dispatch and printed side evidence with the original projection policies.",
-      "source_sha256": "1c466eba7be5efa604a08411cc32c051fc20dcd49e7aaa9fa88ac4854feeb806",
-      "source_normalized_sha256": "1c466eba7be5efa604a08411cc32c051fc20dcd49e7aaa9fa88ac4854feeb806",
-      "standalone_sha256": "b28b8bde3fa165dba4f5aa312b296301c1e8c6704fc88264ccea73a15a42fd3b",
-      "standalone_normalized_sha256": "b28b8bde3fa165dba4f5aa312b296301c1e8c6704fc88264ccea73a15a42fd3b",
+      "source_sha256": "111089df47ae1eae201e29e0cfeab231e41d87bb9b840bb5db0c47c3e236dc6b",
+      "source_normalized_sha256": "111089df47ae1eae201e29e0cfeab231e41d87bb9b840bb5db0c47c3e236dc6b",
+      "standalone_sha256": "d2e5d4988533f1841356a7bb53e89d881347ee615d80b49a4fa5804e4c323943",
+      "standalone_normalized_sha256": "d2e5d4988533f1841356a7bb53e89d881347ee615d80b49a4fa5804e4c323943",
       "paired_head_rail_review": "Both runtimes refit a lower-staff note only when the raw and prepared rasters agree on five independently supported rails on both sides of the head; the fallback is limited to an unverified curved frame.",
       "curved_pitch_ledger_review": "If a nearby curved-staff fit abstains, revisit both sides in wider bounded windows guided by the selected physical direction. All five rules still need to agree on both rasters. A short ledger can corroborate its phase in that same sloped frame only when both rasters agree.",
       "upstream_ownership_review": "Require five local ruled lines on each side of a curved head and consistency between successful tilt searches. The center requires consistent curvature and flanking rules. A first ledger needs complete rules to either side and a separate ink check.",
@@ -23240,7 +23254,7 @@
       "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence.",
       "opening_frame_review": "Carry the measured opening frame into pitch and beam recognition.",
       "curved_staff_and_rest_review": "Follow a pronounced lower staff bend only where tracking is unverified and both rasters support the local rows and required ledger series.",
-      "solo_geometry_and_rhythm_review": "Use printed rules and independent stems to preserve voice timing and pitch across camera angles."
+      "solo_geometry_and_rhythm_review": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame."
     },
     "TabRasterSourcePolicy.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TabRasterSourcePolicy.java",
@@ -40567,15 +40581,15 @@
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
       "review_note": "Original procedural inclined five-rule staff with contradictory-phase and missing-side controls.",
-      "source_sha256": "af427ce0a735f1fc3b5c5ebe6356c8b36a8e730c9ca6098f48c5eb698a68a003",
-      "source_normalized_sha256": "af427ce0a735f1fc3b5c5ebe6356c8b36a8e730c9ca6098f48c5eb698a68a003",
-      "standalone_sha256": "7fd8dc0476e20d4b5d14e41a7918add1d4ccf6f5648b76df0139dc1e418d7bc0",
-      "standalone_normalized_sha256": "7fd8dc0476e20d4b5d14e41a7918add1d4ccf6f5648b76df0139dc1e418d7bc0",
+      "source_sha256": "5db47b81d7c868be912301a8fc82eb4cb00b930797bf95b72d1fa8527cbd3198",
+      "source_normalized_sha256": "5db47b81d7c868be912301a8fc82eb4cb00b930797bf95b72d1fa8527cbd3198",
+      "standalone_sha256": "3575988d02078b16bb2465048614da6c80018359db282b2f07cb28ebf53ef8bf",
+      "standalone_normalized_sha256": "3575988d02078b16bb2465048614da6c80018359db282b2f07cb28ebf53ef8bf",
       "paired_head_rail_review": "Both runtimes refit a lower-staff note only when the raw and prepared rasters agree on five independently supported rails on both sides of the head; the fallback is limited to an unverified curved frame.",
       "curved_pitch_ledger_review": "If a nearby curved-staff fit abstains, revisit both sides in wider bounded windows guided by the selected physical direction. All five rules still need to agree on both rasters. A short ledger can corroborate its phase in that same sloped frame only when both rasters agree.",
-      "reviewed_app_commit": "c5f3f98ef0280b2ab2da2876873e1c75d582c1a8",
+      "reviewed_app_commit": "ebddb22754e3e7c0a08365747114b6262e04e496",
       "printed_evidence_review": "Bounded drift and ambiguous staff ruling controls.",
-      "solo_geometry_and_rhythm_review": "Use printed rules and independent stems to preserve voice timing and pitch across camera angles."
+      "solo_geometry_and_rhythm_review": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame."
     },
     "TabCameraAuthorityTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/TabCameraAuthorityTest.java",

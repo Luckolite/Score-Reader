@@ -2002,13 +2002,17 @@ public final class ScoreNoteTiming {
                 if (first.kind() != ScoreNoteEvent.Kind.PITCHED || first.beamCount() < 1
                         || grace(first) || first.crossStaffBeam()) continue;
                 boolean compatible = true;
+                // One shared shaft may be detected on only one head. Unknown
+                // directions cannot override a conflict between known stems.
+                int direction = first.stemDirection();
                 for (int i : column.owners()) {
                     var member = notes.get(i);
                     if (member.measureIndex() != first.measureIndex()
                             || member.staffIndex() != first.staffIndex()
                             || member.staffCount() != first.staffCount()
                             || member.kind() != first.kind()
-                            || member.stemDirection() != first.stemDirection()
+                            || member.stemDirection() != direction && (first.staffCount() != 1
+                                    || direction != 0 && member.stemDirection() != 0)
                             || member.leadingRestBeats() != first.leadingRestBeats()
                             || member.followingRestBeats() != first.followingRestBeats()
                             || writtenDurationBeats(member) != writtenDurationBeats(first)
@@ -2016,6 +2020,7 @@ public final class ScoreNoteTiming {
                         compatible = false;
                         break;
                     }
+                    if (direction == 0) direction = member.stemDirection();
                 }
                 if (compatible)
                     for (int i : column.owners()) result.put(notes.get(i), first);
