@@ -133,4 +133,15 @@ public class PrintedDirectionWordStaffTest {
         assertEquals(upper, PrintedDirectionWordStaff.preferLedgerAttack(
                 upper, staffs, regions, List.of(head), gray, W, H, mark));
     }
+
+    @Test public void tempoCaptionTouchingRuleNeedsClearPaperBetweenInkAndStaff() {
+        byte[] g = ink(5, 80, 550);
+        var box = new PlayingTechniqueDetector.Word("rall.", 220f/W, 110f/H, 280f/W, 144f/H);
+        for (int x = 225; x < 275; x += 8)
+            for (int y = 116; y <= 136; y++) g[y*W+x] = 25;
+        assertNotNull(PrintedDirectionWordStaff.nearTempoWord(STAFFS, BARS, NOTES, g, W, H, box));
+        assertNull(PrintedDirectionWordStaff.nearTempoWord(STAFFS, BARS, List.of(), g, W, H, box));
+        for (int y = 137; y <= 144; y++) g[y*W+225] = 25;
+        assertNull(PrintedDirectionWordStaff.nearTempoWord(STAFFS, BARS, NOTES, g, W, H, box));
+    }
 }

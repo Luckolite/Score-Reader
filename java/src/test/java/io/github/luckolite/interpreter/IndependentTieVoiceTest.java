@@ -247,4 +247,24 @@ public class IndependentTieVoiceTest {
         assertFalse(DenseTieArcProof.detachedShortReturn(labels, blank, W, H, 100, 130, 100, 16));
         assertFalse(DenseTieArcProof.detachedShortReturn(labels, oneWay, W, H, 100, 130, 100, 16));
     }
+
+    @Test public void slopingTieNeedsBothShouldersAndBothExposures() {
+        for (int side : new int[]{-1, 1}) {
+            Arrays.fill(gray, (byte)235);
+            for (int x=100; x<=310; x++) {
+                float t=(x-100)/210f;
+                int y=Math.round(82+12*t+side*14*(.69f+5.2f*t*(1-t)));
+                gray[y*W+x]=gray[(y+1)*W+x]=40;
+            }
+            assertTrue(OmrScoreInterpreter.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,side));
+            byte[] broken=gray.clone();
+            for (int y=0; y<H; y++) Arrays.fill(broken, y*W+120, y*W+167, (byte)235);
+            assertFalse(OmrScoreInterpreter.inclinedReturn(gray,broken,W,H,100,82,310,94,14,side));
+            assertFalse(OmrScoreInterpreter.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,-side));
+        }
+        Arrays.fill(gray, (byte)235);
+        for (int x=100; x<=310; x++)
+            for (int line=0; line<5; line++) gray[(68+line*14+Math.round((x-100)*.06f))*W+x]=32;
+        assertFalse(OmrScoreInterpreter.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,1));
+    }
 }

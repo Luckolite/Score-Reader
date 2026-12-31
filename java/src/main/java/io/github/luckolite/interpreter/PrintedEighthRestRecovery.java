@@ -287,6 +287,68 @@ final class PrintedEighthRestRecovery {
                 head.staffIndex(), head.staffCount(), .5) : null;
     }
 
+    // A short pickup on the lead staff can leave a whole accompaniment staff
+    // without any note anchors. The onset localizes a search, never a rest.
+    private static void silentPickups(List<ScoreRestEvent> found, List<ScoreRestEvent> rests,
+            List<ScoreNoteEvent> notes, List<MeasureRegion> bars, List<Staff> staffs,
+            byte[] gray, byte[] raw, int w, int h) {
+        var singles = new java.util.HashMap<Integer, ScoreNoteEvent>();
+        for (var n : notes) {
+            int m = n.measureIndex();
+            if (n.staffCount() < 3 || m < 0 || m >= bars.size() || bars.get(m).right()-bars.get(m).left() > .12f)
+                continue;
+            singles.put(m, singles.containsKey(m) ? null : n);
+        }
+        for (var n : singles.values()) {
+            if (n == null || n.staffIndex() != 0 || n.beamCount() != 1 || n.augmentationDots() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.crossStaffBeam()) continue;
+            int m = n.measureIndex();
+            var bar = bars.get(m);
+            if (m > 0 && bar.top() <= bars.get(m-1).bottom()) continue;
+            float left = bar.left()*w, span = (bar.right()-bar.left())*w;
+            float x = left + span*n.positionInMeasure();
+            for (var staff : staffs) {
+                if (staff.count() != n.staffCount() || staff.index() == 0
+                        || staff.bottom() < bar.top()*h || staff.top() > bar.bottom()*h
+                        || rests.stream().anyMatch(r -> r.measureIndex() == m && r.staffIndex() == staff.index())
+                        || found.stream().anyMatch(r -> r.measureIndex() == m && r.staffIndex() == staff.index())) continue;
+                float[] hint = PrintedRestFrameEvidence.restFrame(staff, x);
+                if (span < 2*hint[1] || span > 8*hint[1]) continue;
+                var rest = pickupBody(gray, raw, w, h, x, hint[0], hint[1], left, span, m, staff.index(), n.staffCount());
+                if (rest != null) found.add(rest);
+            }
+        }
+    }
+
+    static ScoreRestEvent pickupBody(byte[] gray, byte[] raw, int w, int h, float x, float bottom,
+            float gap, float left, float span, int bar, int index, int count) {
+        if (gray == raw || !(gap >= 9 && gap <= 24 && x >= 5*gap && x+5*gap < w)) return null;
+        var a = PrintedDirectionStaff.printedRules(gray, w, h, x, bottom, gap);
+        var b = PrintedDirectionStaff.printedRules(raw, w, h, x, bottom, gap);
+        if (a == null || b == null || Math.abs(a[0]-b[0]) > .18f*gap || Math.abs(a[1]-b[1]) > .08f*gap)
+            return null;
+        float g = .5f*(a[1]+b[1]), y = .5f*(a[0]+b[0])-2*g;
+        if (!(y >= 3*g && y+3*g < h && x >= 4*g && x+4*g < w)) return null;
+        int top = Math.round(y-2*g), low = Math.round(y+2*g);
+        int cut = BeamInkThreshold.at(gray,w,h,Math.round(x),top,low,g);
+        int original = BeamInkThreshold.at(raw,w,h,Math.round(x),top,low,g);
+        int first = -1, last = -1;
+        for (int u = Math.round(Math.max(left+.25f*g,x-2*g)); u <= Math.min(left+span-.4f*g,x+2*g); u++) {
+            int hits = 0;
+            for (int v = Math.round(y-.2f*g); v <= y+.2f*g; v++) {
+                if (exchangeInk(gray,w,u,v,g,cut,cut,cut) && exchangeInk(raw,w,u,v,g,original,original,original))
+                    hits++;
+            }
+            if (hits < 2) continue;
+            if (first < 0) first = u;
+            last = u;
+        }
+        if (first < 0 || last-first > .45f*g) return null;
+        return new ScoreRestEvent(bar, ((first+last)*.5f-left)/span, y/h, g*1.65f/h, index, count, .5);
+    }
+
+
     private static int exchangeCenter(byte[] gray, byte[] raw, int w, float x, float y, float gap) {
         for (int shift = 0; shift <= Math.round(.40f * gap); shift++) {
             int cx = Math.round(x) + (shift % 2 == 0 ? shift / 2 : -(shift + 1) / 2);
@@ -491,6 +553,7 @@ final class PrintedEighthRestRecovery {
                     recovered.add(a);
             }
         }
+        if (source != gray) silentPickups(recovered, rests, notes, measures, staffs, gray, source, width, height);
         if (source != gray) closingRestBodies(recovered, rests, notes, measures, staffs, labels, gray, source, width, height);
         if (recovered.isEmpty()) return rests;
         recovered.addAll(rests);

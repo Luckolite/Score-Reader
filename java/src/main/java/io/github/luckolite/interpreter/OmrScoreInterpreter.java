@@ -99579,6 +99579,8 @@ final class OmrScoreInterpreter {
                 if (proved < 0)
                     proved = repeatedQuarterVoiceTie(
                             labels, guideGray, annotationGray, width, height, result, currentIndex);
+                if (proved < 0)
+                    proved = inclinedHeldTie(labels, guideGray, annotationGray, width, height, result, currentIndex);
                 if (proved >= 0) {
                     previousIndex = proved;
                     tied = true;
@@ -100389,6 +100391,89 @@ final class OmrScoreInterpreter {
     }
 
     /** Prove a returning tie underneath an independently moving, upstem voice. */
+    // A narrow voice stem can move between columns in a photo. Keep the
+    // nearer attack and require a separate, oppositely stemmed inner voice.
+    private static int inclinedHeldTie(byte[] labels, byte[] prepared, byte[] raw, int w, int h,
+            List<DetectedNote> notes, int index) {
+        var last = notes.get(index);
+        var b = last.event;
+        float gap = last.staffGap;
+        if (prepared == raw || !sameRaster(prepared, raw) || !sameRaster(labels, prepared)
+                || b.beamCount() != 1 || b.kind() != ScoreNoteEvent.Kind.PITCHED || b.leadingRestBeats() > 0
+                || b.crossStaffBeam() || (b.articulations() & NoteOrnament.GRACE) != 0 || b.staffCount() < 2
+                || gap < 9 || gap > 26) return -1;
+        for (int i = index - 1; i >= 0; i--) {
+            var first = notes.get(i);
+            var a = first.event;
+            float dx = last.head.centerX - first.head.centerX;
+            if (a.measureIndex() != b.measureIndex() || dx > 22*gap) break;
+            if (!ScoreTiePitchGuard.sameContinuingStaff(a, b) || a.diatonicPitchIdentity() != b.diatonicPitchIdentity())
+                continue;
+            if (dx < 8*gap || !regularDenseBeamHead(a) || a.beamCount() > 1
+                    || a.beamCount() == 0 && a.unbeamedDurationBeats() != 1
+                    || Math.abs(first.head.centerY - last.head.centerY) > .10f*dx
+                    || attachedStemReach(labels,w,h,first.head,gap,true) < .65f*gap) break;
+            boolean opposed = false;
+            for (int j=i+1; j<index; j++) {
+                var n=notes.get(j);
+                if (!ScoreTiePitchGuard.sameContinuingStaff(a, n.event)
+                        || samePrintedOnset(first,n) || samePrintedOnset(last,n)) continue;
+                if (n.event.staffStep() >= a.staffStep() || opposed || n.event.beamCount() != 1
+                        || attachedStemReach(labels,w,h,n.head,gap,false) < gap) return -1;
+                opposed = true;
+            }
+            boolean chord = false;
+            for (int j = Math.max(0,index-5); j < Math.min(notes.size(),index+6); j++) {
+                var n = notes.get(j);
+                if (j != index && ScoreTiePitchGuard.sameContinuingStaff(n.event, b)
+                        && samePrintedOnset(last, n) && n.event.staffStep() < b.staffStep()
+                        && Math.abs(n.head.centerX-last.head.centerX) < .4f*gap) chord = true;
+            }
+            if (chord ? attachedStemReach(labels,w,h,last.head,gap,true) < .65f*gap
+                    : opposed || a.beamCount() != 0) break;
+            if (inclinedReturn(prepared, raw, w, h, first.head.centerX, first.head.centerY,
+                    last.head.centerX, last.head.centerY, gap, chord ? -1 : 1)) return i;
+            break;
+        }
+        return -1;
+    }
+
+    // Follow the bow relative to the two measured centers. Require a
+    // separate ridge in both exposures at the crown and both shoulders.
+    static boolean inclinedReturn(byte[] gray, byte[] raw, int w, int h, float left, float top,
+            float right, float end, float gap, int side) {
+        if (gray == raw || !sameRaster(gray,raw) || gray.length != (long)w*h
+                || !(gap >= 9 && gap <= 26 && left >= 0 && right < w && right-left >= 8*gap
+                    && right-left <= 22*gap && Math.min(top,end) >= 4*gap && Math.max(top,end)+4*gap < h)
+                || Math.abs(side) != 1) return false;
+        int flank = Math.round(.23f*gap), radius = Math.round(.11f*gap);
+        for (int crown=34; crown<=49; crown++) {
+            for (int rise=10; rise<=17; rise+=2) {
+                for (int skew=-1; skew<=1; skew++) {
+                    int missing = 0;
+                    for (int i=-9; i<=9; i++) {
+                        float u = i*.08f, t = (1+u)*.5f;
+                        int x = Math.round(left + t*(right-left));
+                        int y = Math.round(top + t*(end-top)
+                                + side*gap*(crown*.05f - rise*.1f*u*u + skew*.18f*u));
+                        boolean found = false;
+                        for (int row=y-radius; row<=y+radius; row++) {
+                            int p=row*w+x, d=flank*w;
+                            if (Math.min(gray[p-d]&255,gray[p+d]&255) - (gray[p]&255) >= 24
+                                    && Math.min(raw[p-d]&255,raw[p+d]&255) - (raw[p]&255) >= 20) {
+                                found = true;
+                                break;
+                            }
+                        }
+                        if (!found && (Math.abs(i) <= 3 || Math.abs(i) == 9 || ++missing > 3)) break;
+                        if (i==9) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     private static int repeatedQuarterVoiceTie(byte[] labels, byte[] prepared, byte[] original,
             int width, int height, List<DetectedNote> notes, int currentIndex) {
         var last = notes.get(currentIndex);

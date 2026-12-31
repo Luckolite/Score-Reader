@@ -1410,6 +1410,49 @@ public final class PrintedBeamSource {
                 if (choices[owner] == 1) shaftOwners++;
             }
             if (shaftBudget.refused()) throw new Limit();
+            // Two voices may share the same head. Require both independently traced
+            // shafts and a unique opposed pair before separating their ownership.
+            int[] partner = new int[count];
+            java.util.Arrays.fill(partner, -1);
+            record Anchor(int measure, int staff, int count, int step, float x, float y) {}
+            var pairs = new java.util.HashMap<Anchor, List<Integer>>();
+            for (int i = 0; i < candidates.size(); i++) {
+                int a = candidates.get(i).owner();
+                if (choices[a] != 2) continue;
+                int start = i++;
+                var note = score.notes().get(a);
+                var head = heads.get(a);
+                var key = new Anchor(note.measureIndex(), note.staffIndex(), note.staffCount(),
+                        note.staffStep(), head.x(), head.y());
+                pairs.computeIfAbsent(key, unused -> new ArrayList<>(2)).add(start);
+            }
+            for (var indices : pairs.values()) {
+                if (indices.size() != 2) continue;
+                int previous = indices.get(0), start = indices.get(1);
+                int a = candidates.get(start).owner(), b = candidates.get(previous).owner();
+                var note = score.notes().get(a);
+                var peer = score.notes().get(b);
+                var first = candidates.get(start).envelope();
+                var second = candidates.get(start + 1).envelope();
+                if (note.stemDirection() == 0 || note.stemDirection() != -peer.stemDirection()
+                        || note.positionInMeasure() != peer.positionInMeasure()
+                        || note.beamCount() + peer.beamCount() != 1
+                        || note.crossStaffBeam() || peer.crossStaffBeam()
+                        || first.direction() != -second.direction()
+                        || !first.columns().equals(candidates.get(previous).envelope().columns())
+                        || !second.columns().equals(candidates.get(previous + 1).envelope().columns())) continue;
+                partner[a] = b;
+                partner[b] = a;
+            }
+            candidates.removeIf(c -> partner[c.owner()] >= 0
+                    && c.envelope().direction() != -score.notes().get(c.owner()).stemDirection());
+            for (int i = 0; i < count; i++) {
+                if (partner[i] < 0) continue;
+                choices[i] = 1;
+                diagnostics.get(i).put("shafts", 1);
+                diagnostics.get(i).put("status", "opposed stems");
+                shaftOwners++;
+            }
             int[] parent = new int[candidates.size()];
             boolean[] stitched = new boolean[candidates.size()];
             for (int i = 0; i < parent.length; i++) parent[i] = i;
@@ -1481,7 +1524,8 @@ public final class PrintedBeamSource {
                 // heads.
                 work.take(heads.size());
                 for (var head : heads) {
-                    if (node.owners.contains(head.owner())) continue;
+                    if (node.owners.contains(head.owner())
+                            || partner[head.owner()] >= 0 && node.owners.contains(partner[head.owner()])) continue;
                     var n = score.notes().get(head.owner());
                     if (n.measureIndex() != node.measure
                             || n.staffIndex() != first.binding().lane().staff().index()

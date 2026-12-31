@@ -144,6 +144,18 @@ public final class PrintedBeamIntakeTest {
         check(
                 rivals.statistics().shaftOwners() == 0 && rivals.source().groups().isEmpty(),
                 "opposing raw shaft rivals silently chose one");
+        for (int direction : new int[] {-1, 1}) {
+            var voices = new ArrayList<ScoreNoteEvent>();
+            for (var note : score(0).notes()) {
+                voices.add(note.withBeamAndStem(1, 1, 0));
+                voices.add(note.withBeamAndStem(0, direction, 0));
+            }
+            var shared = PrintedBeamSource.capture(
+                    new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), voices),
+                    new byte[rival.length], rival, 120, 128, staffs, 0, 8_000_000, 256_000_000);
+            check(shared.source().groups().size() == (direction == -1 ? 1 : 0),
+                    "only independent opposing voices can split a shared head");
+        }
         byte[] ordinary = raw(1, true, true, false);
         var mismatch =
                 PrintedBeamSource.capture(

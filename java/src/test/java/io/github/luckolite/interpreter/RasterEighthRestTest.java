@@ -47,6 +47,26 @@ public class RasterEighthRestTest {
     }
 
     @Test
+    public void silentPickupNeedsAFlaggedBodyOnBothPlanes() {
+        setup(false, false, false);
+        for (int y=99; y<=122; y++) {
+            int x = 183 + Math.round(.22f*14.25f - .35f*(y-108));
+            Arrays.fill(gray, y*W+x-1, y*W+x+2, (byte)0);
+        }
+        var rest = PrintedEighthRestRecovery.pickupBody(gray, gray.clone(), W, H,
+                169, 137, 14.25f, 148, 79, 1, 2, 3);
+        assertNotNull(rest);
+        assertEquals(.5, rest.durationBeats(), 0);
+        assertEquals(2, rest.staffIndex());
+        var blank = new byte[gray.length];
+        Arrays.fill(blank, (byte)255);
+        assertNull(PrintedEighthRestRecovery.pickupBody(gray, blank, W, H,
+                169, 137, 14.25f, 148, 79, 1, 2, 3));
+        assertNull(PrintedEighthRestRecovery.pickupBody(gray, gray, W, H,
+                169, 137, 14.25f, 148, 79, 1, 2, 3));
+    }
+
+    @Test
     public void aThreeRowBulbAtFractionalScaleIsAnEighthRest() {
         setup(false, true, true);
         var r = rests();

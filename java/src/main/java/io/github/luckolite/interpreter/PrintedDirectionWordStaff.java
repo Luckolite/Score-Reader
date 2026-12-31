@@ -154,6 +154,30 @@ final class PrintedDirectionWordStaff {
         return result;
     }
 
+    // Some OCR boxes include the top staff line. Require a horizontal band of
+    // paper below the lettering, then re-run the same local staff proofs.
+    private static int captionBottom(PlayingTechniqueDetector.Word word, byte[] gray, int width, int height) {
+        int left = Math.round(word.left() * width), right = Math.round(word.right() * width);
+        int top = Math.round(word.top() * height), bottom = Math.round(word.bottom() * height);
+        int h = bottom - top, w = right - left;
+        if (gray == null || gray.length != (long) width * height || left < 0 || right > width
+                || top < 0 || bottom >= height || h < 10 || w < h || w > 5 * h) return -1;
+        int blank = 0;
+        boolean rail = false;
+        for (int y = bottom; y >= bottom - h / 3; y--) {
+            int count = 0;
+            for (int x = left; x < right; x++)
+                if ((gray[y * width + x] & 255) < 144) count++;
+            if (count == 0) blank++;
+            else if (blank >= 2 && rail) return y;
+            else {
+                if (blank != 0) return -1;
+                if (count >= .35f * w) rail = true;
+            }
+        }
+        return -1;
+    }
+
     /** A short tempo instruction can straddle an interruption in the staff scan. */
     static PlayingTechniqueDetector.Staff nearTempoWord(
             List<PlayingTechniqueDetector.Staff> staffs,
@@ -162,6 +186,21 @@ final class PrintedDirectionWordStaff {
             byte[] gray,
             int width,
             int height,
+            PlayingTechniqueDetector.Word word) {
+        var owner = tempoOwner(staffs, measures, notes, gray, width, height, word);
+        if (owner != null) return owner;
+        int bottom = captionBottom(word, gray, width, height);
+        if (bottom < 0) return null;
+        var tight = new PlayingTechniqueDetector.Word(word.text(), word.left(), word.top(),
+                word.right(), bottom / (float) height, word.admission());
+        var local = tempoOwner(staffs, measures, notes, gray, width, height, tight);
+        return local != null && Math.abs(local.top() - word.bottom() * height) <= .25f * local.gap()
+                ? local : null;
+    }
+
+    private static PlayingTechniqueDetector.Staff tempoOwner(
+            List<PlayingTechniqueDetector.Staff> staffs, List<MeasureRegion> measures,
+            List<ScoreNoteEvent> notes, byte[] gray, int width, int height,
             PlayingTechniqueDetector.Word word) {
         float left = word.left() * width, span = (word.right() - word.left()) * width;
         if (!Float.isFinite(left) || !Float.isFinite(span) || span <= 0) return null;
