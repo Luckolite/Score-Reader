@@ -799,4 +799,22 @@ public final class ScoreNoteTimingTest {
         pair.remove(10);
         assertEquals(0, ScoreNoteTiming.systemHeaderShift(target, pair), 0);
     }
+    @Test public void independentQuartersOwnTheirClockAcrossDisplacedWholeHeads() {
+        var hold = new ScoreNoteEvent(3, .19f, 10, 0, 1, .3f, false,
+                0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.DURATION_WHOLE);
+        for (float lead : new float[]{.152f, .222f}) {
+            var row = new java.util.ArrayList<ScoreNoteEvent>();
+            row.add(hold);
+            for (float x : new float[]{lead, .41f, .58f, .84f})
+                row.add(new ScoreNoteEvent(3, x, 2, 0, 1, .4f, false, 0, 0,
+                        ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.DURATION_QUARTER).withStemDirection(-1));
+            for (int i = 1; i < 5; i++)
+                assertEquals(i-1, ScoreNoteTiming.beatInMeasure(row.get(i), row, 4), .0001);
+            row.set(1, row.get(1).withLeadingRest(.5f));
+            assertEquals(-1, ScoreNoteTiming.quarterVoiceUnderHold(row.get(3), row));
+            row.set(1, row.get(2));
+            assertEquals(-1, ScoreNoteTiming.quarterVoiceUnderHold(row.get(3), row));
+        }
+    }
+
 }

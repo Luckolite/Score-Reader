@@ -1814,6 +1814,39 @@
     }
   },
   "files": {
+    "SharpCrossbarInkTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds.",
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SharpCrossbarInkTest.java",
+      "source_sha256": "886705ece3956db213a42b33a1f9f9e70bf8bccb10a229e9632b87f0cb3160a8",
+      "source_normalized_sha256": "886705ece3956db213a42b33a1f9f9e70bf8bccb10a229e9632b87f0cb3160a8",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SharpCrossbarInkTest.java",
+      "standalone_sha256": "64312b7fcb77c04351a9638c6a5f6f99562abd669a5ce35b19d6b56f8380ff10",
+      "standalone_normalized_sha256": "64312b7fcb77c04351a9638c6a5f6f99562abd669a5ce35b19d6b56f8380ff10"
+    },
+    "DetachedMarkWholeNoteTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds.",
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedMarkWholeNoteTest.java",
+      "source_sha256": "14d1c462e347064a106e60049f82c2a24943689ed593e3b342d883fff5beaa32",
+      "source_normalized_sha256": "14d1c462e347064a106e60049f82c2a24943689ed593e3b342d883fff5beaa32",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedMarkWholeNoteTest.java",
+      "standalone_sha256": "c52acbda6fcbb5a6f7fcb59c977e21a2119c210f449a64208e617f97020a75c8",
+      "standalone_normalized_sha256": "c52acbda6fcbb5a6f7fcb59c977e21a2119c210f449a64208e617f97020a75c8"
+    },
+    "CenteredFirstLowerLedgerTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds.",
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/CenteredFirstLowerLedgerTest.java",
+      "source_sha256": "4552cd0b3a553ce714accdafee5b2f57615aa008f5d9c405678bb5bc124b2029",
+      "source_normalized_sha256": "4552cd0b3a553ce714accdafee5b2f57615aa008f5d9c405678bb5bc124b2029",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/CenteredFirstLowerLedgerTest.java",
+      "standalone_sha256": "9479ef68b832f95310c21cec41ed17f2f4e5cdd29383cdaa3b3c6e72ef329aad",
+      "standalone_normalized_sha256": "9479ef68b832f95310c21cec41ed17f2f4e5cdd29383cdaa3b3c6e72ef329aad"
+    },
     "AlteredUnisonArcTest.java": {
       "license": "Apache-2.0",
       "review_note": "Review rest ownership at local staff curvature, letter baselines, ledger columns and deferred slur candidates at written accidentals.",
@@ -2483,16 +2516,16 @@
     "DetachedWordHeadTest.java": {
       "license": "Apache-2.0",
       "review_note": "Verify connected lyric glyphs under a second local threshold before accepting a pitched head.",
-      "reviewed_app_commit": "1b29db53e106f0ffe2f6ae0e39df714fd517c0d8",
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/DetachedWordHeadTest.java",
-      "source_sha256": "b07cf2323ab365b68e02b9ce56fc42f5215dec16fdee5f37219ae9650abe54e8",
-      "source_normalized_sha256": "b07cf2323ab365b68e02b9ce56fc42f5215dec16fdee5f37219ae9650abe54e8",
+      "source_sha256": "58c9d4b6c3cf2010e49ce19c5377f9010374885df267b7814a32f075357bbacc",
+      "source_normalized_sha256": "58c9d4b6c3cf2010e49ce19c5377f9010374885df267b7814a32f075357bbacc",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/DetachedWordHeadTest.java",
-      "standalone_sha256": "47a757663c5eb3e97b48bfaf1830c61da5c1f2d8cea517483cf283cf58c2a7a0",
-      "standalone_normalized_sha256": "47a757663c5eb3e97b48bfaf1830c61da5c1f2d8cea517483cf283cf58c2a7a0",
+      "standalone_sha256": "1f708c7744241b99b4205ac9084cb9f0f0f807d42e87224c4d0045f16f57dd23",
+      "standalone_normalized_sha256": "1f708c7744241b99b4205ac9084cb9f0f0f807d42e87224c4d0045f16f57dd23",
       "lyric_review": "Check the printed flag before accepting a shaft extension into lyrics and use original letter ink to validate joined text.",
       "opening_frame_review": "Separate detached lettering from notes on curved staves.",
-      "solo_geometry_and_rhythm_review": "Review rest ownership at local staff curvature, letter baselines, ledger columns and deferred slur candidates at written accidentals."
+      "solo_geometry_and_rhythm_review": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds."
     },
     "ShadedHollowPocketTest.java": {
       "license": "Apache-2.0",
@@ -5500,13 +5533,13 @@
     },
     "StaffRestSilhouette.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/StaffRestSilhouette.java",
-      "source_sha256": "d5859df3666f0db067191a7a0b78cc4f76b58464fb3f9a266870f09c43820db6",
-      "source_normalized_sha256": "d5859df3666f0db067191a7a0b78cc4f76b58464fb3f9a266870f09c43820db6",
+      "source_sha256": "c3f5b66726c94b8dd9c134b90e6d81771cc61058090ee0ba315e07c8ff5591ad",
+      "source_normalized_sha256": "c3f5b66726c94b8dd9c134b90e6d81771cc61058090ee0ba315e07c8ff5591ad",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StaffRestSilhouette.java",
-      "standalone_sha256": "e4fece800e2c78b37a91c5cfc83a238e08f569f23f47ce14182ec4504d5dcdf6",
-      "standalone_normalized_sha256": "e4fece800e2c78b37a91c5cfc83a238e08f569f23f47ce14182ec4504d5dcdf6",
+      "standalone_sha256": "5ed211a452740413d19201a665462a24b71bebbbde07ecae385994cfebcb927d",
+      "standalone_normalized_sha256": "5ed211a452740413d19201a665462a24b71bebbbde07ecae385994cfebcb927d",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "6286294310a07884021d7a6c332f496a59ddfb93",
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both readers require two rasters, preserved rest owners and a closed duration before accepting missing rests.",
       "review_note": "Reuse enclosed rest proof when meter is absent.",
@@ -5521,7 +5554,7 @@
       "opening_frame_review": "Distinguish staff lines, rest silhouettes and genuine tremolo strokes using the shaft and both raster planes.",
       "ledger_and_accent_review": "Confirm the full quarter-rest turn and a detached two-arm accent beneath an independent shaft on both planes.",
       "curved_staff_and_rest_review": "Read a full rest mask on the lower staff before the first note with paired raster evidence and no occupied entrance.",
-      "solo_geometry_and_rhythm_review": "Verify the lower rests and metrical closure independently from the sustained upper voice."
+      "solo_geometry_and_rhythm_review": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds."
     },
     "ArpeggioBarline.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ArpeggioBarline.java",
@@ -11497,15 +11530,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "8172c3762115075c9a127d8a345c9f4a7ba8b159dde332d40bfeeea5438963f5",
+      "source_sha256": "fa32446c9f8ffb291d276005d3bffeddf7413d4660e1fd0e7e2401f8b79a1ea0",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "8172c3762115075c9a127d8a345c9f4a7ba8b159dde332d40bfeeea5438963f5",
+      "source_normalized_sha256": "fa32446c9f8ffb291d276005d3bffeddf7413d4660e1fd0e7e2401f8b79a1ea0",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "3b498e9674fce3fac897b89f0270a8d4f642a01904440fa6efd20c43d8ac17ae",
+      "standalone_sha256": "50a201062635c19868cdde1b95ab02cefdc06c162696b2e8f603e778ca7148e2",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "1b29db53e106f0ffe2f6ae0e39df714fd517c0d8",
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11516,7 +11549,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "3b498e9674fce3fac897b89f0270a8d4f642a01904440fa6efd20c43d8ac17ae",
+      "standalone_normalized_sha256": "50a201062635c19868cdde1b95ab02cefdc06c162696b2e8f603e778ca7148e2",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11829,7 +11862,7 @@
       "system_return_review": "Align two onset columns only where a common inclined shaft fits the displacement on both planes. Respect separate attacks, ties and conflicting stems.",
       "ledger_and_accent_review": "Check distant whole-note evidence before ledger rejection. Keep the supported high note while excluding a quarter rest and its neighboring accent from beamed pairs.",
       "curved_staff_and_rest_review": "Use local curvature and both images for inter-staff pitches and opening rest decisions. Reject short aliases attached to the closing divider.",
-      "solo_geometry_and_rhythm_review": "Review rest ownership at local staff curvature, letter baselines, ledger columns and deferred slur candidates at written accidentals."
+      "solo_geometry_and_rhythm_review": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -15636,17 +15669,17 @@
     },
     "ScoreNoteTiming.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreNoteTiming.java",
-      "source_sha256": "ddb172dcea1ccab53c01517d7294d13c1bf32f8bcc644a45f16c9e43186a5148",
+      "source_sha256": "70d7ad5497ea7eb40202a09c7a026832d241c0401e3f56a8d22f2bcf6e95cd96",
       "review_note": "Both timing paths reuse verified rapid rails during a score timing session.",
-      "source_normalized_sha256": "ddb172dcea1ccab53c01517d7294d13c1bf32f8bcc644a45f16c9e43186a5148",
+      "source_normalized_sha256": "70d7ad5497ea7eb40202a09c7a026832d241c0401e3f56a8d22f2bcf6e95cd96",
       "reviewed_app_state": "Reviewed six-class interpreter worktree extension; package/diagnostic token parity verified against standalone port.",
       "reviewed_source_state": "committed-app-source",
-      "standalone_sha256": "c4187685c3f225f9a03e35d4799679f06b60d74747c78ea220402749775562e7",
-      "reviewed_app_commit": "5c413945fb6df014b5a5a39dafeb04cf27379f55",
+      "standalone_sha256": "3383cc237f2be66ab0512df94f4f7992fb97a0379c0b0dac704e69c6c36de0b7",
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreNoteTiming.java",
       "license": "Apache-2.0",
       "closed_phrase_clock_review": "Same-pass complete printed beam ownership resolves remote/shared-stem phrase caps and cross-staff written clock. Asymmetric arches have independent IDs preserving old arcs. Literal unique opposed-stem single-beam partners sustain independently of faster bass attacks. Optional bounded proofs preserve legacy on refusal. One existing clock capture follows final value projection. Original procedural regressions only; no score data, observers, weights or layouts.",
-      "standalone_normalized_sha256": "c4187685c3f225f9a03e35d4799679f06b60d74747c78ea220402749775562e7",
+      "standalone_normalized_sha256": "3383cc237f2be66ab0512df94f4f7992fb97a0379c0b0dac704e69c6c36de0b7",
       "recognition139_review_note": "Reviewed app fix merged with the existing standalone adapters and formatting. Reviewed namespace-equivalent dotted-triplet timing. The standalone caller also retains the inferred ratio for MusicXML written values.",
       "triplet_fingering_review": "Shared printed-note evidence is reconciled through each producer. Standalone retains its existing direct triplet-clock repair, while Android and native guides use the retained beam ownership with their effective meter.",
       "held_tremolo_lower_voice_review": {
@@ -15688,7 +15721,7 @@
       "notation_review": "Resolve a shared chord onset from shaft contacts only with complete printed rest rhythm. Pass the page roster to system inset calibration.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "dense_stroke_review": "Check dense tremolo strokes, clipped rests and duration agreement across shared shafts.",
-      "solo_geometry_and_rhythm_review": "Read the opening held chord independently and retain the upper voice rests."
+      "solo_geometry_and_rhythm_review": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds."
     },
     "ScoreOpeningDuration.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreOpeningDuration.java",
@@ -27350,11 +27383,11 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/StaffRestSilhouetteTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StaffRestSilhouetteTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "dd56d9c76b3901ea39bf0d0acd39479b59e96550380bbf3eab69799a52d7e884",
-      "source_normalized_sha256": "dd56d9c76b3901ea39bf0d0acd39479b59e96550380bbf3eab69799a52d7e884",
-      "standalone_sha256": "b337058f3743366379a2df09d951e178c61243744bdbcac7a51302833f96ad33",
-      "standalone_normalized_sha256": "b337058f3743366379a2df09d951e178c61243744bdbcac7a51302833f96ad33",
-      "reviewed_app_commit": "6286294310a07884021d7a6c332f496a59ddfb93",
+      "source_sha256": "8af9d75ae13a04332e6620d8b8d1d74f48c5a1b2cfe41f50c45a51b2cae2a382",
+      "source_normalized_sha256": "8af9d75ae13a04332e6620d8b8d1d74f48c5a1b2cfe41f50c45a51b2cae2a382",
+      "standalone_sha256": "45eeb6cc07ba947dae134bcfb95daa8f92cf3adf1d049555e4894c892981780b",
+      "standalone_normalized_sha256": "45eeb6cc07ba947dae134bcfb95daa8f92cf3adf1d049555e4894c892981780b",
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
       "reviewed_source_state": "committed-app-source",
       "opening_sixteenth_rest_review": "Positive printed opening sixteenth-rest recovery and rejection when the two independent raster silhouettes disagree.",
       "review_note": "Positive printed opening sixteenth-rest recovery and rejection when the two independent raster silhouettes disagree.",
@@ -27365,7 +27398,7 @@
       "opening_frame_review": "Distinguish staff lines, rest silhouettes and genuine tremolo strokes using the shaft and both raster planes.",
       "ledger_and_accent_review": "Confirm the full quarter-rest turn and a detached two-arm accent beneath an independent shaft on both planes.",
       "curved_staff_and_rest_review": "Read a full rest mask on the lower staff before the first note with paired raster evidence and no occupied entrance.",
-      "solo_geometry_and_rhythm_review": "Verify the lower rests and metrical closure independently from the sustained upper voice."
+      "solo_geometry_and_rhythm_review": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds."
     },
     "PairedMetricalEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PairedMetricalEvidence.java",
@@ -40039,15 +40072,16 @@
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreNoteTimingTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreNoteTimingTest.java",
       "license": "Apache-2.0",
-      "source_sha256": "ae7b3d67590166746267060c01769d539cfe43682d246b5496edd958370b09ee",
-      "source_normalized_sha256": "ae7b3d67590166746267060c01769d539cfe43682d246b5496edd958370b09ee",
-      "standalone_sha256": "7d7a8789d21896201b7ca1f174c2225450b1433098c660068dbaefa70e67336b",
-      "standalone_normalized_sha256": "7d7a8789d21896201b7ca1f174c2225450b1433098c660068dbaefa70e67336b",
+      "source_sha256": "2cd16f86aba7daea55f69d543d9407e5ba3dcef00bcda7e063977ef804de86ea",
+      "source_normalized_sha256": "2cd16f86aba7daea55f69d543d9407e5ba3dcef00bcda7e063977ef804de86ea",
+      "standalone_sha256": "5865528d4205b603649d4e33d2847bef87aeb6653e5be566ccf96118a25c63df",
+      "standalone_normalized_sha256": "5865528d4205b603649d4e33d2847bef87aeb6653e5be566ccf96118a25c63df",
       "registered_opening_proof_review": {
         "scope": "The original timing fixture tests the anchored attack, an explicit rest, and a later attack in a separate column."
       },
-      "reviewed_app_commit": "c405f5f4a8b2a38c6c10938d93502e6b324fbe1b",
-      "notation_review": "Require repeated continuation support to calibrate paired system starts."
+      "reviewed_app_commit": "26dfbb74719f8e61c97b5a2cacc12e418c130acd",
+      "notation_review": "Require repeated continuation support to calibrate paired system starts.",
+      "solo_geometry_and_rhythm_review": "Review sharp bars and quarter-rest contours, preserve whole-note rims under blur and reject unsupported detached ink across both planes. Preserve shared evidence for repeated rests and check compressed first ledgers. Exclude measured staff rules from beams and time independent quarter voices against full-bar holds."
     },
     "RegisteredRepeatOpeningTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/RegisteredRepeatOpeningTest.java",

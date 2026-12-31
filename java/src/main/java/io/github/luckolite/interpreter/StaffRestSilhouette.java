@@ -1284,4 +1284,37 @@ final class StaffRestSilhouette {
         return new LowerTurn(pos,mid,g,b-t+1);
     }
 
+
+    // A raised, isolated rest has no staff crossings to locate its center.
+    // Test the complete shape around the two predicted tips instead.
+    static boolean raisedQuarter(byte[] a, byte[] b, int w, int h, float x, float y, float gap) {
+        if (!(gap >= 9 && gap <= 24 && x > 4*gap && x < w-4*gap && y > 2*gap && y < h-2*gap))
+            return false;
+        for (int i = -1; i <= 1; i++) {
+            int row = Math.round(y + i*.1f*gap);
+            if (classifyAt(a,w,x,row,gap/10,false,145) == 1
+                    && classifyAt(b,w,x,row,gap/10,false,145) == 1) return true;
+        }
+        return false;
+    }
+
+    // Locate the lower rest from the simultaneous attack, allowing a slope
+    // between that column and the first real note on the lower staff.
+    static float[] openingQuarter(byte[] a, byte[] b, int w, int h, float x, float middle, float gap) {
+        if (!(gap >= 9 && gap <= 24 && x > 5*gap && x < w-5*gap && middle > 5*gap && middle < h-5*gap))
+            return null;
+        float[] p = PrintedDirectionStaff.nearbyPrintedRules(a,w,h,Math.round(x),middle+2*gap,gap);
+        if (p == null) return null;
+        float[] q = PrintedDirectionStaff.nearbyPrintedRules(b,w,h,Math.round(x),p[0],p[1]);
+        if (q == null || Math.abs(p[0]-q[0]) > .2f*gap || Math.abs(p[1]-q[1]) > .09f*gap)
+            return null;
+        float g = p[1], mid = p[0] - 2*g;
+        if (Math.abs(mid-middle) > g) return null;
+        for (float slope : new float[]{0, -.16f, .16f}) {
+            float at = tiltedQuarter(a,b,w,h,x,mid,g,slope);
+            if (Math.abs(at-x) < .65f*g) return new float[]{at,mid,g};
+        }
+        return null;
+    }
+
 }

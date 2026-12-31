@@ -56,4 +56,18 @@ public final class CenteredFirstLowerLedgerTest {
                 Arrays.fill(data, y * W + X - 16, y * W + X + 8, (byte) 29);
         return data;
     }
+
+    @Test public void compressedFirstLedgerMustOwnBothWingsAboveTheOval() {
+        int floor = Y - 19;
+        byte[] a = new byte[W*H];
+        Arrays.fill(a, (byte) 246);
+        for (int y = floor-1; y <= floor+1; y++) Arrays.fill(a, y*W+12, y*W+240, (byte) 16);
+        for (int y = Y-7; y <= Y+7; y++) Arrays.fill(a, y*W+X-8, y*W+X+9, (byte) 16);
+        for (int y = Y-9; y <= Y-7; y++) Arrays.fill(a, y*W+X-15, y*W+X+16, (byte) 16);
+        assertTrue(OmrScoreInterpreter.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
+        for (int y = Y-9; y <= Y-7; y++) Arrays.fill(a, y*W+X+9, y*W+X+16, (byte) 246);
+        assertFalse(OmrScoreInterpreter.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
+        for (int y = Y-1; y <= Y+1; y++) Arrays.fill(a, y*W+X-15, y*W+X+16, (byte) 16);
+        assertFalse(OmrScoreInterpreter.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
+    }
 }

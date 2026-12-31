@@ -1142,6 +1142,13 @@ public final class ScoreNoteTiming {
             double onset = CompoundClosingVoices.lowerOnset(target, measureNotes(target, notes));
             if (Double.isFinite(onset)) return onset;
         }
+        if (safeBeats == 4 && target.staffCount() == 1 && target.stemDirection() != 0
+                && target.beamCount() == 0 && target.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_QUARTER
+                && !(target.measureIndex() == 0 && timing != null && timing.meteredScore != null
+                        && timing.meteredScore.openingPickup())) {
+            int heldPulse = quarterVoiceUnderHold(target, measureNotes(target, notes));
+            if (heldPulse >= 0) return heldPulse;
+        }
         if (writtenFullMeasureDownbeat(target, notes, safeBeats)) return 0;
         if (safeBeats == 6 && target.staffCount() == 1 && target.stemDirection() != 0) {
             var bar = measureNotes(target, notes);
@@ -1248,6 +1255,43 @@ public final class ScoreNoteTiming {
         double terminal = terminalEighth(target, notes, safeBeats, aligned);
         if (terminal != aligned || timing == null || timing.tremoloAdvances.containsKey(target)) return terminal;
         return ClosingAttack.align(timing.meteredScore, target, notes, safeBeats, terminal);
+    }
+
+    // A full-bar hold beside a complete, separately stemmed quarter voice
+    // fixes the clock even when the engraver displaces the first two heads.
+    static int quarterVoiceUnderHold(ScoreNoteEvent target, List<ScoreNoteEvent> bar) {
+        if (bar.size() != 5) return -1;
+        ScoreNoteEvent hold = null;
+        int beat = 0, direction = target.stemDirection();
+        float first = 1, last = 0;
+        for (var n : bar) {
+            if (n.stemDirection() == 0) {
+                if (hold != null || !fullBarValue(n, 4) || n.augmentationDots() != 0
+                        || n.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_WHOLE) return -1;
+                hold = n;
+                continue;
+            }
+            if (n.stemDirection() != direction || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || !fullBarValue(n, 1) || n.augmentationDots() != 0
+                    || n.unbeamedDurationBeats() != ScoreNoteEvent.DURATION_QUARTER
+                    || NoteOrnament.tremoloBeams(n.articulations()) != 0) return -1;
+            float x = n.positionInMeasure();
+            if (x < target.positionInMeasure()) beat++;
+            first = Math.min(first, x);
+            last = Math.max(last, x);
+        }
+        if (hold == null || first > .25f || last < .68f || Math.abs(first - hold.positionInMeasure()) > .055f
+                || hold.leadingRestBeats() != 0 || NoteOrnament.tremoloBeams(hold.articulations()) != 0) return -1;
+        int occupied = 0;
+        for (var n : bar) {
+            if (n == hold) continue;
+            if ((n.staffStep() - hold.staffStep()) * direction < 2) return -1;
+            float column = 3 * (n.positionInMeasure() - first) / (last - first);
+            int slot = Math.round(column);
+            if (Math.abs(column - slot) > .36f || (occupied & (1 << slot)) != 0) return -1;
+            occupied |= 1 << slot;
+        }
+        return occupied == 15 ? beat : -1;
     }
 
     // A stemless full-bar note anchors any independent attack in its own

@@ -76,4 +76,17 @@ public class DetachedWordHeadTest {
         for (int y = 55; y < 90; y++) source[y * 120 + 60] = 0;
         assertFalse(OmrScoreInterpreter.dottedDirection(gray, source, 120, 100, 59, 45, 12));
     }
+    @Test public void stemlessJoinedSpecksNeedBothLobesAndClearMargins() {
+        byte[] p = new byte[120 * 100];
+        Arrays.fill(p, (byte)255);
+        for (int y = 39; y <= 51; y++) Arrays.fill(p, y*120+39, y*120+48, (byte)35);
+        for (int y = 44; y <= 55; y++) Arrays.fill(p, y*120+55, y*120+67, (byte)35);
+        p[44*120+35] = 0;
+        byte[] separate = p.clone();
+        for (int y = 47; y <= 49; y++) Arrays.fill(p, y*120+48, y*120+55, (byte)80);
+        assertTrue(OmrScoreInterpreter.detachedInkPair(p, p.clone(), 120, 100, 60, 50, 15));
+        assertFalse(OmrScoreInterpreter.detachedInkPair(p, separate, 120, 100, 60, 50, 15));
+        Arrays.fill(p, 50*120+30, 50*120+74, (byte)30);
+        assertFalse(OmrScoreInterpreter.detachedInkPair(p, p.clone(), 120, 100, 60, 50, 15));
+    }
 }

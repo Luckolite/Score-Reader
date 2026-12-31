@@ -87,4 +87,28 @@ public class DetachedMarkWholeNoteTest {
         assertArrayEquals(labels, p.labels);
         assertArrayEquals(gray, p.gray);
     }
+
+    @Test public void broadRimNeedsAnOpeningAndDetachedDebrisBesideAShaftFreeMark() {
+        byte[] gray = new byte[160 * 120];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 50; y <= 53; y++) Arrays.fill(gray, y*160, (y+1)*160, (byte) 0);
+        for (int y = 40; y <= 60; y++)
+            Arrays.fill(gray, y*160+25, y*160+56, (byte) 0);
+        for (int y = 50; y <= 66; y++)
+            Arrays.fill(gray, y*160+85, y*160+103, (byte) 0);
+        for (int y = 34; y <= 40; y++)
+            Arrays.fill(gray, y*160+86, y*160+98, (byte) 0);
+        byte[] solid = gray.clone();
+        for (int y = 43; y <= 48; y++)
+            Arrays.fill(gray, y*160+36, y*160+43, (byte) 255);
+        assertFalse(OmrScoreInterpreter.stainedHold(gray, solid, 160, 120, 40, 50, 94, 16));
+        byte[] raw = gray.clone();
+        assertTrue(OmrScoreInterpreter.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
+        for (int y = 22; y <= 52; y++) gray[y*160+102] = 0;
+        assertFalse(OmrScoreInterpreter.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
+        gray = raw.clone();
+        for (int y = 34; y <= 40; y++)
+            Arrays.fill(gray, y*160+86, y*160+98, (byte) 255);
+        assertFalse(OmrScoreInterpreter.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
+    }
 }

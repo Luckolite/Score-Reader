@@ -445,4 +445,14 @@ public class StaffRestSilhouetteTest {
         assertTrue(StaffRestSilhouette.ruledTurn(labels,a,raw,W,H,x-18,x+18,y+19,g) == null);
     }
 
+
+    @Test public void openingTurnRequiresBothImagesAndRejectsFlaggedOval() {
+        var a = patternedRests(0);
+        var other = patternedRests(1);
+        assertNotNull(StaffRestSilhouette.openingQuarter(a,a.clone(),W,H,214,108,14));
+        assertNull(StaffRestSilhouette.openingQuarter(a,other,W,H,214,108,14));
+        assertTrue(StaffRestSilhouette.raisedQuarter(a,a.clone(),W,H,214,108,14));
+        assertFalse(StaffRestSilhouette.raisedQuarter(a,other,W,H,214,108,14));
+    }
+
 }
