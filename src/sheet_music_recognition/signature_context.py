@@ -151,14 +151,16 @@ def omitted_page_evidence(previous, following):
                 or any(incoming[lane] != outgoing_clefs[lane] for lane in incoming.keys() & outgoing_clefs.keys())):
             return None
     prior_key, prior_meter = outgoing(left, count, True, None, None)
-    opening_key = next((row['fifths'] for row in right.get('keyChanges', ()) if row['measureIndex'] == 0), None)
-    opening_meter = next(((row['numerator'], row['denominator']) for row in right.get('meterChanges', ())
-                          if row['measureIndex'] == 0), None)
-    if not numbered and (opening_key is not None and prior_key is not None and opening_key != prior_key
-                         or opening_meter is not None and prior_meter is not None and opening_meter != prior_meter):
+    keys = {row['fifths'] for row in right.get('keyChanges', ()) if row['measureIndex'] == 0}
+    meters = {(row['numerator'], row['denominator']) for row in right.get('meterChanges', ())
+              if row['measureIndex'] == 0}
+    # Without sequential numbers, a disputed opening cannot prove continuity
+    # for the other signature either. Identical staff declarations are one vote.
+    if not numbered and (len(keys) > 1 or len(meters) > 1
+                         or keys and prior_key is not None and prior_key not in keys
+                         or meters and prior_meter is not None and prior_meter not in meters):
         return None
-    return (prior_key if opening_key is None else None,
-            prior_meter if opening_meter is None else None)
+    return (None if keys else prior_key, None if meters else prior_meter)
 
 
 def _empty(page):

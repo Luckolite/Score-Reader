@@ -133,8 +133,8 @@ _NAMED = 'named-upper-entry'
 
 
 def _named_digest(pages, names):
-    # Include the actual caption readings and every input to the admission guards.
-    # Playback timing edits leave source identity intact.
+    # Keep the saved fingerprint stable across playback-only timing edits.
+    # Local tie evidence is checked separately when reusing a named layout.
     records = []
     for p in pages:
         events = [(e.get('sourceNoteIndex'), e.get('staffCount'), e.get('staffIndex'),
@@ -148,7 +148,7 @@ def _named_digest(pages, names):
 
 def named_entry(document):
     """Both notation and playback consume the same source-bound role decision."""
-    from .printed_staff_labels import upper_entry
+    from .printed_staff_labels import _entry_source, upper_entry
     pages = document['pages']
     proof = document.get(_FIELD)
     if isinstance(proof, dict) and proof.get('model') == _NAMED and proof.get('version') == 1:
@@ -156,7 +156,17 @@ def named_entry(document):
         if (isinstance(names, list) and len(names) == 4 and all(isinstance(n, str) and n for n in names)
                 and (proof.get('ownershipSha256') == _named_digest(pages, names)
                      or _selected(proof, pages))):
-            return dict(enumerate(names))
+            # The source fingerprint excludes performance pitch and timing. A
+            # local tie still needs matching event owners, pitch and continuity
+            # on every retained page, including a shorter page selection.
+            try:
+                if all(_entry_source(page) for page in pages
+                       if any(n.get('tiedFromPrevious') for n in page['score']['notes'])
+                       or any(e.get('tiedFromPrevious') for e in page['events'])):
+                    return dict(enumerate(names))
+            except (KeyError, TypeError, ValueError, IndexError, AttributeError):
+                return {}
+            return {}
     # MusicXML uses a single part list. Never borrow a caption or a sighting
     # from another work, even if both works happen to use the same roster.
     names = {}

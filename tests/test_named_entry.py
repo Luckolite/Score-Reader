@@ -232,6 +232,54 @@ class BoundRoleTest(unittest.TestCase):
                 self.assertFalse(layout.named_entry(d))
                 self.assertNotIn('logicalStaffLayout', layout.retain(d))
 
+    def test_saved_entries_recheck_event_ties_on_full_and_selected_pages(self):
+        from sheet_music_recognition import staff_layout as layout
+        for issue in ('event-only', 'missing', 'pitch', 'start', 'duration', 'malformed'):
+            pages = bound_pages()
+            p = pages[1]
+            if issue != 'event-only':
+                p['score']['notes'][1]['tiedFromPrevious'] = p['events'][1]['tiedFromPrevious'] = True
+            full = layout.retain(dict(pages=pages))
+            selected = dict(full, pages=pages[:2])
+            self.assertEqual(4, len(layout.named_entry(selected)))
+            prior, current = p['events'][:2]
+            if issue == 'event-only':
+                prior['tiedFromPrevious'] = True
+            elif issue == 'missing':
+                current.pop('tiedFromPrevious')
+            elif issue == 'pitch':
+                current['midi'] += 1
+            elif issue == 'start':
+                current['startBeat'] += .25
+            elif issue == 'duration':
+                prior['durationBeats'] -= .25
+            else:
+                current.pop('midi')
+            for doc in (full, selected):
+                with self.subTest(issue=issue, pages=len(doc['pages'])):
+                    self.assertFalse(layout.named_entry(dict(pages=doc['pages'])))
+                    self.assertFalse(layout.named_entry(doc))
+                    self.assertNotIn('logicalStaffLayout', layout.retain(doc))
+                    played, _ = layout.playback(doc)
+                    self.assertFalse(any('_logicalStaff' in e for p in played['pages'] for e in p['events']))
+
+    def test_retiming_preserves_a_valid_local_tie_in_a_selection(self):
+        from sheet_music_recognition import staff_layout as layout
+        pages = bound_pages()
+        p = pages[1]
+        p['score']['notes'][1]['tiedFromPrevious'] = p['events'][1]['tiedFromPrevious'] = True
+        full = layout.retain(dict(pages=pages))
+        names = layout.named_entry(full)
+        self.assertEqual(4, len(names))
+        p['events'][0]['durationBeats'] -= .25
+        p['events'][1]['startBeat'] -= .25
+        pages[0]['events'][0]['durationBeats'] -= .125
+        self.assertFalse(layout.named_entry(dict(pages=pages[:2])))
+        for doc in (full, dict(full, pages=pages[:2])):
+            self.assertEqual(names, layout.named_entry(doc))
+            played, _ = layout.playback(doc)
+            self.assertEqual((4, 1), layout.sound_staff(played['pages'][0]['events'][0]))
+
     def test_recheck_retained_roles_after_conflict_or_edit(self):
         from sheet_music_recognition import staff_layout
         for variant in ('foreign', 'gap', 'restart', 'number', 'missing', 'stale', 'rest', 'shared', 'technique'):

@@ -5,6 +5,9 @@ package io.github.luckolite.interpreter;
 import java.io.DataOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.zip.GZIPOutputStream;
 import org.junit.Rule;
 import org.junit.Test;
@@ -15,6 +18,37 @@ public final class StructuralReviewTraceTest {
     @Rule public final TemporaryFolder directory = new TemporaryFolder();
 
     private Path file(String name) { return directory.getRoot().toPath().resolve(name); }
+
+    @Test public void partialRawWinRequestsDetailOnceAndKeepsUnresolvedBoundariesVisible() {
+        var camera = new MeasureGridReview.Evidence(6, 4);
+        var raw = new MeasureGridReview.Evidence(6, 2);
+        assertTrue(MeasureGridReview.stronger(camera, raw, List.of()));
+        var preview = new HashMap<String, Object>();
+        assertTrue(Main.retainGridReview(preview, raw, true));
+        assertEquals(Map.of("measureGridUncertain", true, "reviewRequest", true,
+                "structureReviewRequested", true), preview);
+        var response = new HashMap<String, Object>();
+        assertTrue(Main.retainGridReview(response, raw, false));
+        assertEquals(Map.of("measureGridUncertain", true), response);
+    }
+
+    @Test public void recoveredGridDoesNotInheritTheRejectedFramesWarning() {
+        var response = new HashMap<String, Object>();
+        assertFalse(Main.retainGridReview(response, new MeasureGridReview.Evidence(8, 0), true));
+        assertTrue(response.isEmpty());
+    }
+
+    @Test public void omittedRuleUsesAcceptedCropOnlyOnTheInitialRequest() {
+        var grid = new MeasureGridReview.Evidence(4, 0, 0, List.of(new MeasureGridReview.Head(.4, .6)));
+        var preview = new HashMap<String, Object>();
+        preview.put("cropAccepted", true);
+        assertTrue(Main.retainGridReview(preview, grid, true));
+        assertEquals(true, preview.get("cropStructureReviewRequested"));
+        var response = new HashMap<String, Object>();
+        response.put("cropAccepted", true);
+        assertTrue(Main.retainGridReview(response, grid, false));
+        assertEquals(Map.of("cropAccepted", true, "measureGridUncertain", true), response);
+    }
 
     private String[] args() {
         return new String[]{file("blank.gz").toString(), file("score.json").toString(), "4", "4", "0",

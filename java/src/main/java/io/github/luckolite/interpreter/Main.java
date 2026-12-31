@@ -249,8 +249,10 @@ public final class Main {
         if (result != null && result.get("measureGridCandidate") instanceof MeasureGridReview.Evidence grid
                 && grid.needsDetail()) {
             // Compare in source coordinates: candidate camera results have already been projected.
-            result.put("measureGridUncertain", true);
-            if (review == null && cropResponse == null && !result.containsKey("pageLayout")) {
+            // Repeat the same selection on the response. A partial raw win must
+            // remain the reference frame when a detail raster arrives.
+            var selected = grid;
+            if (cropResponse == null && !result.containsKey("pageLayout")) {
                 var raw = readFrame(labels, gray, decoderGray, width, height, annotations,
                         physicalPage, initialMeter, initialKey, standardViolin, false, meterProof);
                 if (TablatureDecoder.hasPrintedAuthority(raw.tabs().recognized())) {
@@ -264,26 +266,24 @@ public final class Main {
                                 initialMeter, initialKey, standardViolin, null, raw.decoded().score());
                         accepted = MeasureGridReview.comparable(sourceHeads(result, width, height),
                                 sourceHeads(candidate, width, height), check);
-                        if (accepted) result = candidate;
+                        if (accepted) {
+                            result = candidate;
+                            selected = evidence;
+                        }
                     }
                     trace.decision("raw", accepted, grid, evidence, check);
                 }
             } else {
                 trace.primary("raw", "skipped", "registeredFrame", grid);
             }
-            if (width >= 1024 && cropReview == null && result.containsKey("measureGridCandidate")
-                    && !result.containsKey("pageLayout")) {
+            boolean eligible = width >= 1024 && cropReview == null && !result.containsKey("pageLayout");
+            boolean request = eligible && review == null && bridge;
+            if (retainGridReview(result, selected, request) && eligible) {
                 if (review != null) {
                     var alternative = reviewPage(trace, review, gray, width, height, annotations, physicalPage,
-                            initialMeter, initialKey, standardViolin, null, result, null, 0, null, grid);
+                            initialMeter, initialKey, standardViolin, null, result, null, 0, null, selected);
                     if (alternative != null) result = alternative;
-                } else if (cropRequest != null || cropResponse != null) {
-                    trace.primary("grid", "requested", "detail", grid);
-                    result.put("reviewRequest", true);
-                    result.put("structureReviewRequested", true);
-                    if (grid.omitted() > 0 && Boolean.TRUE.equals(result.get("cropAccepted")))
-                        result.put("cropStructureReviewRequested", true);
-                }
+                } else if (request) trace.primary("grid", "requested", "detail", selected);
             }
         }
         if (result != null && result.containsKey("measureGridCandidate")) result.remove("measureGridCandidate");
@@ -863,6 +863,19 @@ public final class Main {
         }
     }
 
+    // Winning a comparison does not imply that every disputed boundary was resolved.
+    static boolean retainGridReview(Map<String, Object> result, MeasureGridReview.Evidence evidence, boolean request) {
+        if (!evidence.needsDetail()) return false;
+        result.put("measureGridUncertain", true);
+        if (request) {
+            result.put("reviewRequest", true);
+            result.put("structureReviewRequested", true);
+            if (evidence.omitted() > 0 && Boolean.TRUE.equals(result.get("cropAccepted")))
+                result.put("cropStructureReviewRequested", true);
+        }
+        return true;
+    }
+
     private static Map<String,Object> reviewPage(StructuralReviewTrace trace, Path response, byte[] preview, int width, int height,
             SheetInterpreter.Annotations annotations, int physicalPage, ScoreMeterChange initial,
             int key, boolean violin, ScorePageInterpretation primary, Map<String, Object> original,
@@ -898,6 +911,7 @@ public final class Main {
                     return null;
                 }
                 trace.decision("grid", true, grid, evidence, check);
+                retainGridReview(candidate, evidence, false);
                 candidate.put("reviewAccepted", true);
                 return candidate;
             }
@@ -930,6 +944,7 @@ public final class Main {
                             initial, key, violin, null, merged);
                     if (stablePartialGuide(original, partial, changedMeasures(before, merged))) {
                         trace.event("retry", "accepted", "partialRhythm");
+                        retainGridReview(partial, grid, false);
                         partial.put("partialReviewAccepted", true);
                         return partial;
                     }
@@ -949,6 +964,8 @@ public final class Main {
             if (!disputes.isEmpty()) original.put("pitchDisputes", disputes);
             return null;
         }
+        // A pitch or timing preference cannot settle a rejected structural change.
+        retainGridReview(candidate, grid, false);
         candidate.put("reviewAccepted", true);
         return candidate;
     }

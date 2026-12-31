@@ -1817,13 +1817,14 @@
     "NamedEntryTest.java": {
       "license": "Apache-2.0",
       "review_note": "Keep named staff roles for unambiguous local ties and reject unproved seams or conflicting owners.",
-      "reviewed_app_commit": "0b37fc9dc455e4109a8e9bf718bef57fc1494df1",
+      "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/NamedEntryTest.java",
       "source_sha256": "d388090f1a2f3d6b2f44df8c99e5a99acc529cef44fee52a6ff851d44e7889b1",
       "source_normalized_sha256": "d388090f1a2f3d6b2f44df8c99e5a99acc529cef44fee52a6ff851d44e7889b1",
       "standalone_path": "tests/test_named_entry.py",
-      "standalone_sha256": "53301b42d51a0daa37b26d40e0283e2d9f5d48de8cc302b7fef231bad0e0f0ab",
-      "standalone_normalized_sha256": "53301b42d51a0daa37b26d40e0283e2d9f5d48de8cc302b7fef231bad0e0f0ab"
+      "standalone_sha256": "417b340e19ce30dc23d821413a29adc9b5d79ced988ef13ad068ce83693b917f",
+      "standalone_normalized_sha256": "417b340e19ce30dc23d821413a29adc9b5d79ced988ef13ad068ce83693b917f",
+      "continuity_review": "Revalidate local tie owners when reusing saved named roles. The app reconstructs roles directly from source."
     },
     "TerminatedStaffRuleTest.java": {
       "license": "Apache-2.0",
@@ -3241,33 +3242,36 @@
       "standalone_path": "tests/test_boundary_signature_context.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "736979b7140f7348a6c25e6f102ad54a64f8095a8f6c52ba47c496bf135332cc",
-      "standalone_normalized_sha256": "736979b7140f7348a6c25e6f102ad54a64f8095a8f6c52ba47c496bf135332cc",
-      "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
+      "standalone_sha256": "266809953fa058d94db72d8a15562cdf61e6ca63f32db024fe23fbd9344ae013",
+      "standalone_normalized_sha256": "266809953fa058d94db72d8a15562cdf61e6ca63f32db024fe23fbd9344ae013",
+      "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
       "selection_review": "Standalone PDF selection uses empty annotations for omitted predecessor images to avoid leaking caller words or meters. Preserve annotated sequences, axis-specific defaults and existing visual proof requirements.",
-      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently."
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently.",
+      "continuity_review": "Reject disputed opening votes on unnumbered PDF selections before inheriting omitted-page context. This selection logic belongs to the standalone document adapter."
     },
     "src/sheet_music_recognition/staff_layout.py": {
       "standalone_path": "src/sheet_music_recognition/staff_layout.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "9451b00ae40477d57b0ede32fb83ff23ce74fe8a103c04160849a2a70388b1b9",
-      "standalone_normalized_sha256": "9451b00ae40477d57b0ede32fb83ff23ce74fe8a103c04160849a2a70388b1b9",
-      "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
+      "standalone_sha256": "ff1001a1e86ff49e91df7d284fc1cc139275110a8ebb6e43f042f915ac8379fe",
+      "standalone_normalized_sha256": "ff1001a1e86ff49e91df7d284fc1cc139275110a8ebb6e43f042f915ac8379fe",
+      "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
       "spread_brace_review": "Keep verified piano braces and staff roles across a restored spread. Guide 327 identifies the second leaf explicitly while standalone uses the page layout.",
-      "bound_selection_review": "Keep verified logical staff ownership for a single mixed-system selection when its page evidence matches the retained work. App stores per-measure piano roster proof in ScoreBoundaryClock."
+      "bound_selection_review": "Keep verified logical staff ownership for a single mixed-system selection when its page evidence matches the retained work. App stores per-measure piano roster proof in ScoreBoundaryClock.",
+      "continuity_review": "Revalidate local tie owners when reusing saved named roles. The app reconstructs roles directly from source."
     },
     "src/sheet_music_recognition/signature_context.py": {
       "standalone_path": "src/sheet_music_recognition/signature_context.py",
       "license": "Apache-2.0",
       "origin": "Original signature continuity and logical staff regression coverage.",
-      "standalone_sha256": "d2128f054f361f7ffcd31b39565279981e8598a77a7439f8d2f2e5315bd01a0a",
-      "standalone_normalized_sha256": "d2128f054f361f7ffcd31b39565279981e8598a77a7439f8d2f2e5315bd01a0a",
-      "reviewed_app_commit": "89bf85562f33cf178f054a7a958131a6a3dfebe2",
+      "standalone_sha256": "63d9efb88dfb1ed31ff1b740ba28c47635ee9b04d710355e41dad76328ee06e9",
+      "standalone_normalized_sha256": "63d9efb88dfb1ed31ff1b740ba28c47635ee9b04d710355e41dad76328ee06e9",
+      "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
       "signature_dynamic_review": "Preserve logical staff ownership through export and playback. Only carry reliable signature evidence across selected pages, with independent key and meter checks.",
-      "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display."
+      "opening_frame_review": "Keep provisional key and meter for timing, show each after independent declaration and preserve legacy guide display.",
+      "continuity_review": "Reject disputed opening votes on unnumbered PDF selections before inheriting omitted-page context. This selection logic belongs to the standalone document adapter."
     },
     "src/sheet_music_recognition/document.py": {
       "standalone_path": "src/sheet_music_recognition/document.py",
@@ -3321,10 +3325,11 @@
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StructuralReviewTraceTest.java",
       "license": "Apache-2.0",
       "origin": "Original structural diagnostics and regression coverage for the shared printed-reader pipeline.",
-      "standalone_sha256": "792620e1895390a4ea5ae669e35b3f2ee2abed401d246d05785ecb9aae9dc769",
-      "standalone_normalized_sha256": "792620e1895390a4ea5ae669e35b3f2ee2abed401d246d05785ecb9aae9dc769",
-      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
-      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+      "standalone_sha256": "c9a1a8476f0e510ec0039f694c93e8ed9767ce3c5163cd2c544e052d0605e989",
+      "standalone_normalized_sha256": "c9a1a8476f0e510ec0039f694c93e8ed9767ce3c5163cd2c544e052d0605e989",
+      "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
+      "continuity_review": "Shared Main keeps unresolved grid warnings and requests detail after partial raw improvements. The supplied detail is compared to the selected frame."
     },
     "java/src/main/java/io/github/luckolite/interpreter/StructuralReviewTrace.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/StructuralReviewTrace.java",
@@ -18073,10 +18078,10 @@
       "reviewed_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "54ecce568a426ce258eaf49099df6b1c9f7c0e1bdd4e20eb1461d628aceb9c60",
+      "standalone_sha256": "d7da0c5c36ad71866e553a2773f210ab289491f39f1bd69c86dc96d43f0067ef",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
-      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
+      "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
       "reviewed_app_state": "Reviewed recognition99 source committed; cumulative matched rollout deferred during active goal.",
       "tablature_platform_owner_review": {
         "baseline_sha256": "12075e4c958c8fc3a8a1552f8e538912a915a3bfb33f01964dfd96cbe8d0c1aa",
@@ -18088,7 +18093,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "54ecce568a426ce258eaf49099df6b1c9f7c0e1bdd4e20eb1461d628aceb9c60",
+      "standalone_normalized_sha256": "d7da0c5c36ad71866e553a2773f210ab289491f39f1bd69c86dc96d43f0067ef",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -18107,7 +18112,8 @@
       "photo_meter_review": "Scope source meter requests to the accepted camera frame and retain the original input fingerprint. The guide writer stays unchanged.",
       "layout_grid_review": "Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection.",
       "multi_rest_grid_review": "Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered.",
-      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
+      "continuity_review": "Shared Main keeps unresolved grid warnings and requests detail after partial raw improvements. The supplied detail is compared to the selected frame."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -25859,11 +25865,11 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
+      "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
       "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "54ecce568a426ce258eaf49099df6b1c9f7c0e1bdd4e20eb1461d628aceb9c60",
-      "standalone_normalized_sha256": "54ecce568a426ce258eaf49099df6b1c9f7c0e1bdd4e20eb1461d628aceb9c60",
+      "standalone_sha256": "d7da0c5c36ad71866e553a2773f210ab289491f39f1bd69c86dc96d43f0067ef",
+      "standalone_normalized_sha256": "d7da0c5c36ad71866e553a2773f210ab289491f39f1bd69c86dc96d43f0067ef",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -25883,7 +25889,8 @@
       "photo_meter_review": "Scope source meter requests to the accepted camera frame and retain the original input fingerprint. The guide writer stays unchanged.",
       "layout_grid_review": "Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection.",
       "multi_rest_grid_review": "Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered.",
-      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper."
+      "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
+      "continuity_review": "Shared Main keeps unresolved grid warnings and requests detail after partial raw improvements. The supplied detail is compared to the selected frame."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",

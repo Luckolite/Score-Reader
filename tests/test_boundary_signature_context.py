@@ -654,6 +654,28 @@ class BoundarySignatureContextTest(unittest.TestCase):
             self.assertEqual('0', bar.findtext('attributes/key/fifths'))
             self.assertEqual('4', bar.findtext('attributes/time/beats'))
 
+    def test_disputed_unnumbered_opening_cannot_prove_the_other_signature(self):
+        from sheet_music_recognition.signature_context import omitted_page_evidence
+
+        def page(keys, meters):
+            return dict(score=dict(
+                measures=[dict(top=.08)],
+                notes=[dict(measureIndex=0, staffCount=2, staffIndex=i, clefBottomDiatonic=clef)
+                       for i, clef in enumerate((30, 18))],
+                keyChanges=[dict(measureIndex=0, fifths=k) for k in keys],
+                meterChanges=[dict(measureIndex=0, numerator=n, denominator=d) for n, d in meters]))
+
+        prior = page([-1], [(2, 2)])
+        for keys, meters in (([-1, 2], []), ([2, -1], []),
+                             ([], [(2, 2), (4, 4)]), ([], [(4, 4), (2, 2)])):
+            self.assertIsNone(omitted_page_evidence(prior, page(keys, meters)))
+        self.assertEqual((None, (2, 2)), omitted_page_evidence(prior, page([-1, -1], [])))
+        self.assertEqual((-1, None), omitted_page_evidence(prior, page([], [(2, 2), (2, 2)])))
+        prior['score']['firstMeasureNumber'] = 5
+        numbered = page([-1, 2], [])
+        numbered['score']['firstMeasureNumber'] = 6
+        self.assertEqual((None, (2, 2)), omitted_page_evidence(prior, numbered))
+
     def test_disputed_active_signature_is_not_a_header_source(self):
         from sheet_music_recognition.signature_context import inherited_declaration
         prior = dict(sourcePage=1, score=dict(measures=[{}], keyChanges=[
