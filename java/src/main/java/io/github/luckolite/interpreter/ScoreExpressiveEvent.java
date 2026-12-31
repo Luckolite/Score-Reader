@@ -153,6 +153,8 @@ public record ScoreExpressiveEvent(
     public ScoreExpressiveEvent offset(int measures) {
         var shiftedTarget = ScoreLeftHandPizzicato.isMark(this)
                 ? targetEventId.map(id -> ScoreLeftHandPizzicato.offsetTarget(id, measures))
+                : ScoreOpposedStem.isMark(this)
+                        ? targetEventId.map(id -> ScoreOpposedStem.offsetTarget(id, measures))
                 : ScoreSharedUnison.isMark(this)
                         ? targetEventId.map(id -> ScoreSharedUnison.offsetTarget(id, measures))
                         : targetEventId;

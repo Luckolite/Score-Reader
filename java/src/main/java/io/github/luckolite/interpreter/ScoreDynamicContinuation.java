@@ -581,6 +581,7 @@ public final class ScoreDynamicContinuation {
             ScoreExpressiveEvent event, int offset, int page) {
         boolean caption = pageCaption(event);
         if (caption || ScoreLeftHandPizzicato.isMark(event) || ScoreSharedUnison.isMark(event)
+                || ScoreOpposedStem.isMark(event)
                 || (event.kind() == ScoreExpressiveEvent.Kind.FALL_OFF
                         && event.evidence().stream()
                                 .anyMatch(e -> e.sourceId().equals(ScoreFallOffNotation.SOURCE)))

@@ -1205,6 +1205,7 @@ final class PrintedBeamCompletion {
         score = UnclaimedBeamRuns.capture(score, prepared, raw, width, height);
         score = endpointDyads(score, prepared, raw, width, height);
         score = compoundRails(score, prepared, raw, width, height, staffs);
+        score = ScoreOpposedStem.capture(score, prepared, raw, width, height);
         score = unflaggedStacks(score, evidence);
         score = splitAttack(score, evidence, staffs);
         score = EnsembleBeamThickness.completeSingleRun(score,prepared,raw,width,height,staffs);

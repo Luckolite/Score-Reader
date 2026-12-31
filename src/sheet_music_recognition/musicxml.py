@@ -61,12 +61,19 @@ _LEFT_HAND_PIZZICATO = PrintedNoteMark(
     qualifier='left-hand-pizzicato', strength='UNSPECIFIED')
 
 
+_OPPOSED_STEM = PrintedNoteMark(
+    'UNRESOLVED_DIRECTION', 'opposed-stem-note-v1:', 'printed-opposed-stem',
+    qualifier='opposed-stem', strength='UNSPECIFIED')
+
+
 _SHARED_UNISON = PrintedNoteMark(
     'UNRESOLVED_DIRECTION', 'shared-unison-note-v1:', 'printed-shared-unison',
     qualifier='shared-unison', strength='UNSPECIFIED')
 
 
 def _printed_note_binding(mark):
+    if mark.get('kind') == _OPPOSED_STEM.kind and mark.get('qualifierText') == _OPPOSED_STEM.qualifier:
+        return _OPPOSED_STEM, 'retainedOpposedStem'
     if mark.get('kind') == _SHARED_UNISON.kind and mark.get('qualifierText') == _SHARED_UNISON.qualifier:
         return _SHARED_UNISON, 'retainedSharedUnison'
     kind = mark.get('kind')
@@ -87,8 +94,8 @@ def _printed_note_owners(expression_marks, source_notes):
         notation, _ = binding
         if not notation.matches(mark):
             continue
-        if notation in (_LEFT_HAND_PIZZICATO, _SHARED_UNISON):
-            symbol = '+' if notation is _LEFT_HAND_PIZZICATO else 'unison'
+        if notation in (_LEFT_HAND_PIZZICATO, _SHARED_UNISON, _OPPOSED_STEM):
+            symbol = '+' if notation is _LEFT_HAND_PIZZICATO else 'flag' if notation is _OPPOSED_STEM else 'unison'
             evidence = mark.get('evidence')
             if (not isinstance(evidence, list) or len(evidence) != 1
                     or not isinstance(evidence[0], dict) or evidence[0].get('printedText') != symbol):
@@ -792,7 +799,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                                retainedAccidental=spelling_export.printed_mark(printed_accidentals, note_index, spelling, prefixed_accidentals),
                                retainedOrnamentFlags=ornament_export.retained(page, note_index),
                                retainedTremolo=paired_tremolos.get(note_index), retainedArpeggio=False, retainedNaturalHarmonic=False,
-                               retainedSharedUnison=False, retainedLeftHandPizzicato=False))
+                               retainedOpposedStem=False, retainedSharedUnison=False, retainedLeftHandPizzicato=False))
             owner = n.get('sourceNoteIndex')
             actual, normal = n.get('tupletActualNotes'), n.get('tupletNormalNotes', 1)
             tuplet_source = source_notes[owner] if type(owner) is int and 0 <= owner < len(source_notes) else {}
@@ -1172,6 +1179,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
     beamed_owners = {owner for columns, _, _ in printed_beams for column in columns for owner in column}
     crossed_heads = set()
     rendered_beam_columns = {}
+    opposed_stems = []
     bar_starts = [bar['start'] for bar in bars]
     bar_ends = [bar['start'] + bar['length'] for bar in bars]
     bar_indexes = {bar['start']: physical_to_output[index]
@@ -1726,6 +1734,12 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                                       slide_stop=fragment_start==n['start'] and 'slide_stop' in n,
                                       fragment_end=fragment_end, articulation_flags=articulation_flags[ci],
                                       attack_fragment=fragment_start==n['start'], bow_direction=bow_directions[ci])
+                            if ci == 0:
+                                column_head = emitted
+                            if (n.get('retainedOpposedStem') and fragment_start == n['start']
+                                    and fragment_end == n['end'] and emitted.findtext('type') == 'eighth'
+                                    and emitted.findtext('stem') == 'down' and emitted.find('tie') is None):
+                                opposed_stems.append((column_head, emitted.find('stem')))
                             if (n.get('crossedSixteenth') and fragment_start == start and fragment_end == end
                                     and n.get('retainedVisualSize') != 'CUE'
                                     and all(h['retainedStemDirection'] == (-1 if n['staffIndex'] == 0 else 1)
@@ -1826,6 +1840,9 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             octave_staff_spans[part] = [(emitted_measures[first:last + 1], shift, bounds)
                                         for first, last, shift, bounds in staff_spans]
     beam_export.write(staff_beam_runs, rendered_beam_columns)
+    for column_head, stem in opposed_stems:
+        if column_head.findtext("beam[@number='1']") == 'begin':
+            stem.text = 'double'
     if sum(map(len, octave_staff_spans.values())) != len(printed_octaves):
         raise ValueError('A printed octave span has no unique exported staff')
     octave_shift_export.apply(root, octave_owned, octave_measure_pages, octave_staff_spans,

@@ -46,7 +46,8 @@ final class ScorePageLayout {
                 .filter(
                         event -> {
                             if (event.start().isEmpty()) {
-                                var pluck = ScoreSharedUnison.isMark(event) ? ScoreSharedUnison.targetMeasure(event)
+                                var pluck = ScoreOpposedStem.isMark(event) ? ScoreOpposedStem.targetMeasure(event)
+                                        : ScoreSharedUnison.isMark(event) ? ScoreSharedUnison.targetMeasure(event)
                             : ScoreLeftHandPizzicato.targetMeasure(event);
                                 if (pluck.isPresent())
                                     return pluck.getAsInt() >= firstMeasure && pluck.getAsInt() < measureAfterLast;
