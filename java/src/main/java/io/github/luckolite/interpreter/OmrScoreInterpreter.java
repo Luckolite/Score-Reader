@@ -13978,9 +13978,80 @@ final class OmrScoreInterpreter {
                 : event.withArticulations(NoteOrnament.withTremolo(event.articulations(), total));
     }
 
+    private static boolean wholeSlashFragment(Component mask, List<Component> masks,
+            List<Staff> staffs, byte[] gray, byte[] raw, int w, int h) {
+        var staff = nearestHeadStaff(staffs, mask.centerY);
+        if (staff == null) return false;
+        float gap = staff.gap;
+        if (gap < 10 || mask.area > .33f * gap * gap || mask.area < .10f * gap * gap
+                || mask.maxX - mask.minX > .85f * gap || mask.maxY - mask.minY > .55f * gap) return false;
+        for (var whole : masks) {
+            float dy = whole.centerY - mask.centerY;
+            if (dy < 2.25f * gap || dy > 3.1f * gap || Math.abs(whole.centerX-mask.centerX) > .36f * gap
+                    || whole.maxX-whole.minX < 1.6f * gap || whole.maxX-whole.minX > 2.2f * gap
+                    || whole.maxY-whole.minY < .8f * gap || whole.maxY-whole.minY > 1.25f * gap) continue;
+            int x = Math.round(whole.centerX), y = Math.round(whole.centerY);
+            int mark = Math.round(mask.centerY - .17f * gap);
+            if (isolatedWholeSlash(gray,w,h,x,y,mark,gap)
+                    && isolatedWholeSlash(raw,w,h,x,y,mark,gap)) return true;
+        }
+        return false;
+    }
+
+    // A narrow rising stroke over an open whole can shed a small head mask at its foot.
+    static boolean isolatedWholeSlash(byte[] ink, int w, int h, int x, int y, int mark, float gap) {
+        if (x < gap || x + gap >= w || mark < 1.2f * gap || y + gap >= h) return false;
+        int mid = (y + Math.round(.14f * gap)) * w + x, wing = Math.round(.55f * gap);
+        if ((ink[mid] & 255) < 175 || (ink[mid-wing] & 255) >= 120 || (ink[mid+wing] & 255) >= 120)
+            return false;
+        int side = Math.round(.37f * gap), limit = Math.round(.7f * gap);
+        int last = 0;
+        for (int j = -1; j <= 1; j++) {
+            int lo = limit, hi = -limit;
+            for (int dy = -limit; dy <= limit; dy++) {
+                if ((ink[(mark+dy)*w+x+j*side] & 255) >= 120) continue;
+                lo = Math.min(lo, dy);
+                hi = dy;
+            }
+            if (hi-lo+1 < gap*.23f || hi-lo+1 > gap*.61f
+                    || j != -1 && last - (lo+hi) < .13f*gap) return false;
+            last = lo+hi;
+        }
+        for (int sign : new int[]{-1,1}) {
+            int count = 0;
+            for (int dy = -limit; dy <= limit; dy++)
+                if ((ink[(mark+dy)*w+x+sign*wing] & 255) < 120) count++;
+            if (count > .65f * gap) return false;
+        }
+        return true;
+    }
+
+    static boolean compactDotFill(int area, float w, float h) {
+        float minimum = .44f * w * h;
+        return area >= minimum || area >= 24 && area >= Math.round(minimum);
+    }
+
+    private static boolean pairedUnisonDots(byte[] gray, int width, int height, Component other, float gap) {
+        float above = Float.NaN, below = Float.NaN;
+        for (var dot : findDarkDotComponents(gray, width, height, other, gap)) {
+            float dx = dot.centerX-other.centerX, dy = dot.centerY-other.centerY;
+            int w = dot.maxX-dot.minX+1, h = dot.maxY-dot.minY+1;
+            if (dx < gap || dx > 1.6f * gap || Math.abs(dy) < .32f * gap || Math.abs(dy) > .65f * gap
+                    || Math.max(w,h) > .65f * gap || Math.min(w,h) < .28f * gap
+                    || Math.max(w,h) > 1.5f*Math.min(w,h) || !compactDotFill(dot.area,w,h)
+                    || !augmentationDotContrast(gray, width, height, dot, gap)) continue;
+            if (dy < 0) above = dx;
+            else below = dx;
+        }
+        return Math.abs(above-below) < .18f*gap;
+    }
+
+
     private static void removeRepeatRuleFragments(List<Component> masks, List<MeasureRegion> bars,
             List<Staff> staffs, byte[] prepared, byte[] original, int width, int height) {
         if (bars.size() > 512 || masks.size() > 4096 || staffs.isEmpty()) return;
+        if (prepared != null && original != null)
+            masks.removeIf(mask -> wholeSlashFragment(mask, masks, staffs, prepared, original, width, height));
         if (staffs.stream().anyMatch(staff -> staff.count == 2)) {
             for (var ink : PrintedRepeatGlyphs.openingInk(prepared, original, width, height,
                     techniqueGeometry(staffs), bars)) {
@@ -56682,6 +56753,11 @@ final class OmrScoreInterpreter {
         if (gray == null || gray.length != (long) width * height)
             facts.add("SEMANTIC_FILL_ONLY_NO_VALID_RAW_PLANE");
         boolean open = hasOpenCenter(labels, gray, width, height, head, gap);
+        if (!open && beamCount > 0 && !hasAttachedStem(labels, width, height, head, gap)
+                && narrowWholeCounter(labels, gray, annotationGray, width, height, head, heads, gap)) {
+            open = true;
+            facts.add("NARROW_WHOLE_COUNTER_IN_CHORD");
+        }
         facts.add(open ? "OPEN_CENTER_OBSERVED" : "NO_OPEN_CENTER_OBSERVED_NOT_A_FILLED_PROOF");
         if (open
                 && beamCount > 0
@@ -57153,6 +57229,37 @@ final class OmrScoreInterpreter {
                 && Math.abs(preparedShaft[1] - printedShaft[1]) <= gap * .22f
                 && WholeHeadPocketEvidence.clippedHalf(gray, width, height, head.centerX, head.centerY, gap, lowerFragment)
                 && WholeHeadPocketEvidence.clippedHalf(raw, width, height, head.centerX, head.centerY, gap, lowerFragment);
+    }
+
+    // A rule can leave only a narrow island of paper in a whole note. A remote flag
+    // is weaker evidence than a closed counter and a matching stemless chord member.
+    private static boolean narrowWholeCounter(
+            byte[] labels, byte[] gray, byte[] raw, int width, int height,
+            Component head, List<Component> heads, float gap) {
+        int w = head.maxX - head.minX + 1, h = head.maxY - head.minY + 1;
+        if (gray == null || gray.length != (long) width * height || gap < 8
+                || head.minX < 0 || head.maxX >= width || head.minY < 0 || head.maxY >= height
+                || w < 1.7f * gap || w > 2.2f * gap || h < .8f * gap || h > 1.22f * gap
+                || w < 1.55f * h || (long) w * h > 32768
+                || attachedRawStem(gray, width, height, head, gap) != null
+                || filledSecondCores(labels, gray, width, head, gap)) return false;
+        int area = Math.max(6, Math.round(gap * gap * .04f));
+        int rows = Math.max(3, Math.round(gap * .20f));
+        if (!WholeHeadPocketEvidence.hasEnclosedOpening(gray, width, height, head.minX, head.minY,
+                head.maxX, head.maxY, head.centerX, head.centerY, gap, area, rows)) return false;
+        if (raw != null && raw != gray && raw.length == gray.length
+                && !WholeHeadPocketEvidence.hasEnclosedOpening(raw, width, height, head.minX, head.minY,
+                        head.maxX, head.maxY, head.centerX, head.centerY, gap, area, rows)) return false;
+        for (var peer : heads) {
+            float dy = Math.abs(peer.centerY - head.centerY);
+            if (dy < gap || dy > 5 * gap || Math.abs(peer.centerX - head.centerX) > gap * .28f
+                    || Math.abs(peer.maxX - peer.minX + 1 - w) > .25f * gap
+                    || Math.abs(peer.maxY - peer.minY + 1 - h) > .25f * gap) continue;
+            if (!hasAttachedStem(labels, width, height, peer, gap)
+                    && attachedRawStem(gray, width, height, peer, gap) == null
+                    && hasOpenCenter(labels, gray, width, height, peer, gap)) return true;
+        }
+        return false;
     }
 
     private static boolean hasOpenCenter(
@@ -77705,9 +77812,9 @@ final class OmrScoreInterpreter {
                     && AccidentalDotInk.matches(
                             gray, width, height, dot.minX, dot.minY, dot.maxX, dot.maxY, gap))
                 continue;
-            float dotFill = dot.area / Math.max(1f, dotWidth * dotHeight);
-            if (Math.max(dotWidth, dotHeight) / Math.max(1f, Math.min(dotWidth, dotHeight)) > 1.5f
-                    || dotFill < .44f) continue;
+            // Round the required pixel count once, only for a substantial compact core.
+            if (Math.max(dotWidth, dotHeight) > 1.5f * Math.min(dotWidth, dotHeight)
+                    || !compactDotFill(dot.area, dotWidth, dotHeight)) continue;
             boolean duplicate = false;
             for (Component existing : aligned)
                 if (Math.abs(existing.centerX - dot.centerX) <= gap * .28f
@@ -88287,6 +88394,13 @@ final class OmrScoreInterpreter {
             for (Component other : heads) {
                 float dx = other.centerX - column.centerX,
                         dy = Math.abs(other.centerY - column.centerY);
+                // Two opposed dots can share the column beyond a displaced unison.
+                // A single dot belongs only to the nearer head.
+                if (column == head && dx >= 1.65f * gap && dx <= 2.35f * gap
+                        && dy < .18f * gap && pairedUnisonDots(gray, width, height, other, gap)
+                        && PrintedStemMetadata.detect(gray, width, height, other.minX, other.maxX,
+                                other.minY, other.maxY, other.centerX, other.centerY, gap, 0) == -1)
+                    edge = Math.max(edge, other.maxX);
                 if (dx < gap * 1.3f
                         || dx > gap * 2.2f
                         || dy < gap * .3f

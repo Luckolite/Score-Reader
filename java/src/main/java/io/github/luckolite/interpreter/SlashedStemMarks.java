@@ -20,6 +20,7 @@ final class SlashedStemMarks {
     static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] ink, int w, int h,
             List<PlayingTechniqueDetector.Staff> staffs, byte[] labels, byte[] gray,
             java.util.function.Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        score = dottedThirds(score, ink, gray, w, h, staffs, printed);
         var src = score.clockContextSource();
         var ns = score.notes();
         if (staffs == null || staffs.size() != 1 || staffs.get(0).count() != 1 || ink == null
@@ -248,5 +249,336 @@ final class SlashedStemMarks {
             if (witnessed < .22f*g) return false;
         }
         return true;
+    }
+
+    // A slash can consume a note ordinal while a blurred third shares one
+    // bounding box. Resolve the complete printed column before timing it.
+    private static ScorePageInterpretation dottedThirds(ScorePageInterpretation score, byte[] raw, byte[] gray,
+            int w, int h, List<PlayingTechniqueDetector.Staff> staffs,
+            java.util.function.Consumer<SourceLocalAccidental.ProvedMark> printed) {
+        if (staffs == null || staffs.isEmpty() || raw == null || gray == null || raw == gray
+                || raw.length != (long) w * h || gray.length != raw.length || score.meterChanges().size() != 1
+                || !score.tremoloSource().pairs().isEmpty()) return score;
+        var meter = score.meterChanges().get(0);
+        if (meter.measureIndex() != 0 || meter.denominator() != 8 || meter.numerator() < 6
+                || meter.numerator() % 3 != 0) return score;
+        var notes = score.notes();
+        var rests = new ArrayList<>(score.rests());
+        var taken = new BitSet();
+        ArrayList<ScoreNoteEvent> edits = null;
+        for (int first = 0, end; first < notes.size(); first = end) {
+            int m = notes.get(first).measureIndex();
+            end = first + 1;
+            while (end < notes.size() && notes.get(end).measureIndex() == m) end++;
+            if (end - first > 32 || end == first + 1) continue;
+            if (m < 0 || m >= score.measures().size()) return score;
+            var bar = score.measures().get(m);
+            float span = (bar.right() - bar.left()) * w;
+            var staff = staffs.stream().filter(t -> t.count() == 1 && t.top() >= bar.top() * h
+                    && t.bottom() <= bar.bottom() * h).findFirst().orElse(null);
+            if (staff == null || staff.gap() < 10 || staff.gap() > 30) continue;
+            float g = staff.gap();
+            boolean changed = false;
+            for (int i = first; i < end; i++) {
+                var a = notes.get(i);
+                int dir = a.stemDirection();
+                if (dir == 0 || taken.get(i) || !plainThird(a)) continue;
+                for (int j = first; j < end; j++) {
+                    if (i == j || taken.get(j)) continue;
+                    var b = notes.get(j);
+                    boolean alias = b.stemDirection() == 0 && b.beamCount() > 0;
+                    if (!plainThird(b) || a.clefBottomDiatonic() != b.clefBottomDiatonic()
+                            || Math.abs(a.positionInMeasure() - b.positionInMeasure()) * span > (alias ? .9f : .3f) * g
+                            || (alias ? dir * (a.pageY()-b.pageY()) * h < 1.7f*g
+                                    : b.stemDirection() != dir || a.staffStep() - b.staffStep() != 2)) continue;
+                    int x = Math.round(bar.left() * w + a.positionInMeasure() * span);
+                    int top = a.staffStep();
+                    int y = Math.round(staff.bottom() - top * .5f * g);
+                    if (Math.abs(a.pageY() * h - y) > .39f * g) continue;
+                    int stroke = dottedStroke(gray, raw, w, h, x, y, g, top, dir);
+                    if (stroke < 0 && alias) {
+                        top += 2;
+                        y = Math.round(staff.bottom() - top * .5f * g);
+                        stroke = dottedStroke(gray, raw, w, h, x, y, g, top, dir);
+                    }
+                    if (stroke < 0 || alias && (Math.abs(stroke - b.pageY() * h) > .36f*g
+                            || Math.abs((b.positionInMeasure() - a.positionInMeasure()) * span - dir * .55f*g) > .35f*g))
+                        continue;
+                    if (edits == null) edits = new ArrayList<>(notes);
+                    int hi = a.staffStep() == top ? i : j, low = hi == i ? j : i;
+                    for (int k : new int[]{hi, low}) {
+                        int step = k == hi ? top : top - 2;
+                        int row = Math.round(staff.bottom() - step * .5f * g);
+                        int accidental = notes.get(k).writtenAccidental();
+                        var revised = new ScoreNoteEvent(m, a.positionInMeasure(), step, 0, 1, row / (float) h,
+                                false, 1, 0, accidental, 2).withClef(a.clefBottomDiatonic()).withStemDirection(dir)
+                                .withArticulations(NoteOrnament.withTremolo(0, 1));
+                        if (alias && k == j && accidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                                && sharp(raw,w,h,x-Math.round(1.59f*g),row,g)
+                                && sharp(gray,w,h,x-Math.round(1.59f*g),row,g)) {
+                            revised = revised.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_SHARP);
+                            printed.accept(new SourceLocalAccidental.ProvedMark(revised,false));
+                        }
+                        changed = true;
+                        edits.set(k, revised);
+                        taken.set(k);
+                    }
+                    break;
+                }
+            }
+            if (changed && meter.numerator()==12) opposed(edits,first,end,rests,bar,staff,gray,raw,w,h);
+        }
+        if (edits==null) return score;
+        var replaced = new java.util.HashSet<Integer>();
+        for (int i=0; i<notes.size(); i++) if (notes.get(i) != edits.get(i)) replaced.add(i);
+        var context = score.clockContextSource().withoutNoteObservations(replaced);
+        var updated = score.withRestTiming(edits, score.rests()).withClockContextSource(context);
+        return rests.size()==score.rests().size() ? updated : updated.withRests(rests)
+                .withClockContextSource(context.withRestCount(rests.size()));
+    }
+
+    private static boolean plainThird(ScoreNoteEvent n) {
+        return n.staffCount() == 1 && !n.tiedFromPrevious() && n.boundaryTies() == 0 && !n.crossStaffBeam()
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                && n.augmentationDots() <= 1 && n.tupletDivisor() == 1 && n.octaveShift() == 0
+                && NoteOrnament.withTremolo(n.articulations(), 0) == 0 && NoteOrnament.tremoloBeams(n.articulations()) <= 1;
+    }
+
+    static int dottedStroke(byte[] gray, byte[] raw, int w, int h, int x, int y, float g, int top, int dir) {
+        if (gray == null || raw == null || gray == raw || gray.length != (long)w*h || raw.length != gray.length
+                || !(g >= 10 && g <= 30) || Math.abs(dir) != 1
+                || x < 3*g || x + 3*g >= w || y < 5*g || y + 6*g >= h) return -1;
+        int dots = y - ((top & 1) == 0 ? Math.round(.5f*g) : 0);
+        boolean pair = false;
+        for (int dx = Math.round(.98f*g); dx <= 1.52f*g; dx++) {
+            int pad = Math.round(.43f*g);
+            int count = 0;
+            for (int k = 0; k < 2; k++) {
+                int p = (dots + Math.round(k*g)) * w + x + dx;
+                if ((gray[p]&255) < 140 && (raw[p]&255) < 150
+                        && (raw[p+pad]&255) > 160 && (raw[p+pad*w]&255) > 150 && (raw[p-pad*w]&255) > 150)
+                    count++;
+            }
+            if (count == 2) pair = true;
+        }
+        if (!pair) return -1;
+        for (int k = 0; k < 2; k++) {
+            boolean open = false;
+            int row = y + Math.round(k*g);
+            for (int dx = -Math.round(.26f*g); dx <= .26f*g && !open; dx++)
+                for (int dy = -Math.round(.21f*g); dy <= .21f*g; dy++)
+                    if (DottedHalfDyads.openHalf(gray, w, h, x+dx, row+dy, g)
+                            && DottedHalfDyads.openHalf(raw, w, h, x+dx, row+dy, g)) {
+                        open = true;
+                        break;
+                    }
+            if (!open) return -1;
+        }
+        int anchor = dir > 0 ? y : y + Math.round(g);
+        int wing = Math.round(.45f*g), offset = Math.round(.23f*g);
+        for (int d = Math.round(.36f*g); d <= .8f*g; d++) {
+            int axis = x + dir*d, matched = 0;
+            for (int i = Math.round(.5f*g); i < 2.15f*g; i++) {
+                int p = (anchor-dir*i)*w + axis;
+                if ((gray[p]&255) < 165 && (raw[p]&255) < 185) matched++;
+            }
+            if (matched < 1.25f*g) continue;
+            for (int i = Math.round(2*g); i <= 3.45f*g; i++) {
+                int row = anchor - dir*i;
+                int a = (row+offset)*w + axis-wing, b = (row-offset)*w + axis+wing;
+                if ((gray[a]&255) < 130 && (gray[b]&255) < 130 && (raw[a]&255) < 145 && (raw[b]&255) < 145
+                        && (raw[a-2*offset*w]&255) > 160 && (raw[b+2*offset*w]&255) > 160) return row;
+            }
+        }
+        return -1;
+    }
+
+    // A quarter-rest beside a second lower attack may carry its own dot.
+    // Resolve complete rests only, inside the local measure and voice.
+    static List<ScoreRestEvent> opposedRests(byte[] gray, byte[] raw, int w, int h, MeasureRegion bar,
+            PlayingTechniqueDetector.Staff staff, int m, boolean below) {
+        float g = staff.gap(), start = bar.left()*w, span = (bar.right()-bar.left())*w;
+        int first = Math.round(start), last = Math.round(start+span);
+        int top = Math.round(below ? staff.bottom()-.75f*g : staff.top()-.35f*g);
+        int end = top + Math.round(3.35f*g);
+        var found = new ArrayList<ScoreRestEvent>();
+        if (first < 0 || last > w || top < 0 || end >= h || span <= 0) return found;
+        int left = first, lo = end, hi = top;
+        for (int x = first; x <= last; x++) {
+            boolean ink = false;
+            if (x < last) for (int y = top; y <= end; y++) {
+                if ((gray[y*w+x]&255) >= 144) continue;
+                lo = Math.min(lo, y);
+                hi = Math.max(hi, y);
+                ink = true;
+            }
+            if (ink) continue;
+            if (x-left >= .77f*g && x-left < 1.46f*g && hi-lo >= 2*g && hi-lo <= 3*g
+                    && lo > top && hi < end && quarter(gray, raw, w, left, x, lo, hi, g)) {
+                float center = (left+x-1)*.5f, middle = (lo+hi)*.5f;
+                boolean dot = false;
+                for (int dx = Math.round(.96f*g); dx <= 1.4f*g && center+dx+.4f*g < last; dx++) {
+                    int i = Math.round(middle-.29f*g)*w+Math.round(center)+dx;
+                    int pad = Math.round(.37f*g);
+                    if ((gray[i]&255) < 134 && (raw[i]&255) < 155
+                            && (gray[i-pad*w]&255) > 156 && (gray[i+pad*w]&255) > 156
+                            && (gray[i-pad]&255) > 156 && (gray[i+pad]&255) > 156) dot = true;
+                }
+                found.add(new ScoreRestEvent(m,(center-start)/span,middle/h,(hi-lo+1f)/h,0,1,dot ? 1.5 : 1));
+            }
+            left=x+1;
+            lo=end;
+            hi=top;
+        }
+        return found;
+    }
+
+    private static boolean quarter(byte[] gray, byte[] raw, int w, int left, int right, int lo, int hi, float g) {
+        int supported = 0;
+        for (int y=lo; y<=hi; y++)
+            for (int x=left; x<right; x++)
+                if ((gray[y*w+x]&255)<144 && (raw[y*w+x]&255)<155) { supported++; break; }
+        if (supported < .75f*(hi-lo)) return false;
+        double[] centers = new double[hi-lo+1];
+        for (int cut : new int[]{144, 130, 140, 125, 150}) {
+            int from = -1, to = -1;
+            for (int y=lo; y<=hi; y++) {
+                int count=0,sum=0;
+                for (int x=left; x<right; x++) if ((gray[y*w+x]&255) < cut) {
+                    sum += x-left;
+                    count++;
+                }
+                if (count > 0) {
+                    if (from < 0) from = y-lo;
+                    to = y-lo;
+                }
+                centers[y-lo] = sum/(double)count;
+            }
+            if (to-from >= 1.95f*g && CompoundClosingVoices.quarterTurns(
+                    java.util.Arrays.copyOfRange(centers,from,to+1),g)) return true;
+        }
+        return false;
+    }
+
+    private static void opposed(List<ScoreNoteEvent> notes, int first, int end, List<ScoreRestEvent> rests,
+            MeasureRegion bar, PlayingTechniqueDetector.Staff staff, byte[] gray, byte[] raw, int w, int h) {
+        int m = notes.get(first).measureIndex();
+        float g = staff.gap(), span = (bar.right()-bar.left())*w;
+        for (int direction : new int[]{1,-1}) {
+            var moving = new ArrayList<Integer>();
+            int sustained = 0;
+            for (int i=first; i<end; i++) {
+                var n = notes.get(i);
+                if (n.stemDirection()==direction && n.unbeamedDurationBeats()==2 && n.augmentationDots()==1
+                        && NoteOrnament.tremoloBeams(n.articulations())==1) sustained++;
+                else if (n.stemDirection()!=direction) moving.add(i);
+            }
+            if (sustained<2 || moving.isEmpty()) continue;
+            var found = opposedRests(gray,raw,w,h,bar,staff,m,direction>0);
+            if (direction>0 && moving.size()==2 && sustained==4 && found.size()==4) {
+                boolean valid=true;
+                for (int k=0;k<2;k++) {
+                    var n=notes.get(moving.get(k));
+                    int x=Math.round(bar.left()*w+n.positionInMeasure()*span), y=Math.round(n.pageY()*h);
+                    float next=k==0 ? notes.get(moving.get(1)).positionInMeasure() : 1;
+                    if (n.stemDirection()!=-1 || !plainThird(n) || n.augmentationDots()!=0
+                            || found.get(2*k).durationBeats()!=1 || found.get(2*k+1).durationBeats()!=1.5
+                            || found.get(2*k).positionInMeasure()<=n.positionInMeasure()
+                            || found.get(2*k+1).positionInMeasure()>=next || !loop(gray,raw,w,h,x,y,g)) valid=false;
+                }
+                if (!valid) continue;
+                for (int i:moving) notes.set(i,notes.get(i).withBeamAndStem(1,-1,0).withFollowingRest(2.5f));
+            } else if (direction<0 && moving.size()==2 && found.size()==1 && found.get(0).durationBeats()==1.5) {
+                int i=moving.get(0);
+                var a=notes.get(i);
+                var b=notes.get(moving.get(1));
+                if (!plainThird(a) || a.stemDirection()!=0 || a.positionInMeasure()>.2f
+                        || b.positionInMeasure()<.7f || b.augmentationDots()!=1 || b.unbeamedDurationBeats()!=1
+                        || found.get(0).positionInMeasure()>=b.positionInMeasure()) continue;
+                int x=Math.round(bar.left()*w+a.positionInMeasure()*span), y=Math.round(a.pageY()*h);
+                if (!upperHold(gray,raw,w,h,x,y,g)) continue;
+                var shared = new ArrayList<Integer>();
+                for (int k=first;k<end;k++) {
+                    var n=notes.get(k);
+                    if (n.stemDirection()==-1 && n.beamCount()==1 && n.augmentationDots()==1
+                            && Math.abs(n.positionInMeasure()-a.positionInMeasure())*span<.55f*g) shared.add(k);
+                }
+                if (shared.size()<2) continue;
+                for (int k:shared) notes.set(k,notes.get(k).withoutAugmentationDots());
+                notes.set(i,a.withBeamDotsAndStem(0,1,1,2).withFollowingRest(1.5f));
+            } else continue;
+            for (var f:found)
+                if (rests.stream().noneMatch(t -> t.measureIndex()==m
+                        && Math.abs(t.positionInMeasure()-f.positionInMeasure())*span<.42f*g
+                        && Math.abs(t.pageY()-f.pageY())*h<.6f*g)) rests.add(f);
+        }
+    }
+
+    private static boolean loop(byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        if (x<g || x+g>=w || y<0 || y+4*g>=h) return false;
+        int clear=0;
+        for (int dy=Math.round(1.2f*g);dy<=2.1f*g;dy++) {
+            int mid=(y+dy)*w+x-1;
+            if ((raw[mid]&255)<160) continue;
+            int left=0,right=0;
+            for (int k=Math.round(.24f*g);k<.9f*g;k++) {
+                if ((gray[mid-k]&255)<159) left++;
+                if ((gray[mid+k]&255)<159) right++;
+            }
+            if (left>1 && right>1) clear++;
+        }
+        return clear>.36f*g;
+    }
+
+    private static boolean upperHold(byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        if (x<2*g || x+2*g>=w || y<4*g || y+2*g>=h) return false;
+        boolean open=false;
+        for (int dx=-3;dx<=3;dx++) for (int dy=-2;dy<=2;dy++)
+            if (DottedHalfDyads.openHalf(gray,w,h,x+dx,y+dy,g)
+                    && DottedHalfDyads.openHalf(raw,w,h,x+dx,y+dy,g)) open=true;
+        if (!open) return false;
+        for (int dx=Math.round(.45f*g);dx<g;dx++) {
+            int count=0;
+            for (int dy=Math.round(.5f*g);dy<=2.5f*g;dy++)
+                if ((gray[(y-dy)*w+x+dx]&255)<164) count++;
+            if (count>=1.6f*g) return true;
+        }
+        return false;
+    }
+
+    // Two complete opposed voices determine their own pulse. Spacing
+    // across the sustained chord cannot stretch the other voice's eighths.
+    static double opposedOnset(ScoreNoteEvent target, List<ScoreNoteEvent> bar) {
+        if (bar.size() < 5 || bar.size() > 32) return Double.NaN;
+        boolean slash = false, rest = false;
+        for (var n : bar) {
+            if (n.stemDirection() == 0 || n.beamCount() > 1 || n.leadingRestBeats() != 0
+                    || !plainThird(n)) return Double.NaN;
+            if (n.unbeamedDurationBeats() == 2 && n.augmentationDots() == 1
+                    && NoteOrnament.tremoloBeams(n.articulations()) == 1) slash = true;
+            if (n.followingRestBeats() > 0) rest = true;
+        }
+        if (!slash || !rest) return Double.NaN;
+        double result = Double.NaN;
+        for (int dir : new int[]{-1, 1}) {
+            float pos = -1;
+            double onset = 0, length = 0;
+            for (var n : bar) {
+                if (n.stemDirection() != dir) continue;
+                double advance = ScoreNoteTiming.writtenDurationBeats(n) + n.followingRestBeats();
+                if (Math.abs(n.positionInMeasure()-pos) < .025f) {
+                    if (advance != length) return Double.NaN;
+                } else {
+                    if (n.positionInMeasure() < pos || pos < 0 && n.positionInMeasure() > .2f)
+                        return Double.NaN;
+                    onset += length;
+                    length = advance;
+                    pos = n.positionInMeasure();
+                }
+                if (n == target) result = onset;
+            }
+            if (onset + length != 6) return Double.NaN;
+        }
+        return result;
     }
 }

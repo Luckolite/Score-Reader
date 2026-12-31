@@ -460,4 +460,44 @@ public final class MeasuredLedgerOwnershipTest {
         assertFalse(OmrScoreInterpreter.bareThroughChord(labels,b,a,W,H,x,y,top,gap));
     }
 
+
+    @Test public void detachedDiagonalNeedsOpenWholeAndNoShaft() {
+        int y = 118, mark = 84;
+        byte[] ink = paper(240);
+        for (int dx=-8; dx<=8; dx++) {
+            int center = mark - Math.round(dx*.5f);
+            for(int j=-2; j<=2; j++) ink[(center+j)*W+X+dx] = 32;
+            if (Math.abs(dx)>4) ink[(y+2)*W+X+dx] = 32;
+        }
+        assertTrue(OmrScoreInterpreter.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
+        ink[(y+2)*W+X] = 32;
+        assertFalse(OmrScoreInterpreter.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
+        ink[(y+2)*W+X] = (byte)240;
+        for(int j=-10; j<=10; j++) ink[(mark+j)*W+X+7] = 32;
+        assertFalse(OmrScoreInterpreter.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
+    }
+
+    @Test public void compactDotRoundsOnlyAtResolvedScale() {
+        assertTrue(OmrScoreInterpreter.compactDotFill(35,8,10));
+        assertFalse(OmrScoreInterpreter.compactDotFill(34,8,10));
+        assertFalse(OmrScoreInterpreter.compactDotFill(7,4,4));
+    }
+
+    @Test public void displacedUnisonRequiresBothAlignedDots() throws Exception {
+        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ctor = type.getDeclaredConstructors()[0];
+        ctor.setAccessible(true);
+        var head = ctor.newInstance(140,X-8,X+8,74,86,(float)X,80f);
+        var pair = OmrScoreInterpreter.class.getDeclaredMethod("pairedUnisonDots",
+                byte[].class, int.class, int.class, type, float.class);
+        pair.setAccessible(true);
+        byte[] ink = paper(240);
+        for(int cy : new int[]{74,86}) {
+            for (int j=-3; j<=3; j++)
+                for (int i=-3; i<=3; i++)
+                    if (i*i+j*j <= 9) ink[(cy+j)*W+X+15+i] = 22;
+            assertTrue((boolean)pair.invoke(null, ink,W,H,head,(float)GAP) == (cy == 86));
+        }
+    }
+
 }

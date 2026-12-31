@@ -158,7 +158,7 @@ final class CompoundClosingVoices {
             for (int i = 0; i < edited.size(); i++) {
                 var n = edited.get(i);
                 if (n.measureIndex() != bar || held(n)) continue;
-                if (!lowerEighth(n) || n.followingRestBeats() != 0) { valid = false; break; }
+                if (!lowerAttack(n) || n.followingRestBeats() != 0) { valid = false; break; }
                 moving.add(i);
             }
             if (!valid || moving.isEmpty() || moving.size() > 10) continue;
@@ -175,7 +175,8 @@ final class CompoundClosingVoices {
                         || Math.abs(one.pageY()-two.pageY())*h > .3f*row.gap()) valid = false;
             }
             if (!valid) continue;
-            double total = .5 * moving.size();
+            double total = 0;
+            for (int i : moving) total += lowerValue(edited.get(i));
             for (var rest : a) total += rest.durationBeats();
             if (total != 6) continue;
             var candidate = new ArrayList<ScoreNoteEvent>();
@@ -194,6 +195,9 @@ final class CompoundClosingVoices {
                 candidate.add(pause == 0 ? n : n.withFollowingRest(pause));
             }
             if (!valid || r != a.size()) continue;
+            var complete = new ArrayList<>(candidate);
+            for (var n : edited) if (n.measureIndex() == bar && held(n)) complete.add(n);
+            if (!Double.isFinite(lowerOnset(candidate.get(0),complete))) continue;
             for (int i = 0; i < moving.size(); i++) edited.set(moving.get(i), candidate.get(i));
             rests.addAll(a);
         }
@@ -209,33 +213,51 @@ final class CompoundClosingVoices {
                 && n.tupletDivisor() == 1 && n.kind() == ScoreNoteEvent.Kind.PITCHED;
     }
 
-    private static boolean lowerEighth(ScoreNoteEvent n) {
-        return n.staffCount() == 1 && n.stemDirection() < 0 && n.beamCount() == 1
-                && n.staffStep() <= 1 && n.augmentationDots() == 0 && n.leadingRestBeats() == 0
+    private static double lowerValue(ScoreNoteEvent n) {
+        return n.beamCount() == 1 ? .5 : 1.5;
+    }
+
+    private static boolean lowerAttack(ScoreNoteEvent n) {
+        return n.staffCount() == 1 && n.stemDirection() < 0
+                && (n.beamCount() == 1 && n.staffStep() <= 1 && n.augmentationDots() == 0
+                    || n.beamCount() == 0 && n.staffStep() <= 2 && n.augmentationDots() == 1
+                        && n.unbeamedDurationBeats() == 1) && n.leadingRestBeats() == 0
                 && n.tupletDivisor() == 1 && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n)
                 && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL;
     }
 
     static double lowerOnset(ScoreNoteEvent target, List<ScoreNoteEvent> notes) {
-        if (!lowerEighth(target)) return Double.NaN;
+        if (!lowerAttack(target)) return Double.NaN;
         double total = 0, onset = 0;
         float first = 1, anchor = 1;
+        ScoreNoteEvent opening = null, sustained = null;
         boolean silence = false;
         for (var n : notes) {
             if (held(n)) {
-                anchor = Math.min(anchor, n.positionInMeasure());
+                if (n.positionInMeasure() < anchor) {
+                    anchor = n.positionInMeasure();
+                    sustained = n;
+                }
                 continue;
             }
-            if (!lowerEighth(n)) return Double.NaN;
-            first = Math.min(first, n.positionInMeasure());
+            if (!lowerAttack(n)) return Double.NaN;
+            if (n.positionInMeasure() < first) {
+                first = n.positionInMeasure();
+                opening = n;
+            }
             if (n != target && Math.abs(n.positionInMeasure() - target.positionInMeasure()) < .025f)
                 return Double.NaN;
             silence |= n.followingRestBeats() > 0;
-            double span = .5 + n.followingRestBeats();
+            double span = lowerValue(n) + n.followingRestBeats();
             if (n.positionInMeasure() < target.positionInMeasure()) onset += span;
             total += span;
         }
-        return anchor < .25f && Math.abs(first-anchor) < .035f && silence && total == 6 ? onset : Double.NaN;
+        if (!silence || total != 6 || sustained == null || opening == null) return Double.NaN;
+        // A downstem at the same pitch can be printed to the right of a hollow
+        // whole head. Require its own dotted value and the intervening rest.
+        boolean displaced = opening.staffStep() == sustained.staffStep() && lowerValue(opening) == 1.5
+                && opening.followingRestBeats() == 3 && first > anchor && first-anchor < .13f;
+        return displaced || Math.abs(first-anchor) < .035f ? onset : Double.NaN;
     }
 
     // Project only the strip under this bar. A quarter has two changes of
@@ -248,6 +270,7 @@ final class CompoundClosingVoices {
         if (first < 0 || last > w || top < 0 || end >= h || !(span > 4*g)) return List.of();
         var result = new ArrayList<ScoreRestEvent>();
         int left = first, lo = end, hi = top;
+        int lastRest = -1;
         for (int x = first; x <= last; x++) {
             boolean dark = false;
             if (x < last) for (int y = top; y <= end; y++) {
@@ -273,19 +296,39 @@ final class CompoundClosingVoices {
                     centers[y-lo] = (double) sum / hits;
                 }
                 if (widest >= .54f*g && quarterTurns(centers,g)) beats = 1;
-            } else if (width >= 2.15f*g && width <= 3.1f*g && height >= .6f*g && height <= 1.1f*g
-                    && Math.abs(lo - base - g) < .28f*g) {
-                int rail = 0, block = 0;
+            } else if (width >= 1.8f*g && width <= 3.1f*g && height >= .58f*g && height <= 1.15f*g) {
+                // A half rest sits on a rail, while a whole rest hangs below it.
+                int upper = 0, lower = 0, middle = 0;
                 for (int y = lo; y <= hi; y++) {
                     int hits = 0;
                     for (int u = left; u < x; u++) if ((pixels[y*w+u]&255) < 144) hits++;
-                    if (y-lo < height*.4 && hits >= width*.9) rail++;
-                    if (y-lo > height*.4 && hits >= width*.36 && hits < width*.74) block++;
+                    if (y-lo < height*.4) upper = Math.max(upper,hits);
+                    else if (y-lo >= height*.6) lower = Math.max(lower,hits);
+                    if (hits >= .48f*width) middle++;
                 }
-                if (rail > 0 && block >= height*.35) beats = 4;
+                if (middle >= .65f*height) {
+                    if (upper >= .9f*width && lower < .84f*width && Math.abs(lo-base-g) < .34f*g) beats = 4;
+                    if (lower >= .9f*width && upper < .84f*width
+                            && Math.abs(hi-base-Math.round((hi-base)/g)*g) < .25f*g) beats = 2;
+                }
+            } else if (lastRest >= 0 && left-lastRest <= 1.4f*g && left-lastRest >= .15f*g
+                    && width >= .26f*g && width <= .66f*g && height >= .25f*g && height <= .65f*g
+                    && Math.abs(width-height) < .24f*g) {
+                var prior = result.get(result.size()-1);
+                int hits = 0;
+                for (int y = lo; y <= hi; y++) for (int u = left; u < x; u++)
+                    if ((pixels[y*w+u]&255) < 144) hits++;
+                if ((prior.durationBeats() == 1 || prior.durationBeats() == 2)
+                        && hits > width*height*.5 && Math.abs((hi+lo)*.5f-prior.pageY()*h) <= .44f*g)
+                    result.set(result.size()-1,new ScoreRestEvent(bar,prior.positionInMeasure(),
+                            prior.pageY(),prior.pageHeight(),0,1,prior.durationBeats()*1.5));
             }
-            if (beats > 0) result.add(new ScoreRestEvent(bar, ((left+x-1)*.5f-start)/span,
-                    (lo+hi)*.5f/h, (float)height/h, 0, 1, beats));
+            if (width > 0) lastRest = -1;
+            if (beats > 0) {
+                result.add(new ScoreRestEvent(bar, ((left+x-1)*.5f-start)/span,
+                        (lo+hi)*.5f/h, (float)height/h, 0, 1, beats));
+                lastRest = x;
+            }
             left = x+1;
             lo = end;
             hi = top;
@@ -298,11 +341,11 @@ final class CompoundClosingVoices {
         double peak = 0, valley = gap*2, hook = 0;
         for (int i = 0; i < h; i++) {
             if (!Double.isFinite(center[i])) return false;
-            if (i >= h*.2 && i <= h*.4) peak = Math.max(peak,center[i]);
+            if (i >= h*.15 && i <= h*.4) peak = Math.max(peak,center[i]);
             if (i >= h*.45 && i <= h*.63) valley = Math.min(valley,center[i]);
-            if (i >= h*.65 && i <= h*.8) hook = Math.max(hook,center[i]);
+            if (i >= h*.58 && i <= h*.8) hook = Math.max(hook,center[i]);
         }
-        return peak-center[1] >= gap*.10 && peak-valley >= gap*.27
+        return peak-Math.min(center[0],center[1]) >= gap*.10 && peak-valley >= gap*.27
                 && hook-valley >= gap*.045 && hook-center[h-2] >= gap*.14;
     }
 }

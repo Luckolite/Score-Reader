@@ -79,4 +79,39 @@ public class SlashedStemMarksTest {
         var original = score().withMeterChanges(List.of(new ScoreMeterChange(0,3,4)));
         assertSame(original,read(original));
     }
+
+    @Test public void sharedStrokeNeedsTwoHollowBodiesAndTwoDots() {
+        Arrays.fill(ink,(byte)245);
+        int gap=16, x=200, y=110;
+        for (int row : new int[]{y, y+gap}) {
+            for (int dx=-8;dx<=8;dx++) {
+                int mid = row-Math.round(.63f*dx);
+                for (int dy=-7;dy<=7;dy++)
+                    if (Math.abs(dy)>2 || Math.abs(dx)>6) ink[(mid+dy)*800+x+dx]=15;
+            }
+            for (int dy=-2;dy<=2;dy++)
+                Arrays.fill(ink,(row+dy-8)*800+x+17,(row+dy-8)*800+x+22,(byte)25);
+        }
+        for (int dy=-56;dy<=16;dy++) ink[(y+dy)*800+x+10]=18;
+        slash(x+10,y-44,11);
+        assertEquals(y-44,SlashedStemMarks.dottedStroke(ink,ink.clone(),800,220,x,y,gap,4,1),3);
+        byte[] blank = ink.clone();
+        Arrays.fill(blank, (y-54)*800, (y-36)*800, (byte)245);
+        assertEquals(-1,SlashedStemMarks.dottedStroke(ink,blank,800,220,x,y,gap,4,1));
+        for (int row=y+4;row<=y+12;row++)
+            Arrays.fill(ink,row*800+x+16,row*800+x+24,(byte)245);
+        assertEquals(-1,SlashedStemMarks.dottedStroke(ink,ink.clone(),800,220,x,y,gap,4,1));
+    }
+
+    @Test public void simultaneousOpposedVoicesMustEachFillTheMeasure() {
+        var hold = new ScoreNoteEvent(0,.1f,5,0,1,.4f,false,1,0,2,2)
+                .withStemDirection(1).withArticulations(NoteOrnament.withTremolo(0,1));
+        var other = new ScoreNoteEvent(0,.1f,-1,0,1,.6f,false,0,1,2,0)
+                .withStemDirection(-1).withFollowingRest(2.5f);
+        var bar = List.of(hold, hold.withStaffStep(3), other, hold.withPositionInMeasure(.6f),
+                hold.withStaffStep(3).withPositionInMeasure(.6f), other.withPositionInMeasure(.6f));
+        assertEquals(3,SlashedStemMarks.opposedOnset(bar.get(3),bar),0);
+        assertEquals(3,SlashedStemMarks.opposedOnset(bar.get(5),bar),0);
+        assertTrue(Double.isNaN(SlashedStemMarks.opposedOnset(bar.get(3),bar.subList(0,5))));
+    }
 }

@@ -114,4 +114,35 @@ public class CompoundClosingVoicesTest {
         assertSame(page,CompoundClosingVoices.belowSustain(page,null,sheet,alternate,WIDTH,HEIGHT,frames));
         assertSame(page,CompoundClosingVoices.belowSustain(page,null,alternate,alternate,WIDTH,HEIGHT,frames));
     }
+
+    @Test public void directionOfRailAndDetachedDotDetermineSilence() {
+        var box = new MeasureRegion(0,1,.1f,.8f);
+        var row = new PlayingTechniqueDetector.Staff(96,160,16,0,1);
+        byte[] sheet = new byte[WIDTH*HEIGHT];
+        Arrays.fill(sheet,(byte)255);
+        for (int y=0;y<13;y++) {
+            for (int x=0;x<40;x++) {
+                boolean center = x>=9 && x<31;
+                if (center || y<4) sheet[(175+y)*WIDTH+80+x]=0;
+                if (center || y>=9) sheet[(179+y)*WIDTH+240+x]=0;
+            }
+        }
+        for (int y=0;y<7;y++) for (int x=0;x<7;x++) sheet[(181+y)*WIDTH+292+x]=0;
+        var values = CompoundClosingVoices.lowerRests(sheet,WIDTH,HEIGHT,box,row,0);
+        assertEquals(2,values.size());
+        assertEquals(4,values.get(0).durationBeats(),0);
+        assertEquals(3,values.get(1).durationBeats(),0);
+        Arrays.fill(sheet, (byte)255);
+        assertEquals(0,CompoundClosingVoices.lowerRests(sheet,WIDTH,HEIGHT,box,row,0).size());
+    }
+
+    @Test public void sharedUnisonCanDisplaceOnlyThePrintedOpening() {
+        var hold = new ScoreNoteEvent(0,.08f,2,0,1,.4f,false).withBeamDotsAndStem(0,1,0,4);
+        var attack = new ScoreNoteEvent(0,.17f,2,0,1,.4f,false)
+                .withBeamDotsAndStem(0,1,-1,1).withFollowingRest(3);
+        var last = new ScoreNoteEvent(0,.78f,-1,0,1,.48f,false).withBeamDotsAndStem(0,1,-1,1);
+        assertEquals(4.5,CompoundClosingVoices.lowerOnset(last,List.of(hold,attack,last)),0);
+        var other = new ScoreNoteEvent(0,.08f,5,0,1,.32f,false).withBeamDotsAndStem(0,1,0,4);
+        assertEquals(Double.NaN,CompoundClosingVoices.lowerOnset(last,List.of(other,attack,last)),0);
+    }
 }

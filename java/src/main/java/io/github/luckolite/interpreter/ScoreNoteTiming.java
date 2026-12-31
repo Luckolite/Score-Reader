@@ -1143,6 +1143,10 @@ public final class ScoreNoteTiming {
             if (Double.isFinite(onset)) return onset;
         }
         if (writtenFullMeasureDownbeat(target, notes, safeBeats)) return 0;
+        if (safeBeats == 6 && target.staffCount() == 1 && target.stemDirection() != 0) {
+            double onset = SlashedStemMarks.opposedOnset(target, measureNotes(target, notes));
+            if (Double.isFinite(onset)) return onset;
+        }
         if (safeBeats == 4 && target.staffCount() == 2 && target.staffIndex() == 0
                 && target.stemDirection() == 1 && target.beamCount() == 2) {
             double alternating = PianoHookAndBeamAliases.alternatingOnset(target, measureNotes(target, notes));
