@@ -3839,17 +3839,18 @@
       "photo_geometry_review": "Paired synthetic regression for InteriorRuleEvidenceTest."
     },
     "InclinedDyadBeamTest.java": {
-      "reviewed_app_commit": "4e722fa114833a898c40770619ee725a0b8260c5",
+      "reviewed_app_commit": "2701f2a1c2b20152c0b4797d01bd8d9fe52fa658",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/InclinedDyadBeamTest.java",
-      "standalone_sha256": "2fda379da7a73a58b87484469afdc98f014e0a6dbe4eb0a4558986e212ed7e42",
+      "standalone_sha256": "e3bfeeaff15532fb69ae901cd9ae0eedcf101a75f30953d81b850ee63f7cec59",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/InclinedDyadBeamTest.java",
-      "standalone_normalized_sha256": "2fda379da7a73a58b87484469afdc98f014e0a6dbe4eb0a4558986e212ed7e42",
-      "source_sha256": "2de887e0d1f4f81a9e3ed791c457c709a1d6c7972068183278fb9578839b11d9",
-      "source_normalized_sha256": "2de887e0d1f4f81a9e3ed791c457c709a1d6c7972068183278fb9578839b11d9",
+      "standalone_normalized_sha256": "e3bfeeaff15532fb69ae901cd9ae0eedcf101a75f30953d81b850ee63f7cec59",
+      "source_sha256": "d40f10f2b44efbab4286e18cc4fbe9b5d94e796b74d0baa8c1007821aae0f6d3",
+      "source_normalized_sha256": "d40f10f2b44efbab4286e18cc4fbe9b5d94e796b74d0baa8c1007821aae0f6d3",
       "registered_evidence_review": "Both decoders test original synthetic inclined dyads and missing beam, stem, bulb or rest evidence.",
       "license": "Apache-2.0",
       "photo_geometry_review": "Paired synthetic regression for InclinedDyadBeamTest.",
-      "tilted_dyad_review": "Exercise the current dyad solver with explicit admission and route maps."
+      "tilted_dyad_review": "Exercise the current dyad solver with explicit admission and route maps.",
+      "opening_frame_review": "Measure the five rules before refitting both beam owners at a compact crossing. Reuse stem measurements at identical spacing. Confirm inclined rails and retain the two verified rest positions during voice assignment."
     },
     "EnsemblePulseTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsemblePulseTest.java",
@@ -11118,15 +11119,15 @@
         "standalone_lf_sha256": "af1d3947016efcc690381c794ec3de40e791468ea8730295f96baf70b2273130",
         "scope": "Opening two-over-four repair. The production patches match after path normalization. Broader source differences remain subject to review."
       },
-      "source_sha256": "151cf784db2f07371dfdc3d088bc570a7eb89c30a5d90f33910bee45f90bee1d",
+      "source_sha256": "8083bd3683d60c9f23a99cbf9f0bbbeaa75f28f8d10a83dfdc6266db43aea1d8",
       "ensemble_subdivision_review": "App 1ea779af1. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
       "ensemble_photo_review": "Reviewed app 5e1780250. Shared ensemble header, boundary and fragment changes ported with independent reader differences preserved.",
       "review_note": "Both decoders verify a shared stem and paired diagonal openings on the original and corrected page before resolving small displaced half notes. Uncertain lobes need stronger evidence and no outer stroke. A tiny eighth-note dot core is rejected only when both images and labels trace it continuously to the same upstem.",
-      "source_normalized_sha256": "151cf784db2f07371dfdc3d088bc570a7eb89c30a5d90f33910bee45f90bee1d",
+      "source_normalized_sha256": "8083bd3683d60c9f23a99cbf9f0bbbeaa75f28f8d10a83dfdc6266db43aea1d8",
       "reviewed_app_state": "Committed ledger octave projection. The standalone and app retain their independently reviewed admission and guide pipelines.",
-      "standalone_sha256": "90f5823fe8d5ec7c5320641eb8046c8feb61a923bc3c076ab2e3fa671e642ec4",
+      "standalone_sha256": "90ccf97db55061a45b10605b6fe6b7f0d17888278917e79c9c594ccaca5abb36",
       "reviewed_app_base_commit": "f35728a8aa54ad905276707014439af44502ea61",
-      "reviewed_app_commit": "c6520696cbddf0d607b88cab75d14df323cf6299",
+      "reviewed_app_commit": "2701f2a1c2b20152c0b4797d01bd8d9fe52fa658",
       "scoped_reviewed_app_commit": "a388b779a1bea666a8eddebb8b97143612272819",
       "license": "Apache-2.0",
       "cue_flag87_review_note": "Original procedural geometry only. Cue-size local glyph gap reuses unchanged own-stem and curved-flag checks. Existing scalar and wire semantics retained; no private raster/model/dependency change.",
@@ -11137,7 +11138,7 @@
       "recognition91_review_note": "Reviewed recognition91: observed terminal ribbon; boundary-crossing hairpin proposal completion (anchor coordinate-span <=4; new 4M proposal budget); complete raw beam following-rest voice. Existing admission fits and 145/225, model, Guide291 and audio97 unchanged. Original procedural tests only.",
       "reviewed_source_state": "committed-app-source",
       "release130_review_note": "Reviewed platform adapter; see release130_source_review. No claim of whole-file token parity.",
-      "standalone_normalized_sha256": "90f5823fe8d5ec7c5320641eb8046c8feb61a923bc3c076ab2e3fa671e642ec4",
+      "standalone_normalized_sha256": "90ccf97db55061a45b10605b6fe6b7f0d17888278917e79c9c594ccaca5abb36",
       "current_source_review": "Allocate bounded shared-ledger caches only after an eligible independently owned remote head; exact split sibling capture retained. Existing cancellation zero-work contract restored;812 focused tests and1373 retained complete native note records preserved. Models, limits and layouts unchanged.",
       "release_transport_review": "For valid blank/no-staff inputs, unavailable context preserves the supplied measure count without inventing source observations or clock authority. The original strict whole-analysis server parity assertion remains enabled; an original two-measure blank control covers the early return. A generic comment replaces an internal review title.",
       "natural_cancellation_review": {
@@ -11442,7 +11443,7 @@
       "interior_chord_review": "Check local staff curvature, chord separation, beam ownership, detached dots and rest evidence.",
       "sloping_staff_review": "Check inclined staff assignment, double beam evidence and rests following flagged chords.",
       "dense_stroke_review": "Check dense tremolo strokes, clipped rests and duration agreement across shared shafts.",
-      "opening_frame_review": "Require a solid stem and rule crossing for rounded partial beams. Reuse a measured staff only with verified ledger evidence on both planes."
+      "opening_frame_review": "Measure the five rules before refitting both beam owners at a compact crossing. Reuse stem measurements at identical spacing. Confirm inclined rails and retain the two verified rest positions during voice assignment."
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
@@ -11840,15 +11841,15 @@
     "PartialBeamHeadContourTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PartialBeamHeadContourTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PartialBeamHeadContourTest.java",
-      "source_sha256": "9c76243dc0c3d115c681e75dac37bfd6d7319dbbfa6071a4a84a60568ba71c96",
-      "source_normalized_sha256": "9c76243dc0c3d115c681e75dac37bfd6d7319dbbfa6071a4a84a60568ba71c96",
-      "standalone_sha256": "52ab7c3c4719d5094d9e664685a6a5ad7cf8e06ce03949db7b492af482a834ba",
+      "source_sha256": "65175e015f8f5def4d1a8b5b1fcab130a79792dff5e669880b47339d53752cb9",
+      "source_normalized_sha256": "65175e015f8f5def4d1a8b5b1fcab130a79792dff5e669880b47339d53752cb9",
+      "standalone_sha256": "25a8005e487d57c8ec250bcc3c3c62ef0e14d12866203792bba5d00e6ce06630",
       "license": "Apache-2.0",
       "recognition88_review_note": "Reviewed exact contextual global changes and namespace twins with original synthetic regressions. New helpers are selected explicitly by desktop decoder manifest; no models, private fixtures, schema, wire or audio changes.",
-      "reviewed_app_commit": "c6520696cbddf0d607b88cab75d14df323cf6299",
+      "reviewed_app_commit": "2701f2a1c2b20152c0b4797d01bd8d9fe52fa658",
       "reviewed_app_state": "Compatible recognition88 source batch committed; cumulative paired rollout deferred during active goal.",
-      "standalone_normalized_sha256": "52ab7c3c4719d5094d9e664685a6a5ad7cf8e06ce03949db7b492af482a834ba",
-      "opening_frame_review": "Require a solid stem and rule crossing for rounded partial beams. Reuse a measured staff only with verified ledger evidence on both planes."
+      "standalone_normalized_sha256": "25a8005e487d57c8ec250bcc3c3c62ef0e14d12866203792bba5d00e6ce06630",
+      "opening_frame_review": "Measure the five rules before refitting both beam owners at a compact crossing. Reuse stem measurements at identical spacing. Confirm inclined rails and retain the two verified rest positions during voice assignment."
     },
     "PartialSignatureConfidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PartialSignatureConfidence.java",

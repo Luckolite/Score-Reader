@@ -428,4 +428,37 @@ public class PartialBeamHeadContourTest {
         bulge.oval(116, 88, 6, 7);
         assertFalse(bulge.proof());
     }
+
+    private static boolean onStaff(Figure f, float gap, int count) throws Exception {
+        var heads = new java.util.ArrayList<Object>();
+        var tip = IncomingTieGridScenes.make("Component", f.area, f.left, f.right, f.top, f.bottom, f.cx, f.cy);
+        heads.add(tip);
+        for (int i = 0; i < count; i++) {
+            int x = i == 0 ? 83 : 115;
+            f.oval(x, 135, 10, 7);
+            heads.add(IncomingTieGridScenes.make("Component", 220, x-10, x+10, 128, 142, (float)x, 135f));
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("partialBeamContourHeads",
+                byte[].class, int.class, int.class, java.util.List.class, java.util.List.class);
+        method.setAccessible(true);
+        var staff = new OmrScoreInterpreter.Staff(130 - 4 * gap, 130, gap);
+        return ((java.util.List<?>) method.invoke(null, f.gray, f.w, f.h, heads, java.util.List.of(staff))).contains(tip);
+    }
+
+    private static Figure printedHook() {
+        var f = ruledHook(true);
+        for (int y = 74; y <= 130; y += 14) Arrays.fill(f.gray, y * f.w, (y+1) * f.w, (byte)35);
+        return f;
+    }
+
+    @Test public void ruleScaleStillRequiresBothShaftOwners() throws Exception {
+        for (float gap : new float[]{14, 14.6f, 15}) {
+            assertTrue(onStaff(printedHook(), gap, 2));
+            assertFalse(onStaff(printedHook(), gap, 1));
+        }
+        assertFalse(onStaff(ruledHook(true), 15, 2));
+        var detached = printedHook();
+        for (int y = 84; y <= 93; y++) if (y != 88) detached.gray[y * detached.w + 120] = -1;
+        assertFalse(onStaff(detached, 15, 2));
+    }
 }

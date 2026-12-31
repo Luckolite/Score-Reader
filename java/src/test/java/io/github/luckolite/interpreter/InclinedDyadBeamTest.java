@@ -82,6 +82,108 @@ public final class InclinedDyadBeamTest {
         assertEquals(0, solve());
     }
 
+    private void shadeSeam(int prepared, int original) {
+        for (int x = 96; x < 134; x++) {
+            int y = 61 + Math.round((x - 91) / 4f);
+            for (int j = y + 4; j <= y + 8; j++) {
+                gray[j * W + x] = (byte) (j == y + 6 ? prepared : 34);
+                source[j * W + x] = (byte) (j == y + 6 ? original : 32);
+            }
+        }
+    }
+
+    @Test public void shadedSeamSeparatesThickRailsOnBothPlanes() throws Exception {
+        shadeSeam(106, 84);
+        assertEquals(4, solve());
+    }
+
+    @Test public void brighteningOnlyOnePlaneCannotSplitOneStroke() throws Exception {
+        shadeSeam(106, 32);
+        assertEquals(0, solve());
+    }
+
+    @Test public void faintVariationsInsideOneStrokeAreNotASeam() throws Exception {
+        shadeSeam(51, 54);
+        assertEquals(0, solve());
+    }
+
+    private void earlyRailProof(boolean opposed) throws Exception {
+        for (int i = 2; i < 4; i++) {
+            int shift = i == 2 ? 1 : 0;
+            int x = 128 - shift * 3, y = 112 + shift * 24;
+            var note = notes.get(i).withBeamAndStem(2, opposed && i == 2 ? -1 : 1);
+            notes.set(i, note);
+            printed.set(i, IncomingTieGridScenes.make("DetectedNote", note,
+                    IncomingTieGridScenes.make("Component", 120, x - 8, x + 8, y - 5, y + 5, (float) x, (float) y),
+                    (float) GAP));
+        }
+        verifyRails();
+    }
+
+    private void verifyRails() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("confirmDyadRails",
+                List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        method.invoke(null, printed, notes, labels, gray, source, W, H);
+    }
+
+    @Test public void splitFirstColumnIsReconciledBeforeRestAssignment() throws Exception {
+        shadeSeam(106, 84);
+        earlyRailProof(false);
+        for (int i = 0; i < 4; i++) assertEquals(2, notes.get(i).beamCount());
+    }
+
+    private void hookBeforeSplit(boolean complete) throws Exception {
+        notes.subList(4, 6).clear();
+        printed.subList(4, 6).clear();
+        for (int i = 2; i < 4; i++) {
+            var n = notes.get(i).withBeamAndStem(2, 1);
+            int x = i == 2 ? 125 : 128, y = i == 2 ? 136 : 112;
+            notes.set(i, n);
+            printed.set(i, IncomingTieGridScenes.make("DetectedNote", n,
+                    IncomingTieGridScenes.make("Component", 120, x-8, x+8, y-5, y+5, (float)x, (float)y),
+                    (float) GAP));
+        }
+        for (int i = 0; i < 4; i++) {
+            int x = 25 + (i/2) * 25, y = i%2 == 0 ? 124 : 100;
+            var n = new ScoreNoteEvent(0, x / (float) W, i%2 == 0 ? -3 : 1, 0, 1, y / (float) H,
+                    false, 0, i == 3 ? 2 : 1, 2, 0, 1, 0, 0, 30).withStemDirection(1);
+            notes.add(i, n);
+            printed.add(i, IncomingTieGridScenes.make("DetectedNote", n,
+                    IncomingTieGridScenes.make("Component", 120, x-8, x+8, y-5, y+5, (float)x, (float)y),
+                    (float) GAP));
+        }
+        for (int x=0; x<65; x++) for (int y=45; y<133; y++) gray[y*W+x] = source[y*W+x] = (byte)255;
+        for (int x : new int[]{31,56}) for (int y = 61; y <= 124; y++)
+            gray[y*W+x] = source[y*W+x] = 0;
+        for (int x = 31; x <= 56; x++) for (int y = 58; y <= 64; y++) {
+            gray[y*W+x] = source[y*W+x] = 0;
+            if (x >= 46 && complete) gray[(y+12)*W+x] = source[(y+12)*W+x] = 0;
+        }
+        verifyRails();
+    }
+
+    @Test public void aPrecedingHookRequiresIndependentInk() throws Exception {
+        hookBeforeSplit(true);
+        for (int i=0; i<8; i++) assertEquals(i<2 ? 1 : 2, notes.get(i).beamCount());
+    }
+
+    @Test public void aSubsequentBeamDoesNotProveAnAbsentHook() throws Exception {
+        hookBeforeSplit(false);
+        assertEquals(1, notes.get(2).beamCount());
+    }
+
+    @Test public void opposedVoicesKeepTheirIndependentCounts() throws Exception {
+        earlyRailProof(true);
+        assertEquals(1, notes.get(0).beamCount());
+    }
+
+    @Test public void missingSeamCannotUnifyCountsEarly() throws Exception {
+        shadeSeam(106, 32);
+        earlyRailProof(false);
+        assertEquals(1, notes.get(0).beamCount());
+    }
+
     @Test public void mergedSourceBandCannotSupplyTwoRails() throws Exception {
         for (int x = 94; x < 134; x++) {
             int y = 61 + Math.round((x - 91) / 4f);

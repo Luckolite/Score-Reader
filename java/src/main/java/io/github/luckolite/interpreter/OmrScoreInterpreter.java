@@ -15545,14 +15545,37 @@ final class OmrScoreInterpreter {
         int supported = 0, missing = 0;
         for (int x = x1 + inset; x <= x2 - inset; x++) {
             float y = u.centerY + (v.centerY - u.centerY) * (x - x1) / (x2 - x1);
-            if (twoDyadBands(gray, raw, w, x, y, gap)) {
+            if (inclinedDyadBands(gray, raw, w, x, y, gap)) {
                 supported++;
                 missing = 0;
             } else if (++missing > gap * .18f) return false;
         }
         return supported >= (x2 - x1 - 2 * inset + 1) * .88f
-                && !twoDyadBands(gray, raw, w, x1 - outside, u.centerY, gap)
-                && !twoDyadBands(gray, raw, w, x2 + outside, v.centerY, gap);
+                && !inclinedDyadBands(gray, raw, w, x1 - outside, u.centerY, gap)
+                && !inclinedDyadBands(gray, raw, w, x2 + outside, v.centerY, gap);
+    }
+
+    // A faded seam can remain lighter than both beam cores even where it
+    // never reaches the paper threshold. Sample the same row on both planes.
+    private static boolean inclinedDyadBands(byte[] gray, byte[] raw, int w, int x, float y, float gap) {
+        if (twoDyadBands(gray, raw, w, x, y, gap)) return true;
+        int inner = Math.round(.28f * gap), outer = Math.round(.47f * gap);
+        for (int row = Math.round(y - 2.88f * gap); row <= Math.round(y - 2.52f * gap); row++) {
+            int at = row * w + x;
+            int a = gray[at] & 255, b = raw[at] & 255;
+            if (a < 90 || b < 70) continue;
+            boolean pair = true;
+            for (int k = inner; k <= outer; k++) {
+                int d = k * w;
+                if (Math.max(gray[at - d] & 255, gray[at + d] & 255) > Math.min(90, a - 54)
+                        || Math.max(raw[at - d] & 255, raw[at + d] & 255) > Math.min(90, b - 40)) {
+                    pair = false;
+                    break;
+                }
+            }
+            if (pair) return true;
+        }
+        return false;
     }
 
     private static boolean twoDyadBands(byte[] gray, byte[] raw, int w, int x, float y, float gap) {
@@ -16657,8 +16680,10 @@ final class OmrScoreInterpreter {
         if (!sameRaster(labels,ink) || ink==raw || !sameRaster(ink,raw) || ink.length!=(long)w*h || joined.size()!=notes.size()) return;
         for (int i=0; i+3<notes.size(); i++) {
             var a=notes.get(i); var b=notes.get(i+1); var c=notes.get(i+2); var d=notes.get(i+3);
+            boolean split = c.beamCount()==2 && d.beamCount()==2
+                    && (a.beamCount()==1 && b.beamCount()==2 || a.beamCount()==2 && b.beamCount()==1);
             if (a.measureIndex()!=d.measureIndex() || a.staffCount()!=1
-                    || a.beamCount()!=2 || b.beamCount()!=2 || c.beamCount()!=1 || d.beamCount()!=1
+                    || !split && (a.beamCount()!=2 || b.beamCount()!=2 || c.beamCount()!=1 || d.beamCount()!=1)
                     || Math.max(a.staffStep(),b.staffStep())!=Math.max(c.staffStep(),d.staffStep())
                     || Math.min(a.staffStep(),b.staffStep())!=Math.min(c.staffStep(),d.staffStep())) continue;
             int steps=Math.abs(a.staffStep()-b.staffStep());
@@ -16674,13 +16699,31 @@ final class OmrScoreInterpreter {
             var u=joined.get(i+p).head; var l=joined.get(i+1-p).head;
             var v=joined.get(i+2+q).head; var r=joined.get(i+3-q).head;
             float g=2*(l.centerY-u.centerY)/steps, last=2*(r.centerY-v.centerY)/steps;
-            if (!(g>=9 && g<=24 && last>=.88f*g && last<=1.16f*g
+            // A tilted shaft may end at a staff crossing when traced from the lower
+            // head. Verify both shafts and both continuous rails before rest ownership.
+            if (split) {
+                if (steps<3 || !(g>=9 && g<=24 && last>=.88f*g && last<=1.16f*g)
+                        || !pairedDyadRails(ink,raw,w,h,u,v,l,r,(g+last)*.5f)) continue;
+            } else if (!(g>=9 && g<=24 && last>=.88f*g && last<=1.16f*g
                     && Math.abs(g-joined.get(i).staffGap)<.18f*g)
                     || v.centerX<g || v.centerY<g || v.centerX>=w-g || v.centerY>=h-g
                     || !symbolOval(labels,ink,raw,w,Math.round(v.centerX),Math.round(v.centerY),
                             Math.round(.55f*g),Math.round(.4f*g))
                     || sharedDyadLevel(ink,raw,w,h,u,v,l,r,g,false,48)!=2) continue;
-            for (int j=i+2; j<i+4; j++) {
+            // A second split may precede the rest. Reuse the ordinary hook
+            // proof on this pair before the rest check validates both attacks.
+            if (split && i>=4 && notes.get(i-4).measureIndex()==a.measureIndex()
+                    && (i==4 || notes.get(i-5).measureIndex()!=a.measureIndex())
+                    && (i+4==notes.size() || notes.get(i+4).measureIndex()!=a.measureIndex())) {
+                var repairs = new IdentityHashMap<Component, Integer>();
+                alignBeamedDyadPairs(joined.subList(i-4,i), notes.subList(i-4,i), ink, raw, w, h, repairs);
+                for (int j=i-4; j<i; j++) {
+                    var part=joined.get(j);
+                    if (repairs.containsKey(part.head))
+                        joined.set(j,new DetectedNote(notes.get(j),part.head,part.staffGap));
+                }
+            }
+            for (int j=split ? i : i+2; j<i+4; j++) {
                 var n=joined.get(j);
                 var fixed=n.event.withBeamAndStem(2,1,0);
                 joined.set(j,new DetectedNote(fixed,n.head,n.staffGap));
@@ -16705,6 +16748,12 @@ final class OmrScoreInterpreter {
     // the same measure. Check both ink bodies before changing either slot.
     static List<ScoreRestEvent> mixedDyadRests(List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes,
             List<MeasureRegion> bars, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        return mixedDyadRests(rests, notes, bars, labels, gray, raw, w, h, null, null);
+    }
+
+    private static List<ScoreRestEvent> mixedDyadRests(List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes,
+            List<MeasureRegion> bars, byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            List<DetectedNote> joined, Map<Component, DyadRestPlacement> frames) {
         if (notes.size() < 8 || gray == raw || !sameRaster(gray, raw) || gray.length != (long) w * h
                 || labels == null || labels.length != gray.length) return rests;
         List<ScoreRestEvent> result = null;
@@ -16772,14 +16821,22 @@ final class OmrScoreInterpreter {
                     break;
                 }
             }
-            if (!consistent || first != null && first.durationBeats() == .25 && second != null) continue;
-            if (result == null) result = new ArrayList<>(rests);
+            if (!consistent) continue;
+            boolean complete = first != null && first.durationBeats() == .25 && second != null;
+            if (!complete && result == null) result = new ArrayList<>(rests);
             if (first == null || first.durationBeats() != .25) {
                 if (first != null) result.remove(first);
-                result.add(new ScoreRestEvent(m, opening, (glyph.top() + glyph.bottom()) * .5f / h,
-                        (glyph.bottom() - glyph.top() + 1f) / h, 0, 1, .25));
+                first = new ScoreRestEvent(m, opening, (glyph.top() + glyph.bottom()) * .5f / h,
+                        (glyph.bottom() - glyph.top() + 1f) / h, 0, 1, .25);
+                result.add(first);
             }
             if (second == null) result.add(inner);
+            if (frames != null && joined.size() == notes.size()) {
+                var placement = new DyadRestPlacement(first, second == null ? inner : second,
+                        left + x, floor - 2 * gap, slope, gap, left, span);
+                for (int i = start; i < start + 4; i++)
+                    if (joined.get(i).event == notes.get(i)) frames.put(joined.get(i).head, placement);
+            }
         }
         if (result == null) return rests;
         result.sort(Comparator.comparingInt(ScoreRestEvent::measureIndex)
@@ -16795,7 +16852,8 @@ final class OmrScoreInterpreter {
         rests = restsAroundFlaggedDyads(rests, result, joined, heads, ownership, carries,
                 measures, gray, annotationGray, width, height, dyadRestFrames);
         confirmDyadRails(joined,result,labels,gray,annotationGray,width,height);
-        rests = mixedDyadRests(rests, result, measures, labels, gray, annotationGray, width, height);
+        rests = mixedDyadRests(rests, result, measures, labels, gray, annotationGray, width, height,
+                joined, dyadRestFrames);
         var hookedAttacks = new IdentityHashMap<ScoreNoteEvent, ScoreNoteEvent>();
         rests = RawBeamedTwoBulbRests.recoverOpeningDyadRests(
                 rests, result, measures, labels, gray, annotationGray, width, height, hookedAttacks,
@@ -47082,48 +47140,71 @@ final class OmrScoreInterpreter {
             byte[] gray, int width, int height, List<Component> heads, List<Staff> staffs) {
         List<Component> rejected = new ArrayList<>();
         if (gray == null) return rejected;
+        // A chord's members often request the same stem at the same scale.
+        // Reuse only identical measurements within this raster pass.
+        var stems = new IdentityHashMap<Component, int[]>();
+        float cachedGap = Float.NaN;
         for (Component head : heads) {
             Staff staff = nearestHeadStaff(staffs, head.centerY);
             if (staff == null) continue;
-            float gap = staff.pitchTrack == null ? staff.gap : staff.pitchTrack.at(head.centerX)[1];
-            if (head.maxX - head.minX + 1 > gap * 1.5f
-                    || head.maxY - head.minY + 1 > gap * 1.05f
-                    || head.area > gap * gap * 1.2f) continue;
-            List<int[]> owners = new ArrayList<>();
-            for (Component main : heads) {
-                float verticalClearance = Math.max(head.minY - main.maxY, main.minY - head.maxY);
-                if (main == head
-                        || main.area < Math.max(gap * gap * .9f, head.area * 1.25f)
-                        || Math.abs(main.centerX - head.centerX) > gap * 6
-                        || verticalClearance < gap * .45f
-                        || Math.abs(main.centerY - head.centerY) > gap * 7
-                        || nearestHeadStaff(staffs, main.centerY) != staff) continue;
-                int[] stem = attachedRawStem(gray, width, height, main, gap);
-                if (stem != null
-                        && (head.centerY - main.centerY) * stem[2] > 0
-                        && Math.abs(stem[1] - head.centerY) <= gap * 1.8f) owners.add(stem);
+            float[] frame = staff.pitchTrack == null ? null : staff.pitchTrack.at(head.centerX);
+            float gap = frame == null ? staff.gap : frame[1];
+            if (gap != cachedGap) {
+                stems.clear();
+                cachedGap = gap;
             }
-            boolean found = false;
-            for (int i = 0; i < owners.size() && !found; i++)
-                for (int j = i + 1; j < owners.size() && !found; j++)
-                    found =
-                            PartialBeamHeadContour.proved(
-                                    gray,
-                                    width,
-                                    height,
-                                    owners.get(i),
-                                    owners.get(j),
-                                    head.centerX,
-                                    head.centerY,
-                                    head.minX,
-                                    head.minY,
-                                    head.maxX,
-                                    head.maxY,
-                                    head.area,
-                                    gap);
-            if (found) rejected.add(head);
+            // A short beam crossing a rule can appear as a compact head.
+            // Fit both shafts at the printed spacing before testing the tip.
+            int dx = head.maxX - head.minX + 1, dy = head.maxY - head.minY + 1;
+            if (gap >= 9 && gap <= 24 && Math.max(dx, dy) <= .85f * gap
+                    && Math.min(dx, dy) >= .5f * gap && head.area >= .24f * gap * gap) {
+                float bottom = frame == null ? staff.bottom : frame[0];
+                var rules = PrintedDirectionStaff.printedRules(gray, width, height, head.centerX, bottom, gap);
+                if (rules != null && rules[1] < gap && rules[1] >= .9f * gap) {
+                    float line = (rules[0] - head.centerY) / rules[1];
+                    if (line >= -.2f && line <= 4.2f && Math.abs(line - Math.round(line)) <= .2f
+                            && ownedPartialBeam(gray, width, height, heads, staffs, staff, head, rules[1], null)) {
+                        rejected.add(head);
+                        continue;
+                    }
+                }
+            }
+            if (ownedPartialBeam(gray, width, height, heads, staffs, staff, head, gap, stems))
+                rejected.add(head);
         }
         return rejected;
+    }
+
+    private static boolean ownedPartialBeam(byte[] gray, int width, int height, List<Component> heads,
+            List<Staff> staffs, Staff staff, Component head, float gap, IdentityHashMap<Component, int[]> stems) {
+        if (head.maxX - head.minX + 1 > gap * 1.5f
+                || head.maxY - head.minY + 1 > gap * 1.05f
+                || head.area > gap * gap * 1.2f) return false;
+        List<int[]> owners = new ArrayList<>();
+        owner: for (Component main : heads) {
+            float verticalClearance = Math.max(head.minY - main.maxY, main.minY - head.maxY);
+            if (main == head
+                    || main.area < Math.max(gap * gap * .9f, head.area * 1.25f)
+                    || Math.abs(main.centerX - head.centerX) > gap * 6
+                    || verticalClearance < gap * .45f
+                    || Math.abs(main.centerY - head.centerY) > gap * 7
+                    || nearestHeadStaff(staffs, main.centerY) != staff) continue;
+            int[] stem = stems == null ? null : stems.get(main);
+            if (stem == null && (stems == null || !stems.containsKey(main))) {
+                stem = attachedRawStem(gray, width, height, main, gap);
+                if (stems != null) stems.put(main, stem);
+            }
+            if (stem == null || (head.centerY - main.centerY) * stem[2] <= 0
+                    || Math.abs(stem[1] - head.centerY) > gap * 1.8f) continue;
+            // Chord members can return the same shaft. Avoid rescanning its rails.
+            for (int[] prior : owners)
+                if (prior[0] == stem[0] && prior[1] == stem[1] && prior[2] == stem[2]) continue owner;
+            for (int[] prior : owners)
+                if (PartialBeamHeadContour.proved(gray, width, height, prior, stem, head.centerX,
+                        head.centerY, head.minX, head.minY, head.maxX, head.maxY, head.area, gap)) return true;
+            owners.add(stem);
+        }
+        return false;
     }
 
     /** A finite secondary lane belongs to two independently recognized stem owners. */
