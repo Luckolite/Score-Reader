@@ -1689,6 +1689,9 @@ final class ScoreDynamicsDetector {
                         && w >= h * .6f && w <= h * 1.25f && h >= minimumGap * 1.8f && h <= maximumGap * 3)
                     recoverQualifiedForte(result, arrivalLevels, measures, notes, gray, original,
                             width, height, left, right, top, bottom);
+                if (paperProposals && originalRaster && h >= minimumGap * 2 && h <= maximumGap * 3.1f)
+                    recoverHighForte(result, arrivalLevels, staffs, measures, notes, gray, original,
+                            width, height, left, top, w, h, n);
                 if (paperProposals && w < h * .6f)
                     recoverCurvedForte(result, arrivalLevels, words, staffs, measures, notes, gray, original,
                             width, height, left, right, top, bottom, n);
@@ -2021,6 +2024,8 @@ final class ScoreDynamicsDetector {
                         false,
                         arrivalLevels,
                         ownershipGray);
+            if (paperProposals)
+                recoverCrossingLevels(result, arrivalLevels, staffs, measures, notes, ownershipGray, original, width, height);
             if (paperProposals)
                 recoverRuledPiano(result, arrivalLevels, shared, measures, notes, ownershipGray, original, width, height);
             if (paperProposals)
@@ -3155,6 +3160,167 @@ final class ScoreDynamicsDetector {
             if ((ink[foot-i]&255) < 145) return false;
         }
         return bridge >= .62f*gap;
+    }
+
+    // A high dynamic can cross the top staff rule. Look for the three short
+    // stems of an italic m and a taller f that returns below that same rule.
+    private static void recoverCrossingLevels(List<ScoreDynamicChange> result,
+            List<PrintedHairpinArrival.Level> arrivals, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> bars, List<ScoreNoteEvent> notes, byte[] paper, byte[] raw, int w, int h) {
+        if (paper == null || raw == null || raw == paper || raw.length != paper.length
+                || paper.length != (long) w * h) return;
+        for (var n : notes) {
+            int m = n.measureIndex();
+            if (m < 0 || m >= bars.size() || n.staffCount() < 3 || n.staffIndex() != 0
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tiedFromPrevious()
+                    || n.crossStaffBeam() || ScoreNoteTiming.grace(n)) continue;
+            var bar = bars.get(m);
+            float x = (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * w;
+            if (result.stream().anyMatch(c -> c.measureIndex() == m && c.staffIndex() == 0
+                    && c.direction() == 0 && Math.abs(c.positionInMeasure() - n.positionInMeasure()) < .04f))
+                continue;
+            for (var lane : staffs) {
+                float gap = lane.gap();
+                if (lane.index() != 0 || lane.count() != n.staffCount() || !(gap >= 9 && gap <= 25)
+                        || lane.bottom() < bar.top() * h || lane.bottom() > bar.bottom() * h
+                        || x - bar.left() * w > 3 * gap && bar.right() * w - x > 3 * gap) continue;
+                float hint = n.pageY() * h + n.staffStep() * .5f * gap;
+                if (Math.abs(lane.bottom() - hint) > 3 * gap) continue;
+                float[] fit = PrintedDirectionStaff.printedRules(paper, w, h, x, hint, gap);
+                if (fit == null || Math.abs(fit[0] - hint) > .59f * gap) continue;
+                float top = fit[0] - fit[1] * 4;
+                gap = fit[1];
+                if (!crossingMezzo(paper, w, h, x, top, gap) || !crossingMezzo(raw, w, h, x, top, gap)) continue;
+                var at = new Slot(m, n.positionInMeasure());
+                var word = new PlayingTechniqueDetector.Word("mf", (x - 2.5f * gap) / w, (top - 2 * gap) / h,
+                        (x + 1.6f * gap) / w, (top + .7f * gap) / h);
+                if (addChange(result, lane, at, at, level("mf"), 0, false))
+                    arrivals.add(new PrintedHairpinArrival.Level(word, lane, m, at.position, true));
+                break;
+            }
+        }
+    }
+
+    static boolean crossingMezzo(byte[] image, int w, int h, float x, float top, float g) {
+        int left = Math.round(x - 2.85f * g), right = Math.round(x + 1.85f * g);
+        int start = Math.round(top - 2.2f * g), end = Math.round(top + .7f * g);
+        if (left < 0 || right >= w || start < 0 || end >= h) return false;
+        int low = 255, high = 0;
+        for (int y = start; y <= end; y++) for (int k = left; k <= right; k++) {
+            int shade = image[y * w + k] & 255;
+            low = Math.min(low, shade);
+            high = Math.max(high, shade);
+        }
+        if (high - low < 70) return false;
+        int cut = (low + high) / 2, rows = 0;
+        int[] starts = new int[4];
+        int shoulder = 0, tail = 0;
+        for (int y = start; y <= end; y++) {
+            float dy = (y - top) / g;
+            boolean middle = dy >= -.7f && dy <= -.27f;
+            if (!middle && dy > -1.35f && dy < .3f) continue;
+            int runs = 0, first = -1, last = -1;
+            for (int k = left; k <= right; k++) {
+                if ((image[y * w + k] & 255) > cut) continue;
+                if (first < 0) first = k;
+                if (last < k - 1) {
+                    if (runs < 4) starts[runs] = k;
+                    runs++;
+                }
+                last = k;
+            }
+            if (first < 0) continue;
+            float center = ((first + last) * .5f - x) / g, span = (last - first + 1) / g;
+            if (middle) {
+                if (runs == 4 && span >= 1.9f && span <= 3.65f
+                        && starts[1] - first >= .34f * g && starts[2] - starts[1] >= .34f * g
+                        && starts[3] - starts[2] > .59f * g && last - starts[3] >= .25f * g) rows++;
+            } else if (dy < 0) {
+                if (first < x - .65f * g) return false;
+                if (center >= 0 && center <= 1.35f && span >= .5f && span <= 1.3f) shoulder++;
+            } else {
+                if (last > x + .6f * g) return false;
+                if (center <= -.15f && center >= -1.4f && span >= .5f && span <= 1.35f) tail++;
+            }
+        }
+        return rows >= 2 && shoulder >= .2f * g && tail >= 2;
+    }
+
+    // An italic f can sit less than half a space above the local rule and
+    // disappear from the normal text strip. Verify both terminals, crossbar
+    // and sloping waist before associating it with a single upper attack.
+    static boolean risingForte(byte[] ink, int stride, int left, int top, int w, int h) {
+        int low = 255, high = 0;
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int shade = ink[(top + y) * stride + left + x] & 255;
+            low = Math.min(low, shade);
+            high = Math.max(high, shade);
+        }
+        if (high - low < 65) return false;
+        int cut = (low + high) / 2;
+        int bar = 0, waist = 0, lower = 0, upper = 0;
+        for (int y = 0; y < h; y++) {
+            int count = 0, sum = 0;
+            for (int x = 0; x < w; x++)
+                if ((ink[(top + y) * stride + left + x] & 255) <= cut) {
+                    count++;
+                    sum += x;
+                }
+            if (count == 0 && (y == 0 || y == h - 1)) continue;
+            if (count == 0) return false;
+            float center = sum / (float) (count * w);
+            if (y < h * .18f) {
+                if (center < .63f) return false;
+                if (count >= w * .25f) upper++;
+            } else if (y <= h * .4f) {
+                if (center > .42f && center < .72f && count >= w * .34f) bar++;
+            } else if (y < h * .75f) {
+                if (center > .63f || center < .24f || count > w * .39f) return false;
+                if (center > .33f && center < .57f && count >= w * .12f) waist++;
+            } else if (center < .36f && count >= w * .22f) lower++;
+        }
+        return upper >= 2 && lower >= 2 && bar >= 1 && waist >= .18f * h;
+    }
+
+    private static void recoverHighForte(List<ScoreDynamicChange> result,
+            List<PrintedHairpinArrival.Level> arrivals, List<PlayingTechniqueDetector.Staff> staffs,
+            List<MeasureRegion> bars, List<ScoreNoteEvent> notes, byte[] paper, byte[] raw,
+            int width, int height, int left, int top, int w, int h, int area) {
+        if (raw == null || raw == paper || raw.length != paper.length || h < 18 || h > 90
+                || w < .8f * h || w > 1.15f * h || area < .19f*w*h || area > .39f*w*h) return;
+        float x = left + w * .5f;
+        for (var lane : staffs) {
+            float gap = lane.gap();
+            if (lane.count() < 3 || lane.index() != 0 || h < gap * 2 || h > gap * 3.1f
+                    || Math.abs(top + h - lane.top()) > gap * 3) continue;
+            if (!risingForte(paper, width, left, top, w, h) || !risingForte(raw, width, left, top, w, h)) return;
+            for (var n : notes) {
+                int m = n.measureIndex();
+                if (m < 0 || m >= bars.size() || n.staffCount() != lane.count() || n.staffIndex() != 0
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.tiedFromPrevious()
+                        || n.crossStaffBeam() || ScoreNoteTiming.grace(n)) continue;
+                var b = bars.get(m);
+                float nx = (b.left() + n.positionInMeasure() * (b.right() - b.left())) * width;
+                if (Math.abs(nx - x) > 1.1f * gap || lane.bottom() < b.top() * height || lane.bottom() > b.bottom() * height)
+                    continue;
+                float floor = n.pageY() * height + n.staffStep() * .5f * gap;
+                float[] fit = PrintedDirectionStaff.printedRules(paper, width, height, x, floor, gap);
+                // Perspective can stretch the final column beyond the nominal scale.
+                // A glyph-scale retry must still independently recover all five rules.
+                if (fit == null) fit = PrintedDirectionStaff.printedRules(paper, width, height, x, floor, h / 2.5f);
+                if (fit == null || Math.abs(fit[0] - floor) > .65f * gap) continue;
+                float clearance = fit[0] - 4*fit[1] - top - h + 1;
+                if (clearance < .1f * fit[1] || clearance > .6f * fit[1]) continue;
+                if (result.stream().anyMatch(c -> c.measureIndex() == m && c.staffIndex() == 0
+                        && c.direction() == 0 && Math.abs(c.positionInMeasure() - n.positionInMeasure()) < .08f)) return;
+                var at = new Slot(m, n.positionInMeasure());
+                var word = new PlayingTechniqueDetector.Word("f", left/(float)width, top/(float)height,
+                        (left+w)/(float)width, (top+h)/(float)height);
+                if (addChange(result, lane, at, at, level("f"), 0, false))
+                    arrivals.add(new PrintedHairpinArrival.Level(word, lane, m, at.position, true));
+                return;
+            }
+        }
     }
 
     private static void recoverRuledPiano(List<ScoreDynamicChange> levels, List<PrintedHairpinArrival.Level> arrivals,

@@ -652,4 +652,38 @@ public class ScoreDynamicsDetectorTest {
         notes.add(new ScoreNoteEvent(0,.4f,5,0,2,.215f,false));
         assertEquals(duplicate, ScoreDynamicsDetector.alignStaffs(physical, notes, 1000, bars));
     }
+    @Test public void crossingMezzoNeedsThreeShortStrokesAndAnItalicDescender() {
+        byte[] image = new byte[120 * 90];
+        Arrays.fill(image, (byte) 245);
+        Arrays.fill(image, 50 * 120, 51 * 120, (byte) 10);
+        for (int y = 33; y <= 49; y++)
+            for (int x : new int[]{30, 40, 50})
+                Arrays.fill(image, y*120 + x, y*120 + x + 5, (byte) 10);
+        for (int y = 25; y < 59; y++) {
+            int x = 77 - (y - 25) * 3 / 4;
+            Arrays.fill(image, y*120 + x, y*120 + x + 10, (byte) 10);
+        }
+        assertTrue(ScoreDynamicsDetector.crossingMezzo(image, 120, 90, 64, 50, 14));
+        byte[] detached = image.clone();
+        Arrays.fill(detached, 51 * 120, 60 * 120, (byte) 245);
+        assertFalse(ScoreDynamicsDetector.crossingMezzo(detached, 120, 90, 64, 50, 14));
+        for (int y = 33; y <= 49; y++) Arrays.fill(image, y*120+40, y*120+45, (byte) 245);
+        assertFalse(ScoreDynamicsDetector.crossingMezzo(image, 120, 90, 64, 50, 14));
+    }
+
+    @Test public void risingForteNeedsTheCrossbarAndBothTerminals() {
+        byte[] image = new byte[32*32];
+        Arrays.fill(image, (byte) 245);
+        for (int y = 0; y < 32; y++) {
+            int x = 22 - y/2;
+            Arrays.fill(image, y*32+x, y*32+x+6, (byte) 15);
+            if (y < 4) Arrays.fill(image, y*32+21, y*32+31, (byte) 15);
+            if (y > 25) Arrays.fill(image, y*32+2, y*32+13, (byte) 15);
+        }
+        assertFalse(ScoreDynamicsDetector.risingForte(image, 32, 0, 0, 32, 32));
+        Arrays.fill(image, 10*32+10, 10*32+25, (byte) 15);
+        assertTrue(ScoreDynamicsDetector.risingForte(image, 32, 0, 0, 32, 32));
+        Arrays.fill(image, 26*32, 32*32, (byte) 245);
+        assertFalse(ScoreDynamicsDetector.risingForte(image, 32, 0, 0, 32, 32));
+    }
 }

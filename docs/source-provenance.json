@@ -2371,13 +2371,14 @@
     "ScoreDynamicsDetectorTest.java": {
       "license": "Apache-2.0",
       "review_note": "Require local measure ownership before allowing notes on another system to collapse a physical pair.",
-      "reviewed_app_commit": "0b37fc9dc455e4109a8e9bf718bef57fc1494df1",
+      "reviewed_app_commit": "936311e29ef3cb071c69c3e90757fdd3a5640505",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/ScoreDynamicsDetectorTest.java",
-      "source_sha256": "b3edc59dd7770c0f499043ebd81617cc403fcf7eb9bd85e448e8321baee22162",
-      "source_normalized_sha256": "b3edc59dd7770c0f499043ebd81617cc403fcf7eb9bd85e448e8321baee22162",
+      "source_sha256": "c654bc65422fd885a42da8e9c9fcc5c57eeca305f93820322e50e4a62874a4af",
+      "source_normalized_sha256": "c654bc65422fd885a42da8e9c9fcc5c57eeca305f93820322e50e4a62874a4af",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreDynamicsDetectorTest.java",
-      "standalone_sha256": "eb9500470c3194ec91ad0acbd19868ee08f613a49b72f3f694bd8a3a6846b55d",
-      "standalone_normalized_sha256": "eb9500470c3194ec91ad0acbd19868ee08f613a49b72f3f694bd8a3a6846b55d"
+      "standalone_sha256": "9b10d5c4fdb1a16cdec4d8ed75b3c5e01405b63c82aff070c3aab915128b82db",
+      "standalone_normalized_sha256": "9b10d5c4fdb1a16cdec4d8ed75b3c5e01405b63c82aff070c3aab915128b82db",
+      "solo_geometry_and_rhythm_review": "Locate printed vocal dynamics from nearby staff rules and confirm glyphs on both rasters."
     },
     "InteriorBeamProfileTest.java": {
       "license": "Apache-2.0",
@@ -15410,17 +15411,17 @@
     },
     "ScoreDynamicsDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreDynamicsDetector.java",
-      "source_sha256": "d7d28de03b8f6bf9c9824e83dcaced5e54dd69baee055196b920518058f68e0c",
-      "source_normalized_sha256": "d7d28de03b8f6bf9c9824e83dcaced5e54dd69baee055196b920518058f68e0c",
+      "source_sha256": "058b1ff6da3596e12f812a839443f2fe6046b94971caa7897201e8824f2b0ade",
+      "source_normalized_sha256": "058b1ff6da3596e12f812a839443f2fe6046b94971caa7897201e8824f2b0ade",
       "review_note": "Both detector paths reject isolated forte readings with a corroborated prefix on prepared and original rasters. Existing literal conflict and compound evidence checks remain.",
       "reviewed_app_base_commit": "650d1b3a312dcd7eb58f83945a6a3be321c9b4dd",
       "reviewed_app_state": "Reviewed recognition108 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_sha256": "9426ddad02d7cb016b23b97628716f9f07a32b6519c40610fb69f20dd8c33371",
-      "reviewed_app_commit": "f611e3f04963390ec2456490721199ac2a64da1c",
+      "standalone_sha256": "fb33d3f9afc3e78268ecdbd0024e5963a58fcbaa42b3130356e83852b383452f",
+      "reviewed_app_commit": "936311e29ef3cb071c69c3e90757fdd3a5640505",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreDynamicsDetector.java",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
-      "standalone_normalized_sha256": "9426ddad02d7cb016b23b97628716f9f07a32b6519c40610fb69f20dd8c33371",
+      "standalone_normalized_sha256": "fb33d3f9afc3e78268ecdbd0024e5963a58fcbaa42b3130356e83852b383452f",
       "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority.",
       "complete_opposed_hairpin_review": "Complete short pairs use independently accepted ordinary long-wedge, literal two-rail, same-staff, common-axis, paper-gap and unique-neighbor proof. Optional publication follows all legacy recovery/scoping/events/normalization and retains the original claim window. Original procedural controls and bounded atomic refusal.",
       "complete_faint_arms_review": "An original dark fragment seeds complete connected literal locally contrasted arms. Existing enclosing-section, ordinary-long geometry and owner/arrival laws remain. Same-staff membership reuse includes gap/phase. Input-linear optional work and fixed storage prepay; complete-set refusal. Every old route and claim retains priority; original procedural regressions only.",
@@ -15448,7 +15449,7 @@
       "accuracy_review": "Require independently printed shared expression evidence before exporting floating levels. Verify both stems and the entire single beam across mixed manuscript groups.",
       "paired_notation_review": "Reviewed both implementations against the same synthetic geometry and timing tests.",
       "opening_frame_review": "Require local measure ownership before allowing notes on another system to collapse a physical pair.",
-      "solo_geometry_and_rhythm_review": "Measure the ink around possible rests and read incomplete crescendo captions using their printed letter shapes."
+      "solo_geometry_and_rhythm_review": "Locate printed vocal dynamics from nearby staff rules and confirm glyphs on both rasters."
     },
     "ScoreExpressionDetector.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreExpressionDetector.java",
