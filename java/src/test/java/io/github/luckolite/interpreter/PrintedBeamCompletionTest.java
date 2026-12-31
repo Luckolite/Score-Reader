@@ -267,6 +267,53 @@ public final class PrintedBeamCompletionTest {
                 staffs.subList(0, 3)));
     }
 
+    @Test public void sharedEighthSurvivesAChangeOfSystemSize() {
+        var template = interleaved(false, false);
+        var notes = new ArrayList<>(template.notes());
+        var ink = pairedRaster();
+        fill(ink, 16, 231, 26, 32, 255);
+        for (int i = 0; i < 4; i++) {
+            int x = headX(i), y = headY(i);
+            var upper = notes.get(i * 2).withBeamAndStem(1, 1, 0);
+            notes.set(i * 2, upper);
+            notes.set(i * 2 + 1, new ScoreNoteEvent(0, upper.positionInMeasure(), upper.staffStep(), 0, 2,
+                    upper.pageY(), false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1)
+                    .withStemDirection(-1));
+            fill(ink, x - 10, x - 8, y, y + 44, 0);
+        }
+        var origins = new ArrayList<>(template.beamSource().noteOrigins());
+        var shared = notes.get(5);
+        notes.add(new ScoreNoteEvent(0, shared.positionInMeasure(), shared.staffStep() - 4, 0, 2,
+                (headY(2) + 32f) / (2 * HEIGHT), false, 0, 0, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1)
+                .withStemDirection(-1));
+        origins.add(Optional.of(new ScoreBeamSource.Anchor(0, 8)));
+        int x = headX(2), y = headY(2) + 32;
+        fill(ink, x - 7, x + 7, y - 4, y + 4, 0);
+        fill(ink, x - 10, x - 8, y, y + 36, 0);
+        var source = new ScoreBeamSource(List.of(), List.of(), origins);
+        var score = new ScorePageInterpretation(template.measures(), notes).withBeamSource(source);
+        var page = new ArrayList<>(PAIR);
+        page.add(new PlayingTechniqueDetector.Staff(285, 349, 16, 0, 1));
+        var fixed = PrintedBeamCompletion.secondary(score, ink, ink.clone(), WIDTH, 2 * HEIGHT, page);
+        assertEquals(score, fixed.withBeamSource(source));
+        assertEquals(1, fixed.beamSource().groups().size());
+        var group = fixed.beamSource().groups().get(0);
+        assertEquals(List.of(1, 1, 1), group.bridges());
+        for (int i = 0; i < 4; i++)
+            assertEquals(List.of(new ScoreBeamSource.Anchor(0, 2 * i)), group.columns().get(i).members());
+        var missing = ink.clone();
+        for (int i = 0; i < 4; i++)
+            fill(missing, headX(i) - 10, headX(i) - 8, headY(i), headY(i) + 70, 255);
+        assertSame(score, PrintedBeamCompletion.secondary(score, ink, missing, WIDTH, 2 * HEIGHT, page));
+        var malformed = List.of(PAIR.get(0), page.get(2), PAIR.get(1));
+        assertSame(score, PrintedBeamCompletion.secondary(score, ink, ink.clone(), WIDTH, 2 * HEIGHT, malformed));
+        var blank = ink.clone();
+        fill(blank, 20, 230, 18, 47, 255);
+        assertSame(score, PrintedBeamCompletion.secondary(score, ink, blank, WIDTH, 2 * HEIGHT, page));
+        assertSame(score, PrintedBeamCompletion.secondary(score, ink, ink, WIDTH, 2 * HEIGHT, page));
+    }
+
+
     @Test public void opposingQuarterStemsDoNotOwnTheOtherVoicesDoubleBeam() {
         var template = interleaved(false, false);
         var notes = new ArrayList<>(template.notes());

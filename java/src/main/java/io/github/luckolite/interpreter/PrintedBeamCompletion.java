@@ -775,19 +775,22 @@ final class PrintedBeamCompletion {
         score = splitAttack(score, evidence, staffs);
         score = EnsembleBeamThickness.completeSingleRun(score,prepared,raw,width,height,staffs);
         score = SystemEntrance.normalize(score, prepared, raw, width, height, staffs);
-        if (staffs == null || staffs.size() != 2 && (prepared == raw || !alignedEnsemble(staffs))
+        if (staffs == null || staffs.size() > 256 || staffs.size() != 2 && prepared == raw
                 || score.notes().size() > 1024 || score.rests().size() > 1024
                 || prepared == null || raw == null || width < 1 || height < 1
                 || prepared.length != (long) width * height || raw.length != prepared.length) return score;
         // A later rhythm repair may expose a literal rest between two stems.
         // Recheck just that interruption before considering secondary rails.
-        boolean interrupted = staffs.size() > 2 && !score.rests().isEmpty()
+        boolean interrupted = alignedEnsemble(staffs) && !score.rests().isEmpty()
                 && score.notes().stream().anyMatch(n -> n.beamCount() == 1 && n.followingRestBeats() == .25f);
         // Opposing stems must be traced only after all note values have settled.
-        boolean opposed = staffs.size() == 2 && prepared != raw
+        boolean opposed = staffs.size() >= 2 && prepared != raw
                 && score.notes().stream().anyMatch(n -> n.staffCount() == 2 && n.beamCount() > 0);
-        if ((interrupted || opposed) && !score.beamSource().noteOrigins().isEmpty())
+        boolean ensemble = staffs.size() > 2 && score.notes().stream()
+                .anyMatch(n -> n.staffCount() > 2 && n.beamCount() == 2);
+        if ((interrupted || opposed || ensemble) && !score.beamSource().noteOrigins().isEmpty())
             score = complete(score, new Planes(prepared, raw, width, height), staffs, true);
+        if (staffs.size() != 2 && !alignedEnsemble(staffs)) return score;
         var source = score.beamSource();
         if (source.noteOrigins().size() != score.notes().size() || source.groups().isEmpty()
                 || source.groups().size() > 512 || source.groups().stream().noneMatch(g -> g.bridges().contains(1))
@@ -1125,7 +1128,7 @@ final class PrintedBeamCompletion {
         var order = new ArrayList<Integer>();
         for (int i = 0; i < notes.size(); i++) {
             var n = notes.get(i);
-            if (n.staffCount() > 2 && (!aligned || staffs.size() != n.staffCount()))
+            if (!late && n.staffCount() > 2 && (!aligned || staffs.size() != n.staffCount()))
                 continue;
             if (n.measureIndex() >= 0 && n.measureIndex() < score.measures().size())
                 order.add(i);
@@ -1142,23 +1145,27 @@ final class PrintedBeamCompletion {
                 end++;
             }
             if (end - begin < 2) continue;
-            if (late && staffs.size() > 2 && (first.staffCount() != staffs.size()
-                    || order.subList(begin, end).stream().noneMatch(i -> notes.get(i).followingRestBeats() == .25f)))
-                continue;
+            boolean subdivision = late && first.staffCount() > 2
+                    && order.subList(begin, end).stream().anyMatch(i -> notes.get(i).beamCount() == 2);
+            boolean interrupted = late && aligned && first.staffCount() == staffs.size()
+                    && order.subList(begin, end).stream().anyMatch(i -> notes.get(i).followingRestBeats() == .25f);
+            if (late && staffs.size() > 2 && first.staffCount() != 2 && !subdivision && !interrupted) continue;
             // A failed whole-lane rhythm repair must not leave partial beam claims.
             if (first.staffCount() == 2 && first.staffIndex() == 0 && end - begin == 12
                     && requiresWholeLaneProof(notes, order.subList(begin, end))) continue;
             var bar = score.measures().get(first.measureIndex());
             float width = (bar.right() - bar.left()) * planes.width();
             float gap = 0, nearest = Float.POSITIVE_INFINITY;
-            int lane = -1;
-            for (var staff : staffs) {
+            int lane = -1, staffPosition = -1;
+            for (int row = 0; row < staffs.size(); row++) {
+                var staff = staffs.get(row);
                 float y = first.pageY() * planes.height();
                 if (staff.count() == first.staffCount() && staff.gap() >= 8 && staff.gap() <= 30
                         && Math.abs((staff.top() + staff.bottom()) * .5f - y) < nearest) {
                     nearest = Math.abs((staff.top() + staff.bottom()) * .5f - y);
                     gap = staff.gap();
                     lane = staff.index();
+                    staffPosition = row - lane;
                 }
             }
             if (first.staffCount() > 2 && first.staffIndex() != lane) continue;
@@ -1171,8 +1178,14 @@ final class PrintedBeamCompletion {
                 var tail = WrittenThreeBeatSpans.pendingChordTriplet(notes, order.subList(begin, end));
                 for (var chord : tail) reserved -= chord.size();
             }
-            if (late && staffs.size() == 2) {
-                if (first.staffCount() == 2 && lane == first.staffIndex())
+            if (subdivision && staffPosition >= 0 && staffPosition + first.staffCount() <= staffs.size()
+                    && alignedEnsemble(staffs.subList(staffPosition, staffPosition + first.staffCount()))) {
+                subdivisionRails(score, planes, occupied, groups, order, begin, end, width, gap, bar);
+                if (!interrupted) continue;
+            }
+            if (late && (staffs.size() == 2 || first.staffCount() == 2)) {
+                if (first.staffCount() == 2 && lane == first.staffIndex()
+                        && (staffs.size() == 2 || registeredPair(staffs, staffPosition)))
                     opposedRails(score, planes, blocked, order, begin, reserved, width, gap, bar, links);
                 continue;
             }
@@ -1255,6 +1268,183 @@ final class PrintedBeamCompletion {
         if (!links.isEmpty()) joinFragments(groups, occupied, links);
     }
 
+    // On pages with several systems, the page-wide staff count need not
+    // equal a local part count. Trace only complete runs on that local staff.
+    private static void subdivisionRails(ScorePageInterpretation score, Planes p,
+            Set<ScoreBeamSource.Anchor> occupied, List<ScoreBeamSource.Group> groups,
+            List<Integer> order, int begin, int end, float width, float gap, MeasureRegion bar) {
+        var notes = score.notes();
+        var source = score.beamSource();
+        for (int j = begin; j < end; j++) {
+            var n = notes.get(order.get(j));
+            if (n.beamCount() != 2 || n.stemDirection() == 0 || !plainAttack(n)) continue;
+            var owners = new ArrayList<Integer>();
+            int other = -1;
+            int from = j;
+            if (j > begin && (n.positionInMeasure() - notes.get(order.get(j - 1)).positionInMeasure()) * width < .65f * gap)
+                from--;
+            int next = from;
+            while (next < end) {
+                var a = notes.get(order.get(next));
+                if (a.staffCount() != n.staffCount()) break;
+                if (a.stemDirection() == -n.stemDirection() && a.beamCount() == 1 && other < 0
+                        && Math.abs(a.positionInMeasure() - n.positionInMeasure()) * width <= .32f * gap
+                        && (a.staffStep() - n.staffStep()) * a.stemDirection() > 0 && plainAttack(a)) {
+                    other = next++;
+                    continue;
+                }
+                if (a.stemDirection() == -n.stemDirection() || a.beamCount() != 2 || !plainAttack(a)) break;
+                owners.add(order.get(next++));
+            }
+            j = Math.max(j, next - 1);
+            if (owners.size() != 4 && (owners.size() != 2 || other < 0)) continue;
+            var cols = new ArrayList<ScoreBeamSource.Column>();
+            for (int id : owners) {
+                var c = column(source, occupied, id);
+                if (c == null || !cols.isEmpty() && !samePage(cols.get(0), c)) break;
+                cols.add(c);
+            }
+            if (cols.size() != owners.size()
+                    || !inkRun(score, owners, bar, p, gap, n.stemDirection(), true)) continue;
+            add(groups, occupied, cols, Collections.nCopies(cols.size() - 1, 3));
+            if (other < 0 || cols.size() != 2 || next >= end) continue;
+            int stop = next + 1;
+            var start = notes.get(order.get(next));
+            while (stop < end && (notes.get(order.get(stop)).positionInMeasure()
+                    - start.positionInMeasure()) * width < gap * .65f) stop++;
+            if (start.beamCount() != 1 || !plainAttack(start) || start.stemDirection() != -n.stemDirection()) continue;
+            var high = column(source, occupied, order.get(other));
+            var chord = new ArrayList<ScoreBeamSource.Anchor>();
+            if (high == null || stop - next > 6) continue;
+            for (int i = next; i < stop; i++) {
+                var b = notes.get(order.get(i));
+                var c = column(source, occupied, order.get(i));
+                if (b.staffCount() != n.staffCount() || !plainAttack(b) || b.leadingRestBeats() > 0
+                        || b.beamCount() != 1 || b.stemDirection() != -n.stemDirection()
+                        || c == null || !samePage(high, c)) break;
+                chord.addAll(c.members());
+            }
+            if (chord.size() != stop - next) continue;
+            int head = next, far = next;
+            for (int i = next + 1; i < stop; i++) {
+                float y = notes.get(order.get(i)).pageY();
+                if ((y - notes.get(order.get(head)).pageY()) * n.stemDirection() > 0) head = i;
+                if ((y - notes.get(order.get(far)).pageY()) * n.stemDirection() < 0) far = i;
+            }
+            if (head != far) {
+                var inner = notes.get(order.get(head));
+                var outer = notes.get(order.get(far));
+                int x = Math.round(bar.left() * p.width + inner.positionInMeasure() * width - n.stemDirection() * gap * .62f);
+                if (x < gap || x >= p.width - gap || !shaftTo(p, x, Math.round(outer.pageY() * p.height),
+                        Math.round(inner.pageY() * p.height), gap)) continue;
+            }
+            if (!inkRun(score, List.of(order.get(other), order.get(head)), bar, p, gap,
+                    -n.stemDirection(), false)) continue;
+            add(groups, occupied, List.of(high, new ScoreBeamSource.Column(chord)), List.of(1));
+        }
+    }
+    // Infer the rail from the ink just inside both ends. A shaft traced
+    // outward can stop at the inner band or overshoot into a staff rule.
+    private static boolean inkRun(ScorePageInterpretation score, List<Integer> indices, MeasureRegion bar,
+            Planes p, float gap, int dir, boolean doubled) {
+        var notes = score.notes();
+        int size = indices.size();
+        var first = notes.get(indices.get(0));
+        var lastNote = notes.get(indices.get(size - 1));
+        for (var r : score.rests())
+            if (r.measureIndex() == first.measureIndex() && r.staffIndex() == first.staffIndex()
+                    && r.positionInMeasure() > first.positionInMeasure()
+                    && r.positionInMeasure() < lastNote.positionInMeasure()) return false;
+        int[] xs = new int[size], ys = new int[size];
+        for (int i = 0; i < size; i++) {
+            var n = notes.get(indices.get(i));
+            xs[i] = Math.round((bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * p.width
+                    + dir * gap * .62f);
+            ys[i] = Math.round(n.pageY() * p.height);
+            if (i > 0 && (n.leadingRestBeats() > 0 || xs[i] - xs[i - 1] < 1.25f * gap)) return false;
+            if (xs[i] < gap || xs[i] >= p.width - gap || ys[i] < 0 || ys[i] >= p.height) return false;
+        }
+        int last = size - 1;
+        int span = xs[last] - xs[0];
+        if (span < 2.5f * gap || span > 20 * gap) return false;
+        int inset = Math.round(.72f * gap);
+        int a = railEdge(p, xs[0] + inset, ys[0], dir, gap, doubled);
+        int b = railEdge(p, xs[last] - inset, ys[last], dir, gap, doubled);
+        if (a < 0 || b < 0 || Math.abs(b - a) > .36f * (span - 2 * inset)) return false;
+        float slope = (float) (b - a) / (span - 2 * inset);
+        for (int i = 0; i < size; i++) {
+            int tip = Math.round(a + slope * (xs[i] - xs[0] - inset));
+            if ((ys[i] - tip) * dir < gap * 1.5f || !shaftTo(p, xs[i], ys[i], tip, gap)) return false;
+        }
+        int supported = 0, misses = 0, pad = Math.round(.4f * gap);
+        for (int x = pad; x <= span - pad; x++) {
+            int y = Math.round(a + slope * (x - inset));
+            if (railInk(p, xs[0] + x, y, dir, gap, doubled)) {
+                supported++;
+                misses = 0;
+            } else if (++misses > .6f * gap) return false;
+        }
+        return supported >= .83f * (span - 2 * pad + 1);
+    }
+
+    private static int railEdge(Planes p, int x, int head, int dir, float gap, boolean doubled) {
+        int depth = 0;
+        for (int d = Math.round(5.8f * gap); d >= 1.5f * gap; d--) {
+            int y = head - dir * d;
+            if (railInk(p, x, y, dir, gap, doubled)) depth++;
+            else if (depth > .12f * gap) return y - dir * (1 + depth / 2);
+            else depth = 0;
+        }
+        return -1;
+    }
+
+    private static boolean railInk(Planes p, int x, int y, int dir, float gap, boolean doubled) {
+        int pad = Math.round(.13f * gap);
+        int offset = doubled ? dir * Math.round(.79f * gap) : 0;
+        if (Math.min(y, y + offset) < pad || Math.max(y, y + offset) >= p.height - pad) return false;
+        for (int dy = -pad; dy <= pad; dy++) {
+            int i = (y + dy) * p.width + x;
+            if ((p.prepared[i] & 255) >= 165 || (p.raw[i] & 255) >= 135) return false;
+            if (doubled && ((p.prepared[i + offset * p.width] & 255) >= 165
+                    || (p.raw[i + offset * p.width] & 255) >= 135)) return false;
+        }
+        return true;
+    }
+
+    private static boolean shaftInk(Planes p, int i, int cutoff) {
+        int value = p.raw[i] & 255;
+        // Faint shafts can retain edge contrast when thresholding loses the core.
+        if (value < cutoff && (p.prepared[i] & 255) < 175) return true;
+        return value + 20 < Math.min(p.raw[i - 3] & 255, p.raw[i + 3] & 255)
+                && (p.prepared[i] & 255) + 12 < Math.min(p.prepared[i - 3] & 255, p.prepared[i + 3] & 255);
+    }
+
+    private static boolean shaftTo(Planes p, int x, int head, int tip, float gap) {
+        if (head < 0 || head >= p.height || tip < 0 || tip >= p.height || head == tip || Math.abs(head - tip) > gap * 8) return false;
+        int length = Math.abs(head - tip), dir = Integer.signum(head - tip);
+        int cutoff = BeamInkThreshold.at(p.raw, p.width, p.height, x, Math.min(head, tip), Math.max(head, tip), gap);
+        int margin = Math.round(.24f * gap);
+        for (int dx = -margin; dx <= margin; dx++) {
+            int missing = 0;
+            for (int y = head; y != tip; y -= dir) {
+                int at = y * p.width + x + dx;
+                if (!shaftInk(p, at, cutoff) && !shaftInk(p, at - 1, cutoff) && !shaftInk(p, at + 1, cutoff))
+                    missing++;
+            }
+            if (missing <= .14f * length) return true;
+        }
+        return false;
+    }
+
+
+    private static boolean registeredPair(List<PlayingTechniqueDetector.Staff> staffs, int top) {
+        if (top < 0 || top + 1 >= staffs.size()) return false;
+        var upper = staffs.get(top);
+        var lower = staffs.get(top + 1);
+        return upper.count() == 2 && upper.index() == 0 && lower.count() == 2 && lower.index() == 1
+                && upper.bottom() < lower.top();
+    }
+
     // Independent stems can start a beam together, even when one of the
     // heads sustains a longer value. Test each shaft and its own tip.
     private static void opposedRails(ScorePageInterpretation score, Planes planes,
@@ -1287,8 +1477,14 @@ final class PrintedBeamCompletion {
                     continue;
                 }
                 int idx = first.stemDirection() == direction ? j : pair ? j + 1 : -1;
+                // A sustaining dyad may share its upper head with the moving line.
+                boolean dyad = direction == 1 && next == j + 3;
+                if (dyad) {
+                    idx = sharedDyadAttack(notes, order, j, width, gap, bar, planes);
+                    pair = idx >= 0;
+                }
                 BeamStem current = null;
-                if (idx >= 0 && (next == j + 1 || pair && companionShaft(planes, gap, bar,
+                if (idx >= 0 && (next == j + 1 || dyad || pair && companionShaft(planes, gap, bar,
                         notes.get(order.get(idx == j ? j + 1 : j))))) {
                     var n = notes.get(order.get(idx));
                     if (n.tupletDivisor() == 1 && n.augmentationDots() == 0 && n.beamCount() > 0) {
@@ -1310,6 +1506,28 @@ final class PrintedBeamCompletion {
         }
     }
 
+    private static int sharedDyadAttack(List<ScoreNoteEvent> notes, List<Integer> order, int j,
+            float width, float gap, MeasureRegion bar, Planes planes) {
+        int attack = -1;
+        for (int i = j; i < j + 3; i++) {
+            var note = notes.get(order.get(i));
+            if (note.stemDirection() == 1 && note.beamCount() == 1) attack = i;
+            else if (note.stemDirection() != -1 || note.beamCount() != 0) return -1;
+        }
+        if (attack < 0) return -1;
+        var upper = notes.get(order.get(attack));
+        boolean shared = false, separate = false;
+        for (int i = j; i < j + 3; i++) {
+            if (i == attack) continue;
+            var lower = notes.get(order.get(i));
+            if (!opposedColumn(upper, lower, width, gap)
+                    || !companionShaft(planes, gap, bar, lower)) return -1;
+            if (lower.staffStep() == upper.staffStep()) shared = true;
+            else separate = true;
+        }
+        return shared && separate ? attack : -1;
+    }
+
     // An erroneous stem direction on a shared chord must not split the column.
     private static boolean companionShaft(Planes p, float gap, MeasureRegion bar, ScoreNoteEvent n) {
         float x = (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()) * p.width;
@@ -1321,8 +1539,10 @@ final class PrintedBeamCompletion {
     private static boolean opposedColumn(ScoreNoteEvent a, ScoreNoteEvent b, float width, float gap) {
         int dir = a.stemDirection();
         return dir != 0 && b.stemDirection() == -dir && a.staffCount() == 2 && b.staffCount() == 2
-                && (b.positionInMeasure() - a.positionInMeasure()) * width <= .32f * gap
-                && (a.staffStep() - b.staffStep()) * dir > 0 && (b.pageY() - a.pageY()) * dir > 0
+                && Math.abs(b.positionInMeasure() - a.positionInMeasure()) * width <= .32f * gap
+                && ((a.staffStep() - b.staffStep()) * dir > 0 && (b.pageY() - a.pageY()) * dir > 0
+                    || a.staffStep() == b.staffStep() && a.pageY() == b.pageY()
+                    && a.positionInMeasure() == b.positionInMeasure() && a.beamCount() + b.beamCount() == 1)
                 && a.kind() == ScoreNoteEvent.Kind.PITCHED && b.kind() == ScoreNoteEvent.Kind.PITCHED
                 && a.visualSize() == ScoreNoteEvent.VisualSize.FULL && b.visualSize() == ScoreNoteEvent.VisualSize.FULL
                 && !a.crossStaffBeam() && !b.crossStaffBeam() && !grace(a) && !grace(b)

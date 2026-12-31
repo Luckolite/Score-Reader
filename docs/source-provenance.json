@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "EnsembleRailSourceTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Use local staff registration and two independent rasters for shared and double beams when the page roster changes.",
+      "reviewed_app_commit": "62abddd6164274d7385fed3bd7ffb437b85a5e36",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/EnsembleRailSourceTest.java",
+      "source_sha256": "8d3b255ac8846b6097ce35b4586c16e5554363e9906e0f17bbeddfff42482d7f",
+      "source_normalized_sha256": "8d3b255ac8846b6097ce35b4586c16e5554363e9906e0f17bbeddfff42482d7f",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/EnsembleRailSourceTest.java",
+      "standalone_sha256": "33a2ff7ef26112bd0faeac6b03593580cde738eceed083e8adf9d6cb5ac1b9fe",
+      "standalone_normalized_sha256": "33a2ff7ef26112bd0faeac6b03593580cde738eceed083e8adf9d6cb5ac1b9fe"
+    },
     "PrintedCrescendoDashesTest.java": {
       "license": "Apache-2.0",
       "review_note": "Measure the ink around possible rests and read incomplete crescendo captions using their printed letter shapes.",
@@ -12729,13 +12740,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "bac5e513509cc8e3c57526c5dcbd9ea58d8e172253ccb14845068382ed4d4a15",
-      "source_normalized_sha256": "bac5e513509cc8e3c57526c5dcbd9ea58d8e172253ccb14845068382ed4d4a15",
+      "source_sha256": "8a2d57b5544676774981f157c7fb4fe5f0c898a74d575918481315e8130ff4f5",
+      "source_normalized_sha256": "8a2d57b5544676774981f157c7fb4fe5f0c898a74d575918481315e8130ff4f5",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "62df690b96feef6a734c8ca8ddf2cd0e580ec0ad2c85ccd4dcc93be199d3b999",
+      "standalone_sha256": "caeeb69c322bf29395d3732a68edfa9810bbc16daf6522d7ea688433b6ecbeaf",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "8a527a31fed003a6bbb8a9ddff6e7d0b21c750d8",
-      "standalone_normalized_sha256": "62df690b96feef6a734c8ca8ddf2cd0e580ec0ad2c85ccd4dcc93be199d3b999",
+      "reviewed_app_commit": "62abddd6164274d7385fed3bd7ffb437b85a5e36",
+      "standalone_normalized_sha256": "caeeb69c322bf29395d3732a68edfa9810bbc16daf6522d7ea688433b6ecbeaf",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -12753,7 +12764,7 @@
       "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence.",
       "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests.",
       "opening_ink_review": "Verify projected staff ownership, inclined chord beams and bare ledger stems in paired rasters.",
-      "solo_geometry_and_rhythm_review": "Distinguish opposed stems and held voices from short flags and validate pickup evidence before shortening a split measure."
+      "solo_geometry_and_rhythm_review": "Use local staff registration and two independent rasters for shared and double beams when the page roster changes."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -12766,13 +12777,13 @@
     },
     "PrintedBeamCompletionTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PrintedBeamCompletionTest.java",
-      "source_sha256": "9a4afb8098b5cbe766a6eedcf1f67044ac09f5cd875a2a1eb282ac08b395339e",
-      "source_normalized_sha256": "9a4afb8098b5cbe766a6eedcf1f67044ac09f5cd875a2a1eb282ac08b395339e",
+      "source_sha256": "0ddcceab49575fe87428843219ffae139b6153ff54b80a1a187a21dd9edf2a96",
+      "source_normalized_sha256": "0ddcceab49575fe87428843219ffae139b6153ff54b80a1a187a21dd9edf2a96",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PrintedBeamCompletionTest.java",
-      "standalone_sha256": "d2f1fffb96536ca82f19c4dba6393c445c07badf0c3ceebcc4aca23da1b89374",
+      "standalone_sha256": "db1307e34fbad4b89aead486c11c58fcc61e8ff578b69e814f37751eb10a0b8c",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "2f455a4a2803b77d975419f497b864e653b58aeb",
-      "standalone_normalized_sha256": "d2f1fffb96536ca82f19c4dba6393c445c07badf0c3ceebcc4aca23da1b89374",
+      "reviewed_app_commit": "62abddd6164274d7385fed3bd7ffb437b85a5e36",
+      "standalone_normalized_sha256": "db1307e34fbad4b89aead486c11c58fcc61e8ff578b69e814f37751eb10a0b8c",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Matched synthetic regression and negative controls in the two readers.",
       "review_note": "Procedural paired controls for PrintedBeamCompletion.",
@@ -12783,7 +12794,8 @@
       "sequence80_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence81_review": "Procedural paired controls for PrintedBeamCompletion.",
       "sequence82_review": "Procedural paired controls for PrintedBeamCompletion.",
-      "sequence93_review": "Procedural paired controls for PrintedBeamCompletion."
+      "sequence93_review": "Procedural paired controls for PrintedBeamCompletion.",
+      "solo_geometry_and_rhythm_review": "Use local staff registration and two independent rasters for shared and double beams when the page roster changes."
     },
     "PrintedBeamContrastWitness.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamContrastWitness.java",
