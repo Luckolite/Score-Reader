@@ -319,4 +319,21 @@ public class ScoreDynamicContinuationTest {
         assertEquals(1, gap.get(0).endMeasureIndex());
         assertTrue(gap.contains(pages.get(2).dynamicChanges().get(0).offset(2)));
     }
+
+    @Test public void sharedWordsRequireAnExplicitUpperOwnerWithTheSameEvidence() {
+        var top = new ScoreDynamicChange(0, .25f, 1, 3, 0, .75f, 0, 1);
+        var bass = new ScoreDynamicChange(0, .25f, 2, 3, 0, .75f, 0, 1);
+        var changes = List.of(bass, top);
+        var lower = ScoreDynamicContinuation.evidence(bass, "cresc.", .32f, 1);
+        var upper = ScoreDynamicContinuation.evidence(top, "cresc.", .32f, 1);
+        var captions = java.util.Set.of(0, 1);
+        assertEquals(java.util.Set.of(0), ScoreDynamicContinuation.repeatedCaptions(
+                changes, List.of(upper, lower), captions));
+        assertTrue(ScoreDynamicContinuation.repeatedCaptions(
+                changes, List.of(upper, lower), java.util.Set.of(0)).isEmpty());
+        for (var other : List.of(ScoreDynamicContinuation.evidence(top, "cresc.", .32f),
+                ScoreDynamicContinuation.evidence(top, "cresc.", .33f, 1)))
+            assertTrue(ScoreDynamicContinuation.repeatedCaptions(changes, List.of(other, lower), captions).isEmpty());
+        assertEquals("cresc.", ScoreDynamicContinuation.lexicalCaption(bass, List.of(lower)).orElseThrow());
+    }
 }

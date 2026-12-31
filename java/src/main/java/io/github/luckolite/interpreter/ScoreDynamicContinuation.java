@@ -26,6 +26,16 @@ public final class ScoreDynamicContinuation {
     }
 
     static ScoreExpressiveEvent evidence(ScoreDynamicChange change, String text, float visualX) {
+        return evidence(change, text, visualX, -1);
+    }
+
+    static ScoreExpressiveEvent evidence(ScoreDynamicChange change, String text, float visualX, int pairUpper) {
+        var word = new ScoreExpressiveEvent.Evidence(
+                WORD_SOURCE, 0, visualX, change.staffIndex(), change.staffCount(), text);
+        // Both playback lanes retain their own word. Only a detected brace pair
+        // carries the common physical source, independent of their written clocks.
+        var evidence = pairUpper < 0 ? List.of(word) : List.of(word,
+                new ScoreExpressiveEvent.Evidence("dynamic-word-pair", 0, visualX, pairUpper, change.staffCount(), text));
         // OCR geometry cannot supply a quarter-beat anchor without the assembled meter/rhythm.
         // Preserve the printed word and its row identity; assembly resolves the dynamic range.
         return new ScoreExpressiveEvent(
@@ -41,14 +51,35 @@ public final class ScoreDynamicContinuation {
                 Optional.empty(),
                 ScoreExpressiveEvent.Strength.UNSPECIFIED,
                 text,
-                List.of(
-                        new ScoreExpressiveEvent.Evidence(
-                                WORD_SOURCE,
-                                0,
-                                visualX,
-                                change.staffIndex(),
-                                change.staffCount(),
-                                text)));
+                evidence);
+    }
+
+    private record PairedWord(int measure, float position, int direction, ScoreExpressiveEvent.Evidence source) {}
+
+    /** Only omit a projected lower caption when its actual upper owner is also printable. */
+    static Set<Integer> repeatedCaptions(List<ScoreDynamicChange> changes, List<ScoreExpressiveEvent> events,
+            Set<Integer> captions) {
+        if (captions.size() < 2) return Set.of();
+        var upper = new HashSet<PairedWord>();
+        var lower = new HashMap<Integer, PairedWord>();
+        for (var i : captions) {
+            var c = changes.get(i);
+            if (c.staffCount() <= 2 || c.sharedStaffs()) continue;
+            for (var event : events) {
+                if (event.evidence().size() != 2 || !lexicalBinding(c, event)) continue;
+                var word = event.evidence().get(0);
+                var pair = event.evidence().get(1);
+                if (!pair.sourceId().equals("dynamic-word-pair") || pair.staffCount() != c.staffCount()
+                        || pair.pageIndex() != word.pageIndex() || pair.visualX() != word.visualX()
+                        || !pair.printedText().equals(word.printedText())
+                        || !pair.printedText().equals(event.qualifierText())) continue;
+                var key = new PairedWord(c.measureIndex(), c.positionInMeasure(), c.direction(), pair);
+                if (pair.staffIndex() == c.staffIndex()) upper.add(key);
+                else if (pair.staffIndex() + 1 == c.staffIndex()) lower.put(i, key);
+            }
+        }
+        lower.values().retainAll(upper);
+        return lower.keySet();
     }
 
     private static boolean lexicalBinding(ScoreDynamicChange change, ScoreExpressiveEvent event) {

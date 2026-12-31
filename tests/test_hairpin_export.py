@@ -94,6 +94,40 @@ class HairpinExportTests(unittest.TestCase):
         word['eventId'] = f'lexical-dynamic:1:{position}:0:1:1'
         self.assertEqual(self.expected(), self.xml(doc))
 
+    def test_explicit_pair_source_prints_one_caption_on_the_upper_staff(self):
+        import struct
+        doc = document()
+        page = doc['pages'][0]
+        score = page['score']
+        for source in [page['events'], score['notes']]:
+            source[:] = [dict(row, staffIndex=staff, staffCount=3) for staff in range(3) for row in source]
+        for i, event in enumerate(page['events']):
+            event['sourceNoteIndex'] = i
+        bits = struct.unpack('>i', struct.pack('>f', .17))[0]
+        words = score['expressiveEvents'] = []
+        source = dict(sourceId='dynamic-word-ocr', pageIndex=0, staffCount=3, visualX=.17, printedText='cresc.')
+        score['dynamicChanges'] = [dict(score['dynamicChanges'][0], staffIndex=i, staffCount=3) for i in (2, 1)]
+        for i in (2, 1):
+            words.append(dict(eventId=f'lexical-dynamic:0:{bits}:{i}:3:1', kind='CRESCENDO',
+                              scope='UNRESOLVED', qualifierText='cresc.', staffIndex=i, staffCount=3,
+                              evidence=[dict(source, staffIndex=i)]))
+
+        def printed():
+            with tempfile.TemporaryDirectory() as folder:
+                xml = Path(folder)/'test.musicxml'
+                write_musicxml(doc, xml)
+                root = ET.parse(xml)
+                self.assertEqual([], root.findall('.//wedge'))
+                return [len(part.findall('.//words')) for part in root.findall('part')]
+
+        self.assertEqual([0, 1, 1], printed())
+        for word in words:
+            word['evidence'].append(dict(source, sourceId='dynamic-word-pair', staffIndex=1))
+        self.assertEqual([0, 1, 0], printed())
+        self.assertEqual(2, len(score['dynamicChanges']))
+        words[0]['evidence'][1]['visualX'] = .19
+        self.assertEqual([0, 1, 1], printed())
+
     def test_qualified_words_survive_a_zero_length_opening(self):
         for text in ('cresc. poco a poco', 'cresc.un poco', 'crescendo un poco.'):
             with self.subTest(text=text):

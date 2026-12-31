@@ -36,6 +36,58 @@ public final class EnsembleRailSourceTest {
         return ink;
     }
 
+    @Test public void tiltedShaftMustRemainContinuousInBothImages() {
+        var page = score(head(70, 4, 1, -1), head(170, 4, 1, -1), head(270, 4, 1, -1));
+        var ink = white();
+        box(ink, 56, 344, 206, 8);
+        for (int x : new int[] {60, 160, 260}) {
+            for (int y = 268; y <= 348; y++) box(ink, x - Math.round(.05f * (y - 268)), y, 1, 1);
+        }
+        var fixed = PrintedBeamCompletion.secondary(page, ink, ink.clone(), W, H, STAFFS);
+        assertEquals(List.of(1, 1), fixed.beamSource().groups().get(0).bridges());
+        var cut = ink.clone();
+        for (int y = 298; y < 317; y++) Arrays.fill(cut, y * W + 155, y * W + 162, (byte) 255);
+        assertSame(page, PrintedBeamCompletion.secondary(page, cut, ink, W, H, STAFFS));
+    }
+
+    @Test public void onlyAConnectedChordMayBorrowTheKnownDirection() {
+        var page = score(head(70, 4, 1, 1), head(70, 0, 1, 0), head(170, 4, 1, 1),
+                head(270, 4, 1, 1));
+        var ink = white();
+        box(ink, 79, 210, 204, 8);
+        for (int x : new int[] {79, 179, 279}) box(ink, x, 210, 3, 59);
+        assertSame(page, PrintedBeamCompletion.secondary(page, ink, ink.clone(), W, H, STAFFS));
+        box(ink, 79, 268, 3, 33);
+        var fixed = PrintedBeamCompletion.secondary(page, ink, ink.clone(), W, H, STAFFS);
+        var first = fixed.beamSource().groups().get(0).columns().get(0);
+        assertEquals(2, first.members().size());
+        assertEquals(page, fixed.withBeamSource(page.beamSource()));
+    }
+
+    @Test public void opposedSustainNeedsSeparateInkEvenUnderACompleteRail() {
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(40, 104, 16, 0, 2),
+                new PlayingTechniqueDetector.Staff(236, 300, 16, 1, 2));
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int x : new int[] {70, 170, 270})
+            notes.add(new ScoreNoteEvent(0, x / (float) W, 2, 1, 2, 284f / H, false, 0, 1)
+                    .withStemDirection(-1));
+        notes.add(new ScoreNoteEvent(0, 70f / W, 8, 1, 2, 236f / H, false, 0, 0, 2, 1)
+                .withStemDirection(1));
+        var page = score(notes.toArray(ScoreNoteEvent[]::new));
+        var ink = white();
+        box(ink, 59, 344, 203, 8);
+        for (int x : new int[] {59, 159, 259}) box(ink, x, 284, 3, 64);
+        var raw = ink.clone();
+        box(ink, 79, 198, 3, 39);
+        assertSame(page, PrintedBeamCompletion.secondary(page, ink, raw, W, H, staffs));
+        for (int y = 198; y <= 236; y++) Arrays.fill(raw, y * W + 79, y * W + 82, (byte) 142);
+        var fixed = PrintedBeamCompletion.secondary(page, ink, raw, W, H, staffs);
+        var columns = fixed.beamSource().groups().get(0).columns();
+        assertEquals(3, columns.size());
+        assertEquals(List.of(new ScoreBeamSource.Anchor(0, 0)), columns.get(0).members());
+        assertEquals(page, fixed.withBeamSource(page.beamSource()));
+    }
+
     @Test public void closedQuartetUnifiesFragmentsWithoutChangingVoices() {
         var ink = white();
         box(ink, 49, 210, 340, 8);

@@ -1195,7 +1195,7 @@ final class PrintedBeamCompletion {
                     sustainedRuns(score, planes, runs, order, begin, end, width, gap, bar);
                 if (first.staffCount() > 2) {
                     subdivisionRails(score, planes, occupied, groups, order, begin, end, width, gap, bar);
-                    closedPairs(score, planes, occupied, groups, order, begin, end, width, gap, bar);
+                    closedPairs(score, planes, runs, order, begin, end, width, gap, bar);
                     if (!interrupted) continue;
                 }
             }
@@ -1303,6 +1303,35 @@ final class PrintedBeamCompletion {
                     for (var member : column.members()) owners.put(member, group);
         }
 
+        boolean hasFreeHead(ScoreBeamSource.Column column) {
+            for (var member : column.members()) if (!occupied.contains(member)) return true;
+            return false;
+        }
+
+        // A ledger line or a neighboring head may truncate the short
+        // shaft scan without losing a single beam segment. After both
+        // images prove the whole shaft, extend ownership in place.
+        private void completeOwners(ScoreBeamSource.Group prior, List<ScoreBeamSource.Column> columns) {
+            boolean wider = false;
+            for (int i = 0; i < columns.size(); i++) {
+                var old = prior.columns().get(i).members();
+                var current = columns.get(i).members();
+                if (!current.containsAll(old)) return;
+                for (var member : current) {
+                    if (old.contains(member)) continue;
+                    if (occupied.contains(member)) return;
+                    wider = true;
+                }
+            }
+            if (!wider) return;
+            var replacement = new ScoreBeamSource.Group(prior.id(), columns, prior.bridges(), prior.hooks());
+            groups.set(groups.indexOf(prior), replacement);
+            for (var column : columns) for (var member : column.members()) {
+                occupied.add(member);
+                owners.put(member, replacement);
+            }
+        }
+
         void accept(List<ScoreBeamSource.Column> columns) {
             var fragments = new HashSet<ScoreBeamSource.Group>();
             for (int i = 0; i < columns.size(); i++) {
@@ -1310,8 +1339,12 @@ final class PrintedBeamCompletion {
                     if (!occupied.contains(member)) continue;
                     var prior = owners.get(member);
                     if (prior == null || prior.tupletMark() != null || !prior.hooks().isEmpty()
-                            || prior.columns().size() >= columns.size()
+                            || prior.columns().size() > columns.size() || removed.contains(prior)
                             || prior.bridges().stream().anyMatch(mask -> mask != 1)) return;
+                    if (prior.columns().size() == columns.size()) {
+                        completeOwners(prior, columns);
+                        return;
+                    }
                     if (!fragments.add(prior)) continue;
                     if (i + prior.columns().size() > columns.size()) return;
                     for (int j = 0; j < prior.columns().size(); j++)
@@ -1350,11 +1383,24 @@ final class PrintedBeamCompletion {
             if (stem == null && next == i + 2) {
                 var a = notes.get(order.get(i));
                 var b = notes.get(order.get(i + 1));
+                if (a.beamCount() == 1 && b.beamCount() == 1 && plainAttack(a) && plainAttack(b)
+                        && (a.stemDirection() == 0) != (b.stemDirection() == 0)
+                        && a.staffCount() == b.staffCount() && Math.abs(a.staffStep() - b.staffStep()) >= 2) {
+                    int near = a.stemDirection() != 0 ? i : i + 1;
+                    int far = near == i ? i + 1 : i;
+                    int dir = notes.get(order.get(near)).stemDirection();
+                    var top = column(score.beamSource(), unavailable, order.get(i));
+                    var bottom = column(score.beamSource(), unavailable, order.get(i + 1));
+                    if (top != null && bottom != null && samePage(top, bottom)
+                            && (notes.get(order.get(near)).staffStep() - notes.get(order.get(far)).staffStep()) * dir > 0)
+                        stem = new EighthStem(order.get(near), order.get(far), dir,
+                                new ScoreBeamSource.Column(List.of(top.members().get(0), bottom.members().get(0))));
+                }
                 if (opposedColumn(a, b, width, gap)) {
                     int dir = run.isEmpty() ? (a.beamCount() == 0 ? b.stemDirection()
                             : b.beamCount() == 0 ? a.stemDirection() : 0) : run.get(0).direction;
                     int idx = a.stemDirection() == dir ? i : i + 1;
-                    if (dir != 0 && companionShaft(planes, gap, bar, idx == i ? b : a))
+                    if (dir != 0 && opposedRunShaft(planes, gap, bar, idx == i ? b : a))
                         stem = eighthStem(score, order, idx, idx + 1, unavailable);
                 }
             }
@@ -1384,6 +1430,16 @@ final class PrintedBeamCompletion {
         }
     }
 
+
+    private static boolean opposedRunShaft(Planes p, float gap, MeasureRegion bar, ScoreNoteEvent other) {
+        if (companionShaft(p, gap, bar, other)) return true;
+        if (other.beamCount() != 0 || other.stemDirection() == 0) return false;
+        int x = Math.round((bar.left() + other.positionInMeasure() * (bar.right() - bar.left())) * p.width
+                + other.stemDirection() * .62f * gap);
+        int y = Math.round(other.pageY() * p.height);
+        return x >= gap && x < p.width - gap
+                && shaftTo(p, x, y, y - other.stemDirection() * Math.round(2.1f * gap), gap, true);
+    }
 
     private static boolean confirmedEighths(ScorePageInterpretation score, List<Integer> order,
             int begin, int end, List<Integer> heads) {
@@ -1528,7 +1584,7 @@ final class PrintedBeamCompletion {
         float slope = (float) (b - a) / (span - 2 * inset);
         for (int i = 0; i < size; i++) {
             int tip = Math.round(a + slope * (xs[i] - xs[0] - inset));
-            if ((ys[i] - tip) * dir < gap * 1.5f || !shaftTo(p, xs[i], ys[i], tip, gap)) return false;
+            if ((ys[i] - tip) * dir < gap * 1.5f || !shaftTo(p, xs[i], ys[i], tip, gap, closed && size >= 3)) return false;
         }
         int supported = 0, misses = 0, pad = Math.round(.4f * gap);
         for (int x = pad; x <= span - pad; x++) {
@@ -1600,18 +1656,30 @@ final class PrintedBeamCompletion {
     }
 
     private static boolean shaftTo(Planes p, int x, int head, int tip, float gap) {
+        return shaftTo(p, x, head, tip, gap, false);
+    }
+
+    private static boolean shaftTo(Planes p, int x, int head, int tip, float gap, boolean inclined) {
         if (head < 0 || head >= p.height || tip < 0 || tip >= p.height || head == tip || Math.abs(head - tip) > gap * 8) return false;
         int length = Math.abs(head - tip), dir = Integer.signum(head - tip);
         int cutoff = BeamInkThreshold.at(p.raw, p.width, p.height, x, Math.min(head, tip), Math.max(head, tip), gap);
         int margin = Math.round(.24f * gap);
-        for (int dx = -margin; dx <= margin; dx++) {
-            int missing = 0;
-            for (int y = head; y != tip; y -= dir) {
-                int at = y * p.width + x + dx;
-                if (!shaftInk(p, at, cutoff) && !shaftInk(p, at - 1, cutoff) && !shaftInk(p, at + 1, cutoff))
-                    missing++;
+        // A slight page tilt moves a long shaft outside a single pixel column.
+        // Fit one straight path in both planes, never chase individual dark pixels.
+        for (int trial = 0; trial <= (inclined ? 2 : 0); trial++) {
+            float lean = trial == 0 ? 0 : trial == 1 ? -.05f : .05f;
+            int budget = (int) (length * (trial == 0 ? .14f : .10f));
+            for (int dx = -margin; dx <= margin; dx++) {
+                int missing = 0;
+                for (int y = head; y != tip; y -= dir) {
+                    int sx = x + dx + Math.round(lean * (y - head));
+                    if (sx < 4 || sx >= p.width - 4) { missing = budget + 1; break; }
+                    int at = y * p.width + sx;
+                    if (!shaftInk(p, at, cutoff) && !shaftInk(p, at - 1, cutoff) && !shaftInk(p, at + 1, cutoff)
+                            && ++missing > budget) break;
+                }
+                if (missing <= budget) return true;
             }
-            if (missing <= .14f * length) return true;
         }
         return false;
     }
@@ -1629,8 +1697,8 @@ final class PrintedBeamCompletion {
 
     // Take adjacent physical columns only. Quarter notes sharing a head
     // on the opposite shaft retain their independent ownership.
-    private static void closedPairs(ScorePageInterpretation score, Planes p, Set<ScoreBeamSource.Anchor> occupied,
-            List<ScoreBeamSource.Group> groups, List<Integer> order, int begin, int end,
+    private static void closedPairs(ScorePageInterpretation score, Planes p, ClosedRuns claims,
+            List<Integer> order, int begin, int end,
             float width, float gap, MeasureRegion bar) {
         var notes = score.notes();
         EighthStem prior = null;
@@ -1638,14 +1706,15 @@ final class PrintedBeamCompletion {
             int next = i + 1;
             float left = notes.get(order.get(i)).positionInMeasure();
             while (next < end && (notes.get(order.get(next)).positionInMeasure() - left) * width < .65f * gap) next++;
-            var current = eighthStem(score, order, i, next, occupied);
+            var current = eighthStem(score, order, i, next, claims.unavailable);
             i = next;
-            if (prior != null && current != null && samePage(prior.column, current.column)) {
+            if (prior != null && current != null && samePage(prior.column, current.column)
+                    && (claims.hasFreeHead(prior.column) || claims.hasFreeHead(current.column))) {
                 int dir = prior.direction != 0 ? prior.direction : current.direction;
                 if (dir != 0 && current.direction != -dir
                         && chordShaft(notes, prior, p, bar, gap, dir) && chordShaft(notes, current, p, bar, gap, dir)
                         && inkRun(score, List.of(prior.near, current.near), bar, p, gap, dir, false, true)) {
-                    add(groups, occupied, List.of(prior.column, current.column), List.of(1));
+                    claims.accept(List.of(prior.column, current.column));
                     current = null;
                 }
             }

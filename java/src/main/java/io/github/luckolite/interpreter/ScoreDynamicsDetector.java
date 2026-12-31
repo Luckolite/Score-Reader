@@ -2350,7 +2350,8 @@ final class ScoreDynamicsDetector {
                 for (int i = first; i < scoped.size(); i++)
                     events.add(
                             ScoreDynamicContinuation.evidence(
-                                    scoped.get(i), word.text(), word.left()));
+                                    scoped.get(i), word.text(), word.left(),
+                                    scoped.size() - first == 2 ? c.staffIndex() : -1));
         }
         var paper = paperProposals && !staffs.isEmpty()
                 ? RestPaperTone.estimate(gray, width, height, staffs.get(0).gap()) : null;

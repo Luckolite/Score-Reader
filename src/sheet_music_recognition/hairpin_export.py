@@ -9,6 +9,11 @@ from .typed_events import MAX_PACKED_STAFF_COUNT
 
 
 def _lexical_caption(score, measure, pos, staff, count, direction):
+    event = _lexical_event(score, measure, pos, staff, count, direction)
+    return event['qualifierText'].strip() if event else None
+
+
+def _lexical_event(score, measure, pos, staff, count, direction):
     field = struct.unpack('>i', struct.pack('>f', pos))[0]
     identity = f'lexical-dynamic:{measure}:{field}:{staff}:{count}:{direction}'
     kind = 'CRESCENDO' if direction > 0 else 'DIMINUENDO'
@@ -35,7 +40,7 @@ def _lexical_caption(score, measure, pos, staff, count, direction):
         if any(row.get('sourceId') == 'dynamic-word-ocr' and row.get('staffIndex') == staff
                and row.get('staffCount') == count and valid(row.get('printedText'))
                for row in event.get('evidence', ())):
-            return event['qualifierText'].strip()
+            return event
     return None
 
 
@@ -172,6 +177,7 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
         return attack + max(1, int(width + .5))
 
     result, seen = [], set()
+    upper_words, lower_words = set(), {}
     for index, change in enumerate(score.get('dynamicChanges', [])):
         m, end, staff, count = (change.get(k) for k in
                                ('measureIndex', 'endMeasureIndex', 'staffIndex', 'staffCount'))
@@ -201,7 +207,8 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
                 continue
             if status == 'unowned':
                 stop = bars[end]['start'] + int(bars[end]['length'] * end_pos + .5)
-        lexical = _lexical_caption(score, m, start_pos, staff, count, direction)
+        word = _lexical_event(score, m, start_pos, staff, count, direction)
+        lexical = word['qualifierText'].strip() if word else None
         niente = _niente_tip(score, m, start_pos, staff, count, direction)
         if stop <= start and m == end and end_pos not in (0, 1):
             later = short_opening_width(m, start_pos, end_pos, staff, count, timing)
@@ -229,12 +236,29 @@ def plan(page, rendered, bars, page_identity, *, single_shared_direction=False):
             if key in seen:
                 continue
             seen.add(key)
+            # Two playback lanes can name one printed keyboard direction. Do not
+            # collapse independent words, even when text and horizontal position match.
+            if word and count > 2 and not shared and len(word['evidence']) == 2:
+                ink, pair = word['evidence']
+                if (pair.get('sourceId') == 'dynamic-word-pair' and pair.get('staffCount') == count
+                        and type(pair.get('staffIndex')) is int and type(pair.get('pageIndex')) is int
+                        and type(pair.get('visualX')) in (int, float) and 0 <= pair['visualX'] <= 1
+                        and pair['pageIndex'] == ink.get('pageIndex') and pair['visualX'] == ink.get('visualX')
+                        and pair.get('printedText') == ink.get('printedText') == word['qualifierText']):
+                    source = (m, start_pos, direction, count, pair['staffIndex'],
+                              pair['pageIndex'], pair['visualX'], pair['printedText'])
+                    if staff == pair['staffIndex']:
+                        upper_words.add(source)
+                    elif staff == pair['staffIndex'] + 1:
+                        lower_words[len(result)] = source
             result.append(dict(identity=f'{page_identity}/hairpin:{index}:{target}',
                 kind='CRESCENDO' if direction == 1 else 'DIMINUENDO', scope='PART',
                 staffIndex=target, staffCount=count, startTick=start, endTick=stop,
                 ownerIds=[], evidence=[], _lexicalHairpin=lexical, _niente=niente,
                 _hairpin=None if lexical else ('crescendo' if direction == 1 else 'diminuendo'),
                 _hairpinStartBarStart=bars[m]['start'], _hairpinEndBarStart=bars[end]['start']))
+    if lower_words:
+        result = [row for i, row in enumerate(result) if lower_words.get(i) not in upper_words]
     for (measure, first, last), pair in _printed_alternatives(page.get('score', {})):
         if measure >= len(bars):
             continue
