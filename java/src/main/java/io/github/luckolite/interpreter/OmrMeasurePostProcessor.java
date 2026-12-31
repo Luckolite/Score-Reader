@@ -6509,7 +6509,7 @@ final class OmrMeasurePostProcessor {
         result.set(index, retainedStaffOrigin(origins, previous, replacement));
     }
 
-    private static int closingExtent(byte[] labels, byte[] gray, int width, int height,
+    private static int closingExtent(byte[] labels, byte[] gray, byte[] source, int width, int height,
             int[] printed, int[] rows, float gap, float slope, int right, List<Integer> outer) {
         if (outer.size() <= 2) return right;
         int closing = outer.get(outer.size() - 2);
@@ -6518,8 +6518,42 @@ final class OmrMeasurePostProcessor {
             int bar = outer.get(outer.size() - 3);
             if (unruledMarginStroke(labels, gray, width, height, printed, rows,
                     gap, slope, right, bar, closing)) return Math.max(right, bar);
+            int cap = unlistedClosing(gray, source, width, height, printed, rows, gap, slope, right, bar, closing);
+            if (cap >= 0) return cap;
         }
         return closing;
+    }
+
+    // The last ruled cluster can close on a heavy double bar classified as a head.
+    // A detached page edge must not extend that cluster across empty paper.
+    static int unlistedClosing(byte[] gray, byte[] source, int width, int height,
+            int[] printed, int[] rows, float gap, float slope, int right, int bar, int closing) {
+        if (gray == null || source == null || source == gray || source.length != gray.length
+                || gap < 6 || gap > 30 || bar < 0 || closing >= width
+                || closing < .85f * width || closing - right < 7 * gap || right - bar < 6 * gap) return -1;
+        int step = Math.round(gap), radius = Math.round(.30f * gap);
+        // Either raster can preserve pale lines lost during staff segmentation.
+        for (int x = right + step; x < closing - step; x++) {
+            if (printed[x] >= 3) return -1;
+            float floor = rows[4] + slope * (x - width * .5f);
+            int hits = 0;
+            for (int i = 0; i < 5; i++) {
+                int y = Math.round(floor - i * gap);
+                if ((thinHorizontalInk(source, width, height, x, y, radius, gap, 245)
+                        || thinHorizontalInk(gray, width, height, x, y, radius, gap, 245))
+                        && ++hits >= 3) return -1;
+            }
+        }
+        int support = 0;
+        for (int x = right - 4 * step; x < right - step; x++)
+            if (printed[x] >= 4) support++;
+        if (support < 2 * step) return -1;
+        for (int x = right; x >= right - step; x--) {
+            float floor = rows[4] + slope * (x - width * .5f);
+            if (ClosedStaffBarPhase.provesClosingRule(gray, width, height, x, floor, gap)
+                    && ClosedStaffBarPhase.provesClosingRule(source, width, height, x, floor, gap)) return x;
+        }
+        return -1;
     }
 
     /** A binding crease can look like one more bar past the actual end of a ruled staff. */
@@ -6678,7 +6712,7 @@ final class OmrMeasurePostProcessor {
                         labels, gray, width, height, rows, gap, left, width - 1, slope, track);
                 List<Integer> outer = MeasureBoundaryColumns.outerBoundaries(
                         barColumns, width, rows, gap, left, printed, slope, track, restBoundaries);
-                right = closingExtent(labels, gray, width, height, printed, rows, gap,
+                right = closingExtent(labels, gray, source, width, height, printed, rows, gap,
                         slope, right, outer);
                 int curvedRight =
                         CurvedStaffTail.closingBar(gray, width, height, right, rows[4], gap, slope);
@@ -6990,7 +7024,7 @@ final class OmrMeasurePostProcessor {
                     labels, gray, width, height, rows, seed.gap(), left, width - 1, seed.slope(), track);
             List<Integer> outer = MeasureBoundaryColumns.outerBoundaries(
                     barColumns, width, rows, seed.gap(), left, columns, seed.slope(), track, restBoundaries);
-            right = closingExtent(labels, gray, width, height, columns, rows, seed.gap(),
+            right = closingExtent(labels, gray, source, width, height, columns, rows, seed.gap(),
                         seed.slope(), right, outer);
             List<Integer> boundaries = MeasureBoundaryColumns.measureBoundaries(
                     barColumns, width, rows, seed.gap(), left, right, seed.slope(), track, restBoundaries);

@@ -15686,6 +15686,81 @@ final class OmrScoreInterpreter {
         return true;
     }
 
+    private static boolean alternatingChordRests(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
+            int start, int end, MeasureRegion bar, List<ScoreRestEvent> existing, List<ScoreRestEvent> recovered,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (end - start < 4 || end - start > 8 || gray == raw || !sameRaster(gray, raw)) return false;
+        float gap = printed.get(start).staffGap;
+        if (!(gap >= 9 && gap <= 24)) return false;
+        int m = notes.get(start).measureIndex();
+        float x0 = printed.get(start).head.centerX;
+        int split = start + 1;
+        while (split < end && printed.get(split).head.centerX - x0 <= .4f * gap) split++;
+        if (split - start < 2 || split - start > 4 || end - split < 2 || end - split > 4) return false;
+        float x1 = printed.get(split).head.centerX;
+        if (x1 - x0 < 3 * gap || x1 - x0 > 9 * gap) return false;
+        // Compare heads on the same staff step. A different first head in the
+        // second chord would turn a ledger-line pitch error into a false slope.
+        int anchor = -1, common = 0;
+        boolean middleAttached = false, endAttached = false;
+        float rise = 0;
+        for (int i = start; i < end; i++) {
+            var n = notes.get(i);
+            var p = printed.get(i);
+            if (n.followingRestBeats() == .5) {
+                if (i < split) middleAttached = true;
+                else endAttached = true;
+                n = n.withFollowingRest(0);
+            }
+            if (n.staffCount() != 1 || !regularDenseBeamHead(n) || n.tiedFromPrevious() || n.boundaryTies() != 0
+                    || n.stemDirection() != 1 || n.beamCount() != 1 || n.unbeamedDurationBeats() != 0
+                    || Math.abs(p.head.centerX - (i < split ? x0 : x1)) > .4f * gap
+                    || Math.abs(p.staffGap - gap) > gap * .12f) return false;
+            for (int j = start; j < i; j++) {
+                if (notes.get(j).staffStep() != n.staffStep()) continue;
+                if (i < split || j >= split) return false;
+                rise += p.head.centerY - printed.get(j).head.centerY;
+                common++;
+                if (anchor < 0 || Math.abs(n.staffStep() - 4) < Math.abs(notes.get(anchor).staffStep() - 4))
+                    anchor = j;
+            }
+        }
+        if (common < 2 || middleAttached && endAttached) return false;
+        float slope = rise / (common * (x1 - x0));
+        float y0 = printed.get(anchor).head.centerY + (notes.get(anchor).staffStep() * .5f - 2) * gap;
+        if (Math.abs(slope) > .20f) return false;
+        for (int i = start; i < end; i++) {
+            var head = printed.get(i).head;
+            float y = head.centerY + (notes.get(i).staffStep() * .5f - 2) * gap;
+            if (Math.abs(y - y0 - (head.centerX - x0) * slope) > .4f * gap) return false;
+        }
+        var inner = registeredDyadRest(gray, raw, w, h, gap, x0 + .85f * gap, x1, x0, y0, slope, m, bar);
+        if (inner == null) return false;
+        var tail = registeredDyadRest(gray, raw, w, h, gap, x1 + .85f * gap,
+                Math.min(bar.right() * w, x1 + 6 * gap), x0, y0, slope, m, bar);
+        if (tail == null) return false;
+        float width = (bar.right() - bar.left()) * w;
+        if (Math.abs((tail.positionInMeasure() - inner.positionInMeasure()) * width - (x1 - x0)) > gap)
+            return false;
+        boolean middleSeen = false, endSeen = false;
+        for (var rest : existing) {
+            if (rest.measureIndex() != m) continue;
+            if (rest.staffCount() != 1 || rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != .5)
+                return false;
+            float x = rest.positionInMeasure();
+            if (!middleSeen && Math.abs(x - inner.positionInMeasure()) * width < .5f * gap) middleSeen = true;
+            else if (!endSeen && Math.abs(x - tail.positionInMeasure()) * width < .5f * gap) endSeen = true;
+            else return false;
+        }
+        if (middleSeen && endSeen || middleAttached && !middleSeen || endAttached && !endSeen) return false;
+        if (!middleSeen) recovered.add(inner);
+        if (!endSeen) recovered.add(tail);
+        alignChordAttack(notes, start, split);
+        alignChordAttack(notes, split, end);
+        for (int i = start; i < end; i++) notes.set(i, notes.get(i).withFollowingRest(.5f));
+        return true;
+    }
+
     private static boolean chordGapRest(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
             int start, int end, MeasureRegion bar, List<ScoreRestEvent> existing, List<ScoreRestEvent> recovered,
             byte[] labels, byte[] gray, byte[] raw, int w, int h) {
@@ -15749,6 +15824,8 @@ final class OmrScoreInterpreter {
             while (end < notes.size() && notes.get(end).measureIndex() == m) end++;
             if (end-start==6 && m>=0 && m<bars.size() && cutBeforeDyadRails(printed, notes, start,
                     bars.get(m), existing, recovered, gray, raw, w, h, repaired)) continue;
+            if (m >= 0 && m < bars.size() && alternatingChordRests(printed, notes, start, end, bars.get(m),
+                    existing, recovered, gray, raw, w, h)) continue;
             if (m >= 0 && m < bars.size() && chordGapRest(printed, notes, start, end, bars.get(m),
                     existing, recovered, labels, gray, raw, w, h)) continue;
             if (end - start >= 7 && end - start <= 10 && m >= 0 && m < bars.size()

@@ -732,4 +732,53 @@ public final class RegisteredDyadRestTest {
     private boolean tip(int x, int y) {
         return OmrScoreInterpreter.restAboveTail(gray, raw, W, H, x, y, GAP) != null;
     }
+
+    private List<ScoreRestEvent> alternating(int[] steps, boolean reverse, List<ScoreRestEvent> prior) throws Exception {
+        var printed = new java.util.ArrayList<>();
+        var notes = new java.util.ArrayList<ScoreNoteEvent>();
+        var recovered = new java.util.ArrayList<ScoreRestEvent>();
+        for (int i = 0; i < steps.length; i++) {
+            int x = i < 2 ? 22 : 76;
+            int step = steps[i];
+            int y = Y + GAP - step * GAP / 2 + (step < 0 ? 4 : 0);
+            var n = new ScoreNoteEvent(0, x / (float) W, step, 0, 1, y / (float) H, false, 0,
+                    1, 2, 0, 1, 0, 0, 30).withStemDirection(reverse && i == 0 ? -1 : 1);
+            if (!prior.isEmpty() && i >= 2) n = n.withFollowingRest(.5f);
+            notes.add(n);
+            printed.add(IncomingTieGridScenes.make("DetectedNote", n,
+                    IncomingTieGridScenes.make("Component", 120, x - 7, x + 7, y - 4, y + 4, (float) x, (float) y),
+                    (float) GAP));
+        }
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("alternatingChordRests", List.class, List.class,
+                int.class, int.class, MeasureRegion.class, List.class, List.class,
+                byte[].class, byte[].class, int.class, int.class);
+        method.setAccessible(true);
+        boolean accepted = (boolean) method.invoke(null, printed, notes, 0, steps.length,
+                new MeasureRegion(0, 1, 0, 1), prior, recovered, gray, raw, W, H);
+        for (int i = 0; i < notes.size(); i++)
+            assertEquals(accepted || i >= 2 && !prior.isEmpty() ? .5 : 0, notes.get(i).followingRestBeats(), 0);
+        return recovered;
+    }
+
+    @Test public void alternatingStacksUseMatchingStepsRegardlessOfHeadOrder() throws Exception {
+        rest(gray, 114, Y);
+        rest(raw, 114, Y);
+        int[] steps = {0, -4, -4, 0, 4};
+        var pair = alternating(steps, false, List.of());
+        assertEquals(2, pair.size());
+        assertEquals(pair, alternating(new int[]{-4, 0, 4, 0, -4}, false, List.of()));
+        assertEquals(List.of(pair.get(0)), alternating(steps, false, List.of(pair.get(1))));
+        assertTrue(alternating(steps, false, pair).isEmpty());
+        assertTrue(alternating(steps, false, List.of(pair.get(0))).isEmpty());
+        assertTrue(alternating(steps, true, List.of()).isEmpty());
+        assertTrue(alternating(new int[]{0, -4, -2, 0, 4}, false, List.of()).isEmpty());
+        assertTrue(alternating(new int[]{0, -4, -4, 0, 0}, false, List.of()).isEmpty());
+    }
+
+    @Test public void oneVisibleRestCannotFillBothGaps() throws Exception {
+        int[] steps = {0, -4, -4, 0, 4};
+        assertTrue(alternating(steps, false, List.of()).isEmpty());
+        rest(gray, 114, Y);
+        assertTrue(alternating(steps, false, List.of()).isEmpty());
+    }
 }

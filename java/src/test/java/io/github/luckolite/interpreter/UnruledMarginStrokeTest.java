@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -49,5 +50,34 @@ public class UnruledMarginStrokeTest {
         assertFalse(detached());
         for (int y = 91; y < H; y++) gray[y * W + EDGE] = (byte) 240;
         assertFalse(detached());
+    }
+
+    private int cap(byte[] raw) {
+        return OmrMeasurePostProcessor.unlistedClosing(gray, raw, W, H, printed, rows, 10, 0, BAR + 5, 201, EDGE);
+    }
+
+    @Test public void unlistedClosingNeedsBothPrintedStrokesAndNoContinuation() {
+        for (int row : rows) Arrays.fill(gray, row * W + 20, row * W + BAR, (byte) 38);
+        byte[] open = gray.clone();
+        for (int y = rows[0]; y <= rows[4]; y++) gray[y * W + BAR] = 25;
+        byte[] raw = gray.clone();
+        assertTrue(Math.abs(cap(raw) - BAR) <= 2);
+        assertEquals(-1, cap(open));
+        assertEquals(-1, cap(gray));
+        for (int row : rows) Arrays.fill(raw, row * W + BAR + 1, row * W + EDGE, (byte) 55);
+        assertEquals(-1, cap(raw));
+        Arrays.fill(printed, BAR + 1, EDGE, 4);
+        assertEquals(-1, cap(gray.clone()));
+    }
+
+    @Test public void paleRuledContinuationOnEitherRasterDefeatsTheMarginCut() {
+        for (int row : rows) Arrays.fill(gray, row * W + 20, row * W + BAR, (byte) 38);
+        for (int y = rows[0]; y <= rows[4]; y++) gray[y * W + BAR] = 25;
+        byte[] raw = gray.clone();
+        for (int row : rows) Arrays.fill(raw, row * W + BAR + 1, row * W + EDGE, (byte) 221);
+        assertEquals(-1, cap(raw));
+        raw = gray.clone();
+        for (int row : rows) Arrays.fill(gray, row * W + BAR + 1, row * W + EDGE, (byte) 221);
+        assertEquals(-1, cap(raw));
     }
 }
