@@ -640,4 +640,27 @@ public final class MeasuredLedgerOwnershipTest {
         }
     }
 
+
+    @Test public void remoteThirdLedgerRequiresThreeShortLinesAndAnAttachedDownstem() {
+        int x=100, y=50, g=14;
+        byte[] ink=paper(234), map=new byte[W*H];
+        for (int dy=-7; dy<=7; dy++)
+            for (int dx=-10; dx<=10; dx++)
+                if (dx*dx+2*dy*dy <= 100) ink[(y+dy)*W+x+dx]=25;
+        for (int j=0;j<=3;j++)
+            for (int k=-1;k<=1;k++) {
+                int center=(y+j*g+k)*W+x, r=j==3 ? 46 : 15;
+                Arrays.fill(ink,center-r,center+r+1,(byte) 42);
+            }
+        for (int row=y;row<=y+4*g;row++) {
+            ink[row*W+x-9]=40;
+            map[row*W+x-9]=OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        assertTrue(OmrScoreInterpreter.descendingThirdLedger(map,ink,ink.clone(),W,H,x,y,y+3*g,g));
+        byte[] partial=ink.clone();
+        Arrays.fill(partial,(y+g-2)*W,(y+g+3)*W,(byte) 231);
+        assertFalse(OmrScoreInterpreter.descendingThirdLedger(map,ink,partial,W,H,x,y,y+3*g,g));
+        Arrays.fill(map,(byte) 0);
+        assertFalse(OmrScoreInterpreter.descendingThirdLedger(map,ink,ink.clone(),W,H,x,y,y+3*g,g));
+    }
 }

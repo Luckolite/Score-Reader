@@ -37413,6 +37413,14 @@ final class OmrScoreInterpreter {
             int upperStep, boolean splitHalf, byte[] gray, byte[] raw, int w, int h,
             Component head, List<Component> heads, float gap) {
         if (unpitched || count == 0) return count;
+        if (count == 1 && staff.count <= 2 && staff.index == 0 && gray != raw
+                && Math.abs(staff.top - head.centerY - 3*gap) < .85f*gap) {
+            // Quantize both planes together so a subpixel fit cannot move
+            // one edge of the sampling band onto a neighboring rule.
+            float pitch = Math.round(gap * 4) * .25f;
+            if (PlainQuarterShaftInk.ledgerStem(gray,w,h,head.centerX,head.centerY,pitch,3)
+                    && PlainQuarterShaftInk.ledgerStem(raw,w,h,head.centerX,head.centerY,pitch,3)) return 0;
+        }
         if (staff.count == 1) {
             if (count <= 2 && (head.centerY < staff.top+gap || head.centerY > staff.bottom-gap)
                     && shortOutsideVoices(gray,raw,w,h,head,heads,gap)) return 0;
@@ -37444,12 +37452,51 @@ final class OmrScoreInterpreter {
         return b != null && Math.abs(a[0]-b[0]) < .13f*g && Math.abs(a[1]-b[1]) < .045f*g ? a : null;
     }
 
+    // When two systems are close, the nearest rule can belong to the
+    // preceding staff. Verify three short ledgers and the downstem entering
+    // the next staff before retaining a filled head over that staff.
+    static boolean descendingThirdLedger(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            float cx, float cy, float top, float gap) {
+        float g = (top-cy)/3;
+        if (labels == null || labels.length != (long)w*h || gray == raw || !sameRaster(gray,raw)
+                || gray.length != labels.length || !(g >= 10 && g <= 26 && g > .88f*gap && g < 1.16f*gap
+                && cx > 3*g && cx+3*g < w && cy > 2*g && top+2*g < h)
+                || !FilledSparseBeamHead.completeInterior(gray,w,h,cx,cy,g)
+                || !FilledSparseBeamHead.completeInterior(raw,w,h,cx,cy,g)) return false;
+        int x = Math.round(cx), y = Math.round(cy), span = Math.round(.46f*g);
+        for (int i = 0; i <= 3; i++) {
+            float row = cy+i*g;
+            float a = ledgerLineInStaffFrame(gray,w,h,x,x-span,x+span,row,g,i<3,160,0);
+            float b = ledgerLineInStaffFrame(raw,w,h,x,x-span,x+span,row,g,i<3,160,0);
+            if (!(Math.abs(a-row) < .24f*g && Math.abs(a-b) < .1f*g)) return false;
+        }
+        int end = Math.round(top+.55f*g);
+        for (int col = x-Math.round(.8f*g); col <= x-.4f*g; col++) {
+            int dark = 0, shaft = 0;
+            for (int row = y; row <= end; row++) {
+                int p = row*w+col;
+                if ((gray[p]&255) < 155 && (raw[p]&255) < 155) {
+                    dark++;
+                    if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST) shaft++;
+                }
+            }
+            if (dark >= .92f*(end-y+1) && shaft >= .55f*(end-y+1)) return true;
+        }
+        return false;
+    }
+
     // A small independent upper voice can sit farther from its companion
     // than the two heads of a shared-stem dyad. Establish its own shaft
     // and the short ledger stack before the outer-head admission filter.
     private static int pairedTrebleLedger(byte[] labels, byte[] gray, byte[] raw, int w, int h,
             Component upper, Staff physical, Staff owner, List<Component> heads) {
         int shared = upperLedgerStep(gray, raw, w, h, upper, physical, owner, heads);
+        if (shared == 0 && owner.count == 2 && owner.index == 0
+                && (physical.bottom < upper.centerY || physical.top > upper.centerY)
+                && upper.centerY < owner.top - 2.4f*owner.pitchGap
+                && upper.area >= .85f*owner.pitchGap*owner.pitchGap
+                && descendingThirdLedger(labels,gray,raw,w,h,upper.centerX,upper.centerY,
+                        staffRuleAt(owner,0,Math.round(upper.centerX),w),owner.pitchGap)) return 14;
         if (shared != 0 || owner.count != 2 || owner.index != 0
                 || gray == raw || !sameRaster(gray,raw)) return shared;
         float g = owner.pitchGap;
@@ -46958,12 +47005,19 @@ final class OmrScoreInterpreter {
         float gap = staff.gap;
         if (staff.count != 2 || staff.index != 0 || head.centerY > staff.top
                 || gap < 10 || gap > 25 || !sameRaster(gray, raw) || gray == raw
-                || head.area < .86f * gap * gap || head.area > 2.3f * gap * gap
+                || head.area < .86f * gap * gap || head.area > 3.5f * gap * gap
                 || head.maxX - head.minX < gap || head.maxY - head.minY < .75f * gap) return false;
         int[] shaft = attachedRawStem(gray, w, h, head, gap);
         if (shaft == null || shaft[2] != 1 || !sameDownwardLedgerShaft(shaft, attachedRawStem(raw, w, h, head, gap)))
             return false;
         float local = (shaft[1] - head.centerY) / 4.2f;
+        if (head.area > gap*gap*2.3f) {
+            float pitch=(shaft[1]-head.centerY)/4f;
+            return pitch>=gap*.86f && pitch<=gap*1.14f
+                && WholeHeadPocketEvidence.shadedLedgerHalf(gray,raw,w,h,head.centerX,head.centerY,pitch*1.08f)
+                && PlainQuarterShaftInk.ledgerStem(gray,w,h,head.centerX,head.centerY,pitch,2)
+                && PlainQuarterShaftInk.ledgerStem(raw,w,h,head.centerX,head.centerY,pitch,2);
+        }
         if (local < gap * .8f || local > gap * 1.3f
                 || !WholeHeadPocketEvidence.shadedLedgerHalf(gray, raw, w, h, head.centerX, head.centerY, local)
                 || !StaffLocalRules.bareSecondLedger(gray, w, h, head.centerX, head.centerY, local,
@@ -75432,6 +75486,8 @@ final class OmrScoreInterpreter {
         if (local == null || local[0] <= nominal[0]) return null;
         var measured = new Staff(local[0] - 4 * local[1], local[0], local[1]);
         int step = distantOpenHead(prepared, raw, w, h, head, measured);
+        if (step == 0 && staff.count == 1 && firstSpaceWhole(prepared, raw, w, h, head, measured))
+            step = 11;
         if (step == 0 || Math.abs(2 * (local[0] - head.centerY) / local[1] - step) > 1.1f) return null;
         int bar = containingMeasureForStaff(measures, head.centerX / w, head.centerY / h, staff, h);
         return bar < 0 ? null : new RecoveredStaffHead(staff, measures.get(bar), local);
@@ -75583,8 +75639,66 @@ final class OmrScoreInterpreter {
     }
 
 
+    // At a bowed system end a displaced chord can straddle a nominal staff
+    // boundary. Require both heads inside one measured stave and a common shaft.
+    private static RecoveredStaffHead bowedInteriorDyad(List<Staff> staffs, Staff ordinary,
+            Component head, List<Component> heads, byte[] labels, byte[] gray, byte[] raw, int w, int h) {
+        if (ordinary == null || ordinary.count != 2 || head.centerX < w*.5f + 5*ordinary.gap
+                || head.centerY > ordinary.top - 1.65f*ordinary.gap || head.centerY < ordinary.top - 6*ordinary.gap
+                || ordinary.pitchTrack == null || ordinary.pitchTrack.verifiedAt(head.centerX)
+                || gray == raw || !sameRaster(gray,raw)) return null;
+        Staff prior = null;
+        for (var s : staffs) if (s.bottom < head.centerY && (prior == null || s.bottom > prior.bottom)) prior = s;
+        if (prior == null || prior.index != 0 || prior.count != ordinary.index + 1
+                || prior.pitchTrack == null || prior.pitchTrack.verifiedAt(head.centerX)
+                || prior.producedRegions == null || prior.printedPhase || prior.clipped != null
+                || prior.verifiedSuffix != null || prior.ledgerStepOffset != 0) return null;
+        float g = prior.pitchGap;
+        if (head.centerY < prior.bottom + 1.5f*g || head.centerY > prior.bottom + 6*g
+                || head.area < .55f*g*g || head.area > 1.55f*g*g) return null;
+        Component peer = null;
+        for (var p : heads) {
+            if (p == head || Math.abs(p.centerX-head.centerX) > .32f*g || p.area < .55f*g*g
+                    || Math.abs(p.centerY-head.centerY) > 2.35f*g) continue;
+            if (peer != null) return null;
+            peer = p;
+        }
+        if (peer == null) return null;
+        var upper = peer.centerY < head.centerY ? peer : head;
+        var lower = upper == head ? peer : head;
+        if (!dyadShaft(labels,gray,raw,w,h,Math.round(lower.centerX),Math.round(lower.centerY),g)
+                && !sharedDownstem(gray,raw,w,h,head,heads,g,true)) return null;
+        var priorPitch = prior.pitchTrack.at(head.centerX);
+        if (prior.curl == null) prior.curl = new StaffLocalRules.Curl(gray,raw,w,h,
+                prior.pitchBottom,prior.pitchGap,prior.pitchSlope);
+        var bend = prior.curl.shifted(head.centerX, priorPitch[0],priorPitch[1]);
+        if (bend == null || bend[0]-priorPitch[0] < 1.6f*g) return null;
+        var phase = StaffLocalRules.confirmedCurvedPhase(gray,raw,w,h,head.centerX,head.centerY,
+                head.minX,head.maxX,bend[0],bend[1],prior.pitchSlope);
+        if (phase == null || !interiorDyadSteps(upper.centerY,lower.centerY,phase.bottom(),phase.gap()))
+            return null;
+        MeasureRegion owner = null;
+        for (var m : prior.producedRegions.keySet()) {
+            if (Math.min(head.centerX,peer.centerX) < m.left()*w
+                    || Math.max(head.centerX,peer.centerX) > m.right()*w) continue;
+            if (owner != null) return null;
+            owner = m;
+        }
+        return owner == null ? null : new RecoveredStaffHead(prior,owner,new float[]{phase.bottom(),phase.gap()});
+    }
+
+    static boolean interiorDyadSteps(float top, float bottom, float floor, float gap) {
+        float hi = 2*(floor-top)/gap, lo = 2*(floor-bottom)/gap;
+        int a = Math.round(hi), b = Math.round(lo);
+        return a <= 8 && b >= 0 && (a-b == 2 || a-b == 4)
+                && Math.abs(hi-a) <= .32f && Math.abs(lo-b) <= .32f;
+    }
+
+
     private static RecoveredStaffHead recoveredStaffHead(List<Staff> all, List<Staff> candidates, Staff ordinary, Component head, List<Component> heads,
             IdentityHashMap<Component, SplitThirdFrame> frames, byte[] labels, byte[] prepared, byte[] raw, int width, int height) {
+        var interior = bowedInteriorDyad(all, ordinary, head, heads, labels, prepared, raw, width, height);
+        if (interior != null) return interior;
         var edgeOwner = displacedLedgerDyad(all, ordinary, head, heads, prepared, raw, width, height);
         if (edgeOwner != null) return edgeOwner;
         var column = registeredLedgerColumn(ordinary, head, heads, prepared, raw, width, height);

@@ -70,4 +70,12 @@ public class CurvedColumnOwnershipTest {
             assertFalse(pocket());
         }
     }
+
+    @Test public void bothMembersMustLandOnInteriorPitchSlots() {
+        assertTrue(OmrScoreInterpreter.interiorDyadSteps(45,55,55,10));
+        assertTrue(OmrScoreInterpreter.interiorDyadSteps(30,50,55,10));
+        assertFalse(OmrScoreInterpreter.interiorDyadSteps(40,60,55,10));
+        assertFalse(OmrScoreInterpreter.interiorDyadSteps(32,50,55,10));
+        assertFalse(OmrScoreInterpreter.interiorDyadSteps(35,50,55,10));
+    }
 }

@@ -174,4 +174,59 @@ final class PlainQuarterShaftInk {
         }
         return true;
     }
+    // A stem leaning across ledger lines can end at different rules in the
+    // two thresholded images. Trace each open space instead of a fixed column.
+    static boolean ledgerStem(byte[] ink, int w, int h, float x, float y, float g, int depth) {
+        if (ink == null || ink.length != (long)w*h || !(g>=10 && g<=24)
+                || !(depth==2 || depth==3) || !(x>=3*g && x+2*g<w && y>=g && y+6*g<h)) return false;
+        int start=Math.round(y+.74f*g), end=Math.round(y+(depth+2.6f)*g);
+        int cx=Math.round(x), stem=-1, first=-1, checked=0;
+        for (int row=start;row<=end;row++) {
+            float phase=(row-y)/g;
+            int line=Math.round(phase);
+            if (Math.abs(phase-line)<.30f) continue;
+            int p=row*w, lo=w, hi=-1;
+            for (int col=Math.round(x-1.55f*g);col<=Math.round(x+.56f*g);col++) {
+                if ((ink[p+col]&255)>=140) continue;
+                lo=Math.min(lo,col);
+                hi=col;
+            }
+            if (phase>depth+2) {
+                if (hi>=0) return false;
+                continue;
+            }
+            if (hi<0 || hi-lo+1>.52f*g) return false;
+            int mid=(lo+hi)/2;
+            if (mid>x-.23f*g || mid<x-1.24f*g || stem>=0 && Math.abs(mid-stem)>.3f*g) return false;
+            if (first<0) first=mid;
+            stem=mid;
+            checked++;
+        }
+        if (checked<g || Math.abs(first-stem)>.55f*g) return false;
+        for (int k=1;k<depth;k++) {
+            int support=0;
+            for (int row=Math.round(y+(k-.25f)*g);row<=Math.round(y+(k+.25f)*g);row++) {
+                int p=row*w+cx;
+                if ((ink[p-Math.round(1.8f*g)]&255)<140 || (ink[p+Math.round(1.45f*g)]&255)<140) continue;
+                int dark=0;
+                for (int dx=-Math.round(.6f*g);dx<=Math.round(.6f*g);dx++)
+                    if ((ink[p+dx]&255)<140) dark++;
+                if (dark>=g) support++;
+            }
+            if (support<2) return false;
+        }
+        // A beam can coincide with a staff line. Compare the exposed
+        // thickness on both sides before accepting the bare stem.
+        for (int k=depth;k<=depth+2;k++) {
+            int left=0, right=0;
+            for (int row=Math.round(y+(k-.38f)*g);row<Math.round(y+(k+.38f)*g);row++) {
+                if ((ink[row*w+Math.round(x-1.45f*g)]&255)<140) left++;
+                if ((ink[row*w+Math.round(x+.20f*g)]&255)<140) right++;
+            }
+            if (Math.min(left,right)==0 || Math.max(left,right)>.43f*g
+                    || Math.abs(left-right)>.17f*g) return false;
+        }
+        return true;
+    }
+
 }

@@ -125,4 +125,31 @@ public class PlainQuarterShaftInkTest {
         for (int y = center - thickness/2; y < center - thickness/2 + thickness; y++)
             Arrays.fill(p, y*192 + left, y*192 + right, (byte) 40);
     }
+    @Test public void tiltedLedgerStemNeedsClearSpacesAndThinMatchingRules() {
+        int w=160, h=180, x=80, y=30, g=20;
+        for (int depth : new int[]{2,3}) {
+            byte[] ink=new byte[w*h];
+            Arrays.fill(ink,(byte)255);
+            for (int k=1;k<=depth+2;k++) {
+                int reach=k<depth?20:60;
+                for (int j=-1;j<=1;j++) {
+                    int pos=(y+k*g+j)*w+x;
+                    Arrays.fill(ink,pos-reach,pos+reach,(byte)20);
+                }
+            }
+            for (int j=0;j<=(depth+2)*g;j++) {
+                int pos=(y+j)*w+x-16+j/18;
+                Arrays.fill(ink,pos,pos+3,(byte)20);
+            }
+            assertTrue(PlainQuarterShaftInk.ledgerStem(ink,w,h,x,y,g,depth));
+            byte[] flag=ink.clone();
+            for (int j=0;j<g;j++) flag[(y+(depth+1)*g+j)*w+x+2]=0;
+            assertFalse(PlainQuarterShaftInk.ledgerStem(flag,w,h,x,y,g,depth));
+            for (int j=-5;j<=5;j++) {
+                int pos=(y+(depth+2)*g+j)*w+x;
+                Arrays.fill(ink,pos-12,pos+36,(byte)0);
+            }
+            assertFalse(PlainQuarterShaftInk.ledgerStem(ink,w,h,x,y,g,depth));
+        }
+    }
 }
