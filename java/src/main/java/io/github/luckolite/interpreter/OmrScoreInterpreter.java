@@ -53611,10 +53611,14 @@ final class OmrScoreInterpreter {
                     || detected.get(nextIndex).event.unbeamedDurationBeats() < 1)) continue;
             boolean compactPair = compactDoubleBeamedGraceHead(a)
                     && (compactDoubleBeamedGraceHead(b) || principalOwnsTailDot);
+            boolean roundedTail = !compactPair && !existingGracePair && nextIndex < 0
+                    && source != null && source != gray && source.length == gray.length
+                    && a.event.beamCount() >= 1 && b.event.beamCount() >= 1
+                    && (!reducedPairedGrace(a, false) || !reducedPairedGrace(b, false));
             if (!sameGraceVoice(a, b)
                     || (!compactPair
-                            && (!reducedPairedGrace(a, existingGracePair)
-                                    || !reducedPairedGrace(b, existingGracePair)))
+                            && (!reducedPairedGrace(a, existingGracePair || roundedTail)
+                                    || !reducedPairedGrace(b, existingGracePair || roundedTail)))
                     || b.head.centerX - a.head.centerX > gap * 3
                     || Math.abs(b.head.centerY - a.head.centerY) > gap * (compactPair ? 1.6f : 1.3f)) continue;
             int threshold =
@@ -53740,6 +53744,22 @@ final class OmrScoreInterpreter {
                     last = pale[1];
                     provedBeams = 2;
                 }
+            }
+            // A pale shaft can stop at a rule rather than the two short
+            // beams above it. Check the same endpoints in both rasters.
+            if (nextIndex < 0 && (roundedTail || provedBeams < 2) && source != null
+                    && source != gray && source.length == gray.length
+                    && a.event.beamCount() >= 1 && b.event.beamCount() >= 1) {
+                int blank = Math.max(1, Math.round(.16f*gap));
+                int[] start = attachedRawStem(gray, width, height, a.head, gap*.65f, blank, 195);
+                int[] end = attachedRawStem(gray, width, height, b.head, gap*.65f, blank, 195);
+                if (start != null && end != null && start[2] == -1 && end[2] == -1
+                        && PairedGraceBeamInk.count(gray,width,height,start,end,gap) == 2
+                        && PairedGraceBeamInk.count(source,width,height,start,end,gap) == 2) {
+                    first = start;
+                    last = end;
+                    provedBeams = 2;
+                } else if (roundedTail) continue;
             }
             // A nearby barline can win the first stem search. For a miniature
             // prefix, verify two rails from the right edge of the first head
@@ -54001,6 +54021,10 @@ final class OmrScoreInterpreter {
                                 gap * .65f,
                                 Math.max(1, Math.round(gap * .16f)),
                                 185);
+            boolean detached = stem == null && roundedPrefix && SlashedGraceFlagInk.detachedUpstemPrefix(
+                    gray, source, width, height, a.head.centerX, a.head.centerY, a.head.maxX, gap);
+            if (detached)
+                stem = attachedRawStem(gray,width,height,a.head,gap*.65f,Math.round(.16f*gap),205);
             if (stem == null || stem[2] != -1 || a.head.centerY - stem[1] > gap * 3.3f)
                 continue;
             int slash = SlashedGraceFlagInk.count(
@@ -54021,7 +54045,10 @@ final class OmrScoreInterpreter {
             }
             if (fullPrintedHead(a, gray, source, width, height) || metricalSecond(detected, i)
                     || printedHeadNearby(a, gray, source, width, height)) continue;
-            events.set(i, asEngravedGrace(events.get(i), 1));
+            var grace = asEngravedGrace(events.get(i), 1);
+            if (detached) grace = grace.withStemDirection(1)
+                    .withArticulations(grace.articulations() | NoteOrnament.GRACE_SLASH);
+            events.set(i, grace);
         }
     }
 

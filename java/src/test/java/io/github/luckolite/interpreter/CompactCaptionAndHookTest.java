@@ -44,6 +44,27 @@ public final class CompactCaptionAndHookTest {
         assertFalse(hook(ledger));
     }
 
+    @Test public void beamAcrossCaptionAscendersCannotSupplyPartOfANumeral() {
+        byte[] raster = paper();
+        rect(raster, 26, 32, 100, 5);
+        rect(raster, 67, 40, 8, 18);
+        rect(raster, 47, 40, 10, 18);
+        rect(raster, 94, 46, 8, 12);
+        rect(raster, 111, 42, 6, 16);
+        assertTrue(caption(raster));
+    }
+
+    @Test public void isolatedDigitBesideBeamHasNoTextBaseline() {
+        byte[] raster = paper();
+        rect(raster, 26, 32, 100, 5);
+        rect(raster, 67, 40, 8, 18);
+        rect(raster, 47, 40, 10, 18);
+        assertFalse(caption(raster));
+        rect(raster, 94, 56, 8, 12);
+        rect(raster, 111, 57, 6, 16);
+        assertFalse(caption(raster));
+    }
+
     private static boolean caption(byte[] raster) {
         return JoinedTupletEvidence.joinedNumeralSharesCaption(raster, WIDTH, HEIGHT, 66, 34, 74, 49, GAP);
     }

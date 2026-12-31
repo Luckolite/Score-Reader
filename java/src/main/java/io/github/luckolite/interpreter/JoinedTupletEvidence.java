@@ -58,6 +58,44 @@ final class JoinedTupletEvidence {
         int lastRow = Math.min(height - 1, bottom + Math.round(gap * .2f));
         int firstColumn = Math.max(0, left - Math.round(gap * 2.5f));
         int lastColumn = Math.min(width - 1, right + Math.round(gap * 3.5f));
+        if (captionNeighbors(gray, width, left, right, firstRow, lastRow, firstColumn,
+                lastColumn, bottom, (bottom - top + 1) * .72f, gap)) return true;
+        // A repeated-numeral template can straddle a beam and an ascender below
+        // it. The beam connects every letter in the column projection. When a
+        // white seam separates them, also test the independent text baseline.
+        if (gap >= 5 && top >= 0 && left >= 0 && bottom < height && right < width) {
+            int reach = Math.round(gap * .8f);
+            int x0 = Math.max(0, left - reach), x1 = Math.min(width - 1, right + reach);
+            int end = Math.min(height - 1, bottom + reach);
+            int rail = 0;
+            for (int y = top; y <= top + (bottom - top) / 2; y++) {
+                int dark = 0;
+                for (int x = x0; x <= x1; x++)
+                    if ((gray[y * width + x] & 255) < 150) dark++;
+                if (dark >= .9f * (x1 - x0 + 1)) rail++;
+                if (dark == 0 && rail >= 2) {
+                    // The cropped stroke itself must continue below the box.
+                    boolean continues = false;
+                    for (int row = bottom + 1; row <= end && !continues; row++)
+                        for (int x = left; x <= right; x++)
+                            if ((gray[row * width + x] & 255) < 150) {
+                                continues = true;
+                                break;
+                            }
+                    if (!continues) return false;
+                    if (captionNeighbors(gray, width, left, right, y + 1, end, firstColumn,
+                            lastColumn, end, (bottom - top + 1) * .6f, gap)) return true;
+                    break;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean captionNeighbors(byte[] gray, int width, int left, int right,
+            int firstRow, int lastRow, int firstColumn, int lastColumn, int baseline,
+            float minimumHeight, float gap) {
+        int height = lastRow + 1;
         int runStart = -1, runTop = height, runBottom = -1;
         int before = 0, after = 0;
         for (int x = firstColumn; x <= lastColumn + 1; x++) {
@@ -75,8 +113,8 @@ final class JoinedTupletEvidence {
             } else if (runStart >= 0) {
                 int span = x - runStart, glyphHeight = runBottom - runTop + 1;
                 if (span >= gap * .33f && span <= gap * 1.6f
-                        && glyphHeight >= (bottom - top + 1) * .72f
-                        && Math.abs(runBottom - bottom) <= gap * .45f) {
+                        && glyphHeight >= minimumHeight
+                        && Math.abs(runBottom - baseline) <= gap * .45f) {
                     if (x <= left) before++;
                     if (runStart > right) after++;
                 }

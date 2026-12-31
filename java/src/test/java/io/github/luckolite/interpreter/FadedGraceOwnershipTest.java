@@ -172,4 +172,51 @@ public class FadedGraceOwnershipTest {
     public void distantPrincipalIsRejected() throws Exception {
         assertFalse(grace(solitary(true, true, 70, true).get(0)));
     }
+
+    private List<ScoreNoteEvent> markTwoPlanes(String method, List<Object> heads,
+            List<ScoreNoteEvent> notes, byte[] original) throws Exception {
+        var hc = Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var dc = Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote");
+        var ctor = dc.getDeclaredConstructor(ScoreNoteEvent.class,hc,float.class);
+        ctor.setAccessible(true);
+        var observed = new ArrayList<>();
+        for (int i=0; i<heads.size(); i++)
+            observed.add(ctor.newInstance(notes.get(i),heads.get(i),16f));
+        var events = new ArrayList<>(notes);
+        var m = OmrScoreInterpreter.class.getDeclaredMethod(method,byte[].class,byte[].class,
+                int.class,int.class,List.class,List.class,byte[].class);
+        m.setAccessible(true);
+        m.invoke(null,labels,gray,W,H,observed,events,original);
+        return events;
+    }
+
+    @Test public void roundedAfterPairRequiresTwoRailsOnBothPlanes() throws Exception {
+        rect(108,109,106,150,190);
+        rect(131,132,106,150,190);
+        rect(108,132,106,109,30);
+        byte[] single = gray.clone();
+        rect(108,132,115,118,30);
+        var heads = List.of(head(64,150,12,9,300),head(100,150,8,6,140),head(123,150,8,6,139));
+        var src = List.of(event(64,0,0),event(100,1,0),event(123,1,0));
+        var ok = markTwoPlanes("markPairedGraces",heads,src,gray.clone());
+        assertEquals(2,ok.get(1).beamCount());
+        assertEquals(2,ok.get(2).beamCount());
+        assertTrue(grace(ok.get(1)) && grace(ok.get(2)));
+        var partial = markTwoPlanes("markPairedGraces",heads,src,single);
+        assertFalse(grace(partial.get(1)) || grace(partial.get(2)));
+    }
+
+    @Test public void lightPrefixShaftNeedsThePrintedDiagonal() throws Exception {
+        rect(104,105,85,120,190);
+        line(104,85,113,101,1,30);
+        var flagOnly = gray.clone();
+        line(98,106,115,89,1,30);
+        var heads = List.of(head(96,120,8,7,170),head(132,115,12,9,360));
+        var src = List.of(event(96,1,0),event(132,0,0));
+        var prefix = markTwoPlanes("markSlashedGracePrefixes",heads,src,gray.clone()).get(0);
+        assertTrue(grace(prefix));
+        assertEquals(1,prefix.stemDirection());
+        assertTrue((prefix.articulations() & NoteOrnament.GRACE_SLASH) != 0);
+        assertFalse(grace(markTwoPlanes("markSlashedGracePrefixes",heads,src,flagOnly).get(0)));
+    }
 }
