@@ -13,6 +13,7 @@ final class CompoundClosingVoices {
 
     static ScorePageInterpretation apply(ScorePageInterpretation score, ScoreMeterChange inherited,
             byte[] gray, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> rows) {
+        score = belowSustain(score, inherited, gray, raw, w, h, rows);
         if (gray == null || raw == null || gray == raw || gray.length != (long) w * h
                 || raw.length != gray.length || rows.size() < 3 || score.rests().size() < 2
                 || score.notes().size() > 4096) return score;
@@ -128,5 +129,180 @@ final class CompoundClosingVoices {
             if (ink.band(v, x - ink.dx(.66), x + ink.dx(.68), 104) >= ink.dx(.54)) accepted++;
         }
         return accepted >= ink.dx(.23);
+    }
+
+    // A stemless held chord can leave the moving voice and its rests entirely
+    // below the five lines. Only accept a complete independent written bar.
+    static ScorePageInterpretation belowSustain(ScorePageInterpretation page, ScoreMeterChange inherited,
+            byte[] gray, byte[] raw, int w, int h, List<PlayingTechniqueDetector.Staff> rows) {
+        if (gray == null || raw == null || gray.length != (long) w*h || gray.length != raw.length
+                || page.notes().size() > 4096 || rows.isEmpty()) return page;
+        var bars = new java.util.TreeSet<Integer>();
+        for (var n : page.notes()) if (held(n)) bars.add(n.measureIndex());
+        if (bars.isEmpty()) return page;
+        for (var r : page.rests()) bars.remove(r.measureIndex());
+        var edited = new ArrayList<>(page.notes());
+        var rests = new ArrayList<>(page.rests());
+        for (int bar : bars) {
+            if (bar < 0 || bar >= page.measures().size() || bar == 0 && page.openingPickup()) continue;
+            var meter = inherited;
+            for (var change : page.meterChanges()) if (change.measureIndex() <= bar) meter = change;
+            if (meter == null || meter.numerator() != 12 || meter.denominator() != 8) continue;
+            var box = page.measures().get(bar);
+            if (box.cadenceQuarterBeats() != 0) continue;
+            var row = rows.stream().filter(s -> s.count() == 1 && s.top() >= box.top()*h
+                    && s.bottom() <= box.bottom()*h).findFirst().orElse(null);
+            if (row == null || !(row.gap() >= 8 && row.gap() <= 32)) continue;
+            var moving = new ArrayList<Integer>();
+            boolean valid = true;
+            for (int i = 0; i < edited.size(); i++) {
+                var n = edited.get(i);
+                if (n.measureIndex() != bar || held(n)) continue;
+                if (!lowerEighth(n) || n.followingRestBeats() != 0) { valid = false; break; }
+                moving.add(i);
+            }
+            if (!valid || moving.isEmpty() || moving.size() > 10) continue;
+            moving.sort(java.util.Comparator.comparingDouble(i -> edited.get(i).positionInMeasure()));
+            var a = lowerRests(gray, w, h, box, row, bar);
+            if (a.isEmpty()) continue;
+            var other = lowerRests(raw, w, h, box, row, bar);
+            if (a.size() != other.size()) continue;
+            for (int i = 0; i < a.size(); i++) {
+                var one = a.get(i);
+                var two = other.get(i);
+                if (one.durationBeats() != two.durationBeats()
+                        || Math.abs(one.positionInMeasure()-two.positionInMeasure())*(box.right()-box.left())*w > .3f*row.gap()
+                        || Math.abs(one.pageY()-two.pageY())*h > .3f*row.gap()) valid = false;
+            }
+            if (!valid) continue;
+            double total = .5 * moving.size();
+            for (var rest : a) total += rest.durationBeats();
+            if (total != 6) continue;
+            var candidate = new ArrayList<ScoreNoteEvent>();
+            int r = 0;
+            for (int i = 0; i < moving.size(); i++) {
+                var n = edited.get(moving.get(i));
+                float next = i+1 < moving.size() ? edited.get(moving.get(i+1)).positionInMeasure() : 1;
+                float pause = 0;
+                if (next - n.positionInMeasure() < .025f) valid = false;
+                while (r < a.size() && a.get(r).positionInMeasure() < next) {
+                    var rest = a.get(r++);
+                    if (rest.positionInMeasure() - n.positionInMeasure() < .035f
+                            || next - rest.positionInMeasure() < .025f) valid = false;
+                    pause += rest.durationBeats();
+                }
+                candidate.add(pause == 0 ? n : n.withFollowingRest(pause));
+            }
+            if (!valid || r != a.size()) continue;
+            for (int i = 0; i < moving.size(); i++) edited.set(moving.get(i), candidate.get(i));
+            rests.addAll(a);
+        }
+        if (rests.size() == page.rests().size()) return page;
+        return page.withRestTiming(edited, page.rests()).withRests(rests)
+                .withClockContextSource(page.clockContextSource().withRestCount(rests.size()));
+    }
+
+    private static boolean held(ScoreNoteEvent n) {
+        return n.staffCount() == 1 && n.stemDirection() == 0 && n.beamCount() == 0
+                && n.unbeamedDurationBeats() == 4 && n.augmentationDots() == 1
+                && n.positionInMeasure() < .25f && n.leadingRestBeats() == 0 && n.followingRestBeats() == 0
+                && n.tupletDivisor() == 1 && n.kind() == ScoreNoteEvent.Kind.PITCHED;
+    }
+
+    private static boolean lowerEighth(ScoreNoteEvent n) {
+        return n.staffCount() == 1 && n.stemDirection() < 0 && n.beamCount() == 1
+                && n.staffStep() <= 1 && n.augmentationDots() == 0 && n.leadingRestBeats() == 0
+                && n.tupletDivisor() == 1 && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n)
+                && n.kind() == ScoreNoteEvent.Kind.PITCHED && n.visualSize() == ScoreNoteEvent.VisualSize.FULL;
+    }
+
+    static double lowerOnset(ScoreNoteEvent target, List<ScoreNoteEvent> notes) {
+        if (!lowerEighth(target)) return Double.NaN;
+        double total = 0, onset = 0;
+        float first = 1, anchor = 1;
+        boolean silence = false;
+        for (var n : notes) {
+            if (held(n)) {
+                anchor = Math.min(anchor, n.positionInMeasure());
+                continue;
+            }
+            if (!lowerEighth(n)) return Double.NaN;
+            first = Math.min(first, n.positionInMeasure());
+            if (n != target && Math.abs(n.positionInMeasure() - target.positionInMeasure()) < .025f)
+                return Double.NaN;
+            silence |= n.followingRestBeats() > 0;
+            double span = .5 + n.followingRestBeats();
+            if (n.positionInMeasure() < target.positionInMeasure()) onset += span;
+            total += span;
+        }
+        return anchor < .25f && Math.abs(first-anchor) < .035f && silence && total == 6 ? onset : Double.NaN;
+    }
+
+    // Project only the strip under this bar. A quarter has two changes of
+    // direction and a hooked foot. A hanging block needs its own ledger.
+    static List<ScoreRestEvent> lowerRests(byte[] pixels, int w, int h, MeasureRegion box,
+            PlayingTechniqueDetector.Staff row, int bar) {
+        float g = row.gap(), base = row.bottom(), start = box.left()*w, span = (box.right()-box.left())*w;
+        int top = Math.round(base + .3f*g), end = Math.round(base + 3.4f*g);
+        int first = Math.round(start), last = Math.round(start + span);
+        if (first < 0 || last > w || top < 0 || end >= h || !(span > 4*g)) return List.of();
+        var result = new ArrayList<ScoreRestEvent>();
+        int left = first, lo = end, hi = top;
+        for (int x = first; x <= last; x++) {
+            boolean dark = false;
+            if (x < last) for (int y = top; y <= end; y++) {
+                if ((pixels[y*w+x]&255) >= 144) continue;
+                dark = true;
+                lo = Math.min(y, lo);
+                hi = Math.max(y, hi);
+            }
+            if (dark) continue;
+            int width = x-left, height = hi-lo+1;
+            double beats = 0;
+            if (width >= .75f*g && width <= 1.45f*g && height >= 1.95f*g && height <= 2.95f*g
+                    && lo > top && hi < end) {
+                double[] centers = new double[height];
+                int widest = 0;
+                for (int y = lo; y <= hi; y++) {
+                    int hits = 0, sum = 0;
+                    for (int u = left; u < x; u++) if ((pixels[y*w+u]&255) < 144) {
+                        sum += u-left;
+                        hits++;
+                    }
+                    widest = Math.max(widest,hits);
+                    centers[y-lo] = (double) sum / hits;
+                }
+                if (widest >= .54f*g && quarterTurns(centers,g)) beats = 1;
+            } else if (width >= 2.15f*g && width <= 3.1f*g && height >= .6f*g && height <= 1.1f*g
+                    && Math.abs(lo - base - g) < .28f*g) {
+                int rail = 0, block = 0;
+                for (int y = lo; y <= hi; y++) {
+                    int hits = 0;
+                    for (int u = left; u < x; u++) if ((pixels[y*w+u]&255) < 144) hits++;
+                    if (y-lo < height*.4 && hits >= width*.9) rail++;
+                    if (y-lo > height*.4 && hits >= width*.36 && hits < width*.74) block++;
+                }
+                if (rail > 0 && block >= height*.35) beats = 4;
+            }
+            if (beats > 0) result.add(new ScoreRestEvent(bar, ((left+x-1)*.5f-start)/span,
+                    (lo+hi)*.5f/h, (float)height/h, 0, 1, beats));
+            left = x+1;
+            lo = end;
+            hi = top;
+        }
+        return result;
+    }
+
+    static boolean quarterTurns(double[] center, float gap) {
+        int h = center.length;
+        double peak = 0, valley = gap*2, hook = 0;
+        for (int i = 0; i < h; i++) {
+            if (!Double.isFinite(center[i])) return false;
+            if (i >= h*.2 && i <= h*.4) peak = Math.max(peak,center[i]);
+            if (i >= h*.45 && i <= h*.63) valley = Math.min(valley,center[i]);
+            if (i >= h*.65 && i <= h*.8) hook = Math.max(hook,center[i]);
+        }
+        return peak-center[1] >= gap*.10 && peak-valley >= gap*.27
+                && hook-valley >= gap*.045 && hook-center[h-2] >= gap*.14;
     }
 }

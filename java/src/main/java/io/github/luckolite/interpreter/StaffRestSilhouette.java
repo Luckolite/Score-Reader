@@ -1087,6 +1087,10 @@ final class StaffRestSilhouette {
             var bar = bars.get(i);
             float span = (bar.right()-bar.left())*w;
             int x = Math.round(bar.left()*w + span*a.positionInMeasure());
+            if (shortRest[i] == null && a.unbeamedDurationBeats() == 4 && b.staffStep() >= 11
+                    && b.unbeamedDurationBeats() == 1 && b.positionInMeasure() >= .27f
+                    && recoverUnderLedgerRun(rests, labels, prepared, raw, w, h, staffs, b, bar, x, span))
+                continue;
             for (var staff : staffs) {
                 if (staff.count() != 2 || staff.index() != 1 || x < 0 || x >= w) continue;
                 float[] local = staff.pitchTrack() == null ? null : staff.pitchTrack().at(x);
@@ -1130,6 +1134,110 @@ final class StaffRestSilhouette {
                 || Math.abs(x-turn.x) > .42f*turn.gap) return false;
         return true;
     }
+
+    // Project from the first lower attack as well as the sustained upper one.
+    // A bowed frame can place the whole turn outside the nominal bar rectangle.
+    private static boolean recoverUnderLedgerRun(List<ScoreRestEvent> rests, byte[] labels,
+            byte[] ink, byte[] raw, int w, int h, List<SixteenthRestDetector.Staff> staffs,
+            ScoreNoteEvent note, MeasureRegion bar, int x, float span) {
+        float left = bar.left()*w, y = note.pageY()*h;
+        for (var staff : staffs) {
+            float g = staff.gap(), seed = y + .5f*(note.staffStep()-4)*g;
+            if (staff.count() != 2 || staff.index() != 1 || !(g >= 10 && g <= 24)
+                    || Math.abs(staff.bottom()-2*g-seed) > 9*g || x < 6*g || x+6*g >= w
+                    || seed < 6*g || seed+6*g >= h) continue;
+            int from = Math.max(Math.round(left+.6f*g), Math.round(x-2*g));
+            int to = Math.min(Math.round(left+span*note.positionInMeasure()-1.7f*g), Math.round(x+2.4f*g));
+            var turn = ruledTurn(labels, ink, raw, w, h, from, to, Math.round(seed), g);
+            if (turn == null) continue;
+            // A displaced lower frame can also claim isolated marks on the
+            // upper staff. Preserve competing rests with any local stem mask.
+            rests.removeIf(r -> r.measureIndex() == note.measureIndex() && r.staffIndex() == 1
+                    && r.durationBeats() == 1 && r.positionInMeasure() > note.positionInMeasure()
+                    && r.pageY()*h < y-3*g && unmarkedTurn(labels, w, h,
+                            Math.round(left + span*r.positionInMeasure()), Math.round(r.pageY()*h), g));
+            rests.add(new ScoreRestEvent(note.measureIndex(), (turn.x-left)/span, turn.y/h,
+                    (float)turn.height/h, 1, 2, 1));
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean unmarkedTurn(byte[] labels, int w, int h, int x, int y, float gap) {
+        if (x < gap || x+gap >= w || y < 2*gap || y+2*gap >= h) return false;
+        for (int j = Math.round(y-gap); j <= y+gap; j++)
+            for (int i = Math.round(x-.5f*gap); i <= x+.5f*gap; i++)
+                if (labels[j*w+i] == OmrMeasurePostProcessor.STEM_OR_REST) return false;
+        return true;
+    }
+
+    static LowerTurn ruledTurn(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            int from, int to, int seed, float g) {
+        if (from < 3*g || to+3*g >= w || seed < 6*g || seed+6*g >= h || raw == ink) return null;
+        int left = w, right = 0, top = h, bottom = 0, area = 0, first = -1;
+        for (int row = Math.round(seed-4*g); row <= seed+3*g; row++) {
+            int before = area;
+            for (int col = from; col <= to; col++) {
+                int p = row*w+col;
+                if (labels[p] != OmrMeasurePostProcessor.STEM_OR_REST) continue;
+                left = Math.min(left,col);
+                right = Math.max(right,col);
+                area++;
+            }
+            if (before == area) first = -1;
+            else {
+                if (first < 0) first = row;
+                if (row-first > bottom-top) {
+                    top = first;
+                    bottom = row;
+                }
+            }
+        }
+        int height = bottom-top+1, x = (left+right)/2, y = (top+bottom)/2;
+        if (height < 2.4f*g || height > 3.65f*g || area < 1.05f*g*g
+                || right-left < .69f*g || right-left > 1.6f*g) return null;
+        float gap = height/3f;
+        int offset = Math.round(1.3f*gap);
+        if (!fiveRules(ink, raw, w, x-offset, y, gap) || !fiveRules(ink, raw, w, x+offset, y, gap))
+            return null;
+        int peak = 0, waist = height, hook = 0, total = 0;
+        for (int row = top; row <= bottom; row++) {
+            int count = 0;
+            for (int col = left; col <= right; col++) {
+                int p = row*w+col;
+                if (labels[p] == OmrMeasurePostProcessor.STEM_OR_REST && (ink[p]&255)<170 && (raw[p]&255)<170)
+                    count++;
+            }
+            total += count;
+            float phase = (float)(row-top)/height;
+            if (phase > .18f && phase < .45f) peak = Math.max(peak,count);
+            if (phase > .45f && phase < .64f) waist = Math.min(waist,count);
+            if (phase > .64f && phase < .88f) hook = Math.max(hook,count);
+            if ((phase < .04f || phase > .96f) && count > .57f*gap) return null;
+        }
+        if (total < .79f*area || peak < .66f*gap || hook < .91f*gap || waist > .65f*peak) return null;
+        return new LowerTurn(x,y,gap,height);
+    }
+
+    private static boolean fiveRules(byte[] a, byte[] b, int w, int x, int y, float g) {
+        int start = -1, count = 0;
+        float last = 0;
+        for (int row = Math.round(y-2.9f*g); row <= y+2.9f*g; row++) {
+            int p = row*w+x;
+            if ((a[p]&255)<161 && (b[p]&255)<161) {
+                if (start < 0) start = row;
+            } else if (start >= 0) {
+                float center = (row-1+start)*.5f;
+                if (row-start > .45f*g || count > 0 && Math.abs(center-last-g) > .21f*g
+                        || count == 2 && Math.abs(center-y) > .46f*g) return false;
+                count++;
+                start = -1;
+                last = center;
+            }
+        }
+        return count == 5;
+    }
+
 
     private record LowerTurn(float x, float y, float gap, int height) {}
 

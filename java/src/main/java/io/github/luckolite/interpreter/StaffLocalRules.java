@@ -1262,11 +1262,41 @@ final class StaffLocalRules {
         return false;
     }
 
+    // The lower attack under a compact upper note can attract the stem
+    // detector. Follow the short upstem itself to a clear cap on both planes.
+    static boolean bareCompactUpstem(byte[] gray, byte[] raw, int w, int h, int x, int y, float g) {
+        if (gray == raw || gray == null || raw == null || gray.length != (long)w*h || raw.length != gray.length
+                || !(g >= 10 && g <= 29 && x >= 2*g && x < w-2*g && y >= 3*g && y < h)) return false;
+        int first = Math.round(.66f*g), left = Math.round(.95f*g), right = Math.round(1.5f*g);
+        int blank = 0;
+        for (int d = first; d <= 2.8f*g; d++) {
+            int row = (y-d)*w+x;
+            int lo = w, hi = -w;
+            boolean shared = false;
+            for (int dx = -left; dx <= right; dx++) {
+                if ((gray[row+dx]&255) >= 142 && (raw[row+dx]&255) >= 120) continue;
+                if ((gray[row+dx]&255) < 142 && (raw[row+dx]&255) < 120) shared = true;
+                lo = Math.min(lo,dx);
+                hi = dx;
+            }
+            if (hi < lo) {
+                if (d < 1.62f*g) return false;
+                if (++blank >= 2) return true;
+            } else if (!shared || blank != 0 || lo < -.08f*g || hi > .74f*g || hi-lo > .33f*g) return false;
+        }
+        return false;
+    }
+
     // On a tilted staff several long rules intersect the downstem and
     // resemble beams. Require a continuous shaft, a clear tip and clear
     // paper between every pair of rules on both sides of the shaft.
     static boolean bareSlopingDownstem(byte[] labels, byte[] gray, byte[] raw, int w, int h,
             int x, int y, float gap) {
+        return bareSlopingDownstem(labels, gray, raw, w, h, x, y, gap, Float.NaN);
+    }
+
+    static boolean bareSlopingDownstem(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int x, int y, float gap, float unprojectedBottom) {
         if (!(gap >= 10 && gap <= 23) || labels == null || gray == null || raw == null || raw == gray
                 || gray.length != (long) w * h || labels.length != gray.length || raw.length != gray.length
                 || x < 5 * gap || x + 5 * gap >= w || y < gap || y + 7 * gap >= h) return false;
@@ -1290,9 +1320,19 @@ final class StaffLocalRules {
         }
         if (best < gap * 1.85f) return false;
         int side = Math.round(.75f * gap);
-        float seed = gap * 1.1f, floor = y + 4.25f * seed;
+        if (bareTip(gray, raw, w, h, x, y, gap, shaft, tip, side, y+4.25f*(gap*1.1f), false)) return true;
+        // A curved system can reverse its slope near an edge. Center the
+        // second search on the unprojected staff and remeasure all five rules.
+        float span = (unprojectedBottom-y)/gap;
+        return span >= 3.6f && span <= 6.1f
+                && bareTip(gray, raw, w, h, x, y, gap, shaft, tip, side, unprojectedBottom, true);
+    }
+
+    private static boolean bareTip(byte[] gray, byte[] raw, int w, int h, int x, int y, float gap,
+            int shaft, int tip, int side, float floor, boolean reversed) {
+        float seed = reversed ? gap : gap * 1.1f;
         var a = contrastPhase(raw, w, h, x, x - side, x + side, floor, seed, 3.6f, 0);
-        if (a == null || a.score() < .57f || a.slope() > -.1f) return false;
+        if (a == null || a.score() < .57f || (reversed ? a.slope() < .1f : a.slope() > -.1f)) return false;
         var b = contrastPhase(gray, w, h, x, x - side, x + side, floor, seed, 3.6f, 0);
         if (b == null || b.score() < .57f || Math.abs(a.bottom() - b.bottom()) > .12f * gap
                 || Math.abs(a.gap() - b.gap()) > .05f * gap || Math.abs(a.slope() - b.slope()) > .04f)
@@ -1300,7 +1340,7 @@ final class StaffLocalRules {
         float g = (a.gap() + b.gap()) * .5f, bottom = (a.bottom() + b.bottom()) * .5f;
         float slope = (a.slope() + b.slope()) * .5f;
         float depth = (bottom - y) / g;
-        if (depth < 3.82f || depth > 4.68f || tip - y < 3 * g || tip - y > 4 * g) return false;
+        if (depth < 3.82f || depth > (reversed ? 6.1f : 4.68f) || tip - y < 3 * g || tip - y > 4 * g) return false;
         int returnInk = 0;
         for (int dx = -Math.round(1.15f * g); dx <= 1.15f * g; dx++) {
             int col = shaft + dx;

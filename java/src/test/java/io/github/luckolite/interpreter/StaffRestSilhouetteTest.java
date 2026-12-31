@@ -426,4 +426,23 @@ public class StaffRestSilhouetteTest {
         assertFalse(StaffRestSilhouette.lowerHook(labels,paper,patternedRests(1),W,H,211,123,GAP));
         assertFalse(StaffRestSilhouette.lowerHook(labels,paper,paper.clone(),W,H,211,108,GAP));
     }
+
+    @Test public void aTurnUnderHighLedgersNeedsBothStaffFlanksAndAVisibleWaist() {
+        int x = W/2, y = H/2, g = 12;
+        byte[] a = new byte[W*H], labels = new byte[W*H];
+        Arrays.fill(a,(byte)240);
+        for (int i=-2; i<=2; i++) Arrays.fill(a,(y+i*g)*W+x-25,(y+i*g)*W+x+26,(byte)25);
+        for (int i=-17; i<=17; i++) {
+            int r = i >= 6 && i < 13 ? 6 : i < -3 && i > -13 ? 5 : 2;
+            for (int j=-r;j<=r;j++) {
+                labels[(y+i)*W+x+j] = OmrMeasurePostProcessor.STEM_OR_REST;
+                a[(y+i)*W+x+j] = 25;
+            }
+        }
+        byte[] raw = a.clone();
+        assertTrue(StaffRestSilhouette.ruledTurn(labels,a,raw,W,H,x-18,x+18,y+19,g) != null);
+        Arrays.fill(raw,(y+g)*W+x+9,(y+g)*W+x+22,(byte)245);
+        assertTrue(StaffRestSilhouette.ruledTurn(labels,a,raw,W,H,x-18,x+18,y+19,g) == null);
+    }
+
 }

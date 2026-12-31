@@ -82,4 +82,36 @@ public class CompoundClosingVoicesTest {
         assertSame(original, CompoundClosingVoices.apply(original, null, image(true, true, true),
                 image(true, true, true), WIDTH, HEIGHT, ROWS));
     }
+
+    @Test public void sustainedChordAndLowerRestsCloseIndependently() {
+        var hold = new ScoreNoteEvent(0,.1f,5,0,1,.34f,false).withBeamDotsAndStem(0,1,0,4);
+        var run = new ArrayList<ScoreNoteEvent>();
+        run.add(hold);
+        for (int i = 0; i < 8; i++) {
+            float x = i == 7 ? .84f : .1f+.087f*i;
+            run.add(new ScoreNoteEvent(0,x,-2,0,1,.5f,false).withBeamAndStem(1,-1,0));
+        }
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0,1,.1f,.8f)),run)
+                .withMeterChanges(List.of(new ScoreMeterChange(0,12,8)));
+        var frames = List.of(new PlayingTechniqueDetector.Staff(96,160,16,0,1));
+        byte[] sheet = new byte[WIDTH*HEIGHT];
+        Arrays.fill(sheet,(byte)255);
+        for (int cx : new int[]{320,410}) {
+            for (int y = 0; y < 40; y++) {
+                int center = cx + (y<11 ? y/2 : y<22 ? 5-(y-11)*2/3 : y<30 ? -2+(y-22)/2 : -4);
+                int radius = y<6 || y>=33 ? 2 : 5;
+                for (int x=center-radius;x<=center+radius;x++) sheet[(169+y)*WIDTH+x]=0;
+            }
+        }
+        byte[] alternate = sheet.clone();
+        var result = CompoundClosingVoices.belowSustain(page,null,sheet,alternate,WIDTH,HEIGHT,frames);
+        assertEquals(2,result.rests().size());
+        assertEquals(1,result.notes().get(7).followingRestBeats(),0);
+        assertEquals(4.5,ScoreNoteTiming.beatInMeasure(result.notes().get(8),result.notes(),6),0);
+        assertEquals(1,ScoreNoteTiming.beatInMeasure(result.notes().get(3),result.notes(),6),0);
+        assertSame(result, CompoundClosingVoices.belowSustain(result,null,sheet,alternate,WIDTH,HEIGHT,frames));
+        Arrays.fill(alternate,(byte)255);
+        assertSame(page,CompoundClosingVoices.belowSustain(page,null,sheet,alternate,WIDTH,HEIGHT,frames));
+        assertSame(page,CompoundClosingVoices.belowSustain(page,null,alternate,alternate,WIDTH,HEIGHT,frames));
+    }
 }

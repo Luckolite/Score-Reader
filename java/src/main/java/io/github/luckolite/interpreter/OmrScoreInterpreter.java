@@ -3136,7 +3136,7 @@ final class OmrScoreInterpreter {
             boolean splitHalf = !unpitched && physicalStaff != null
                     && dividedUpperHalf(gray, annotationGray, width, height, head, staff, heads);
             int pairedUpperLedgerStep = splitHalf ? 12 : !unpitched && physicalStaff != null
-                    ? upperLedgerStep(gray, annotationGray, width, height, head, physicalStaff, staff, heads) : 0;
+                    ? pairedTrebleLedger(labels, gray, annotationGray, width, height, head, physicalStaff, staff, heads) : 0;
             int paleOpeningUpperStep = 0;
             boolean dottedFirstLedgerSpace = false;
             boolean pairedLowerLedgerSpace = !unpitched && physicalStaff != null
@@ -3546,12 +3546,8 @@ final class OmrScoreInterpreter {
                                     staff.count,
                                     annotationGray,
                                     recoveredHead);
-            if (beamCount == 3 && !unpitched && staff.count == 1
-                    && hasThinThirdRail(gray, annotationGray, width, height, head, heads, localGap))
-                beamCount = 2;
-            if (beamCount == 1 && !unpitched && staff.count == 1
-                    && shortBareOpposedDownstem(gray, annotationGray, width, height,
-                            head, rhythmStaff, heads)) beamCount = 0;
+            beamCount = refineStemBeams(beamCount, unpitched, staff, rhythmStaff, pairedUpperLedgerStep,
+                    splitHalf, gray, annotationGray, width, height, head, heads, localGap);
             int initialBeamCount = beamCount;
             if (!unpitched && !recoveredSingleBeamHeads.contains(head)
                     && !recoveredFadedHeads.contains(head) && !recoveredFilledFragmentHeads.contains(head)
@@ -37141,6 +37137,89 @@ final class OmrScoreInterpreter {
         return false;
     }
 
+    private static int refineStemBeams(int count, boolean unpitched, Staff staff, Staff rhythmStaff,
+            int upperStep, boolean splitHalf, byte[] gray, byte[] raw, int w, int h,
+            Component head, List<Component> heads, float gap) {
+        if (unpitched || count == 0) return count;
+        if (staff.count == 1) {
+            if (count == 3 && hasThinThirdRail(gray, raw, w, h, head, heads, gap)) return 2;
+            if (count == 1 && shortBareOpposedDownstem(gray, raw, w, h, head, rhythmStaff, heads)) return 0;
+        }
+        if (!splitHalf && staff.count == 2 && staff.index == 0 && upperStep == 12 && count > 0
+                && StaffLocalRules.bareCompactUpstem(gray, raw, w, h,
+                        Math.round(head.centerX), Math.round(head.centerY), gap)) return 0;
+        return count;
+    }
+
+    // A projected tangent on a bowed system can land several spaces away.
+    // Use the unprojected staff only as a seed and require the same five rules
+    // in the source and prepared planes before accepting any ledger proof.
+    private static float[] unprojectedUpperRules(Staff owner, Component head,
+            byte[] gray, byte[] raw, int w, int h, float projected) {
+        float g = owner.pitchGap, x = head.centerX;
+        float drift = projected-owner.pitchBottom;
+        if (!(g >= 10 && g <= 29 && drift >= 1.5f*g && drift <= 4*g
+                && head.centerY < owner.pitchBottom-4.7f*g && head.centerY > owner.pitchBottom-7*g)
+                || owner.pitchTrack != null && owner.pitchTrack.verifiedAt(x)
+                || gray == raw || !sameRaster(gray,raw)) return null;
+        var a = PrintedDirectionStaff.printedRules(gray,w,h,x,owner.pitchBottom,g);
+        if (a == null || Math.abs(a[0]-owner.pitchBottom) > .7f*g) return null;
+        var b = PrintedDirectionStaff.printedRules(raw,w,h,x,owner.pitchBottom,g);
+        return b != null && Math.abs(a[0]-b[0]) < .13f*g && Math.abs(a[1]-b[1]) < .045f*g ? a : null;
+    }
+
+    // A small independent upper voice can sit farther from its companion
+    // than the two heads of a shared-stem dyad. Establish its own shaft
+    // and the short ledger stack before the outer-head admission filter.
+    private static int pairedTrebleLedger(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            Component upper, Staff physical, Staff owner, List<Component> heads) {
+        int shared = upperLedgerStep(gray, raw, w, h, upper, physical, owner, heads);
+        if (shared != 0 || owner.count != 2 || owner.index != 0
+                || gray == raw || !sameRaster(gray,raw)) return shared;
+        float g = owner.pitchGap;
+        int x = Math.round(upper.centerX), y = Math.round(upper.centerY);
+        if (!(g >= 10 && g <= 29 && y >= 2*g && x >= 2*g && x < w-2*g
+                && upper.area >= .38f*g*g && upper.area <= g*g)) return 0;
+        float depth = staffRuleAt(owner,0,x,w) - upper.centerY;
+        if (depth > 2.8f*g) {
+            var fit = unprojectedUpperRules(owner,upper,gray,raw,w,h,depth+upper.centerY+4*g);
+            if (fit == null) return 0;
+            depth = fit[0]-4*fit[1]-upper.centerY;
+        }
+        if (!(depth >= 1.8f*g && depth <= 2.8f*g
+                && stackedUpperLedger(labels, gray, raw, w, h, x, y, g))) return 0;
+        Component lower = null;
+        for (var head : heads) {
+            float dy = head.centerY-upper.centerY;
+            if (Math.abs(head.centerX-upper.centerX) > .3f*g || dy < 1.55f*g || dy > 2.1f*g
+                    || head.area < 1.2f*upper.area) continue;
+            if (lower != null) return 0;
+            lower = head;
+        }
+        if (lower == null) return 0;
+        int first = y-Math.round(1.62f*g), last = y-Math.round(.46f*g);
+        for (int col = x+Math.round(.12f*g); col <= x+.58f*g; col++) {
+            int hits = 0;
+            for (int p = first*w+col; p <= last*w+col; p += w) {
+                for (int i = p-1; i <= p+1; i++) {
+                    if ((gray[i]&255) < 145 && (raw[i]&255) < 145) {
+                        hits++;
+                        break;
+                    }
+                }
+            }
+            if (hits >= .9f*(last-first+1)) return 12;
+        }
+        return 0;
+    }
+
+    private static boolean stackedUpperLedger(byte[] labels, byte[] gray, byte[] raw,
+            int w, int h, int x, int y, float gap) {
+        return stackedLedgerHead(labels,w,h,x,y,gap)
+                && spreadUpperLedgers(gray,w,h,x,y,gap,13,false,true)
+                && spreadUpperLedgers(raw,w,h,x,y,gap,13,false,true);
+    }
+
     // Distinguish a first ledger through the oval from one just below it.
     // Recheck the final paired pitch, including heads admitted by paths
     // that bypass the initial staff-ledger estimate. Require both images
@@ -37149,9 +37228,7 @@ final class OmrScoreInterpreter {
             float gap, int step, int staffIndex, int accidental) {
         if (gray == raw || !sameRaster(gray, raw) || step != 12 && step != 13) return step;
         boolean flat = staffIndex == 1 && step == 13 && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT;
-        if (step == 13 && staffIndex == 0 && stackedLedgerHead(labels,w,h,x,y,gap)
-                && spreadUpperLedgers(gray,w,h,x,y,gap,step,false,true)
-                && spreadUpperLedgers(raw,w,h,x,y,gap,step,false,true)) return 12;
+        if (step == 13 && staffIndex == 0 && stackedUpperLedger(labels,gray,raw,w,h,x,y,gap)) return 12;
         if (!spreadUpperLedgers(gray, w, h, x, y, gap, step, flat)) return step;
         if (spreadUpperLedgers(raw, w, h, x, y, gap, step, flat)) return step - 1;
         // A thick edge on the unprocessed image can encroach on a space.
@@ -44290,6 +44367,7 @@ final class OmrScoreInterpreter {
     private static boolean fixedPhaseUpperLedgerShaft(byte[] labels, byte[] gray, byte[] raw,
             int width, int height, Component head, Staff physical, Staff owner) {
         boolean solo = owner.count == 1;
+        if (solo && extendedChord(labels, gray, raw, width, height, head, owner)) return true;
         if (solo && soloLedgerProof(labels, gray, raw, width, height, head, physical, owner, false))
             return true;
         if (gray == null || raw == null || raw.length != gray.length
@@ -44367,10 +44445,70 @@ final class OmrScoreInterpreter {
         return descendingLedgerShaft(labels, prepared, raw, width, x, y, gap, top, step);
     }
 
+    private static boolean extendedChord(byte[] labels, byte[] ink, byte[] raw,
+            int w, int h, Component head, Staff staff) {
+        int x = Math.round(head.centerX), y = Math.round(head.centerY);
+        float gap = staff.pitchGap;
+        if (head.area < .67f*gap*gap || head.area > 1.91f*gap*gap || head.centerY > staff.top-2*gap)
+            return false;
+        return bareThroughChord(labels, ink, raw, w, h, x, y, staffRuleAt(staff, 0, x, w), gap);
+    }
+
+    // Several ledgers can touch a single long downstroke. Follow it to
+    // the opposite chord member and check the actual tail for a beam.
+    static boolean bareThroughChord(byte[] labels, byte[] ink, byte[] raw,
+            int w, int h, int x, int y, float top, float gap) {
+        if (!(gap >= 9 && gap <= 26) || !sameRaster(labels, ink) || !sameRaster(ink, raw)
+                || ink == raw || ink.length != (long) w*h || x < 3*gap || x+3*gap >= w
+                || y < gap || top+11*gap >= h) return false;
+        float distance = (top-y)/gap;
+        int lines = Math.round(distance);
+        if (lines < 3 || lines > 6 || Math.abs(lines-distance) > .27f
+                || labels[y*w+x] != OmrMeasurePostProcessor.NOTEHEAD) return false;
+        int reach = Math.round(gap*.97f);
+        for (int line = 1; line <= lines; line++) {
+            int axis = Math.round(top-line*gap), peak = 0;
+            for (int row = axis-Math.round(.22f*gap); row <= axis+.22f*gap; row++) {
+                int dark = 0;
+                for (int i = row*w+x-reach; i <= row*w+x+reach; i++)
+                    if ((ink[i]&255)<171 && (raw[i]&255)<171) dark++;
+                peak = Math.max(peak,dark);
+            }
+            if (peak < gap*1.44f) return false;
+        }
+        int last = -1, radius = Math.round(.34f*gap);
+        for (int row = Math.round(top+4.2f*gap); row <= top+7.5f*gap; row++) {
+            int dark = 0;
+            for (int i = row*w+x-radius; i <= row*w+x+radius; i++)
+                if (labels[i] == OmrMeasurePostProcessor.NOTEHEAD && (ink[i]&255)<170 && (raw[i]&255)<170)
+                    dark++;
+            if (dark > .48f*gap) last = row;
+        }
+        if (last < top+4.7f*gap) return false;
+        for (int col = x-Math.round(.86f*gap); col <= x-.37f*gap; col++) {
+            int end = y;
+            while (end <= last+2.8f*gap && (ink[end*w+col]&255)<170 && (raw[end*w+col]&255)<170) end++;
+            if (end-last < .7f*gap || end-last > 2.5f*gap) continue;
+            boolean clear = true;
+            for (int row = last+Math.round(.30f*gap); row < end+.4f*gap && clear; row++) {
+                for (int dx = -reach; dx <= reach; dx++) {
+                    if (row < end+.20f*gap && Math.abs(dx) < .32f*gap) continue;
+                    int i = row*w+col+dx;
+                    if ((ink[i]&255)<160 || (raw[i]&255)<120) { clear = false; break; }
+                }
+            }
+            if (clear) return true;
+        }
+        return false;
+    }
+
+
     private static boolean bareBassQuarter(byte[] labels, byte[] gray, byte[] raw,
             int w, int h, Component head, Staff staff, HighBassLedger highBass,
             boolean unpitched, int step, int beams) {
         return highBass != null && highBass.isolatedQuarter()
+                || !unpitched && staff.count == 1 && beams > 0 && step >= 14
+                && extendedChord(labels, gray, raw, w, h, head, staff)
                 || !unpitched && (beams == 1 || beams == 2) && staff.count == 2 && staff.index == 1
                 && (step == 11 || step == 12) && lowerLedgerPhase(labels, gray, raw, w, h,
                         Math.round(head.centerX), Math.round(head.centerY), staff.gap) == step;
@@ -74802,7 +74940,7 @@ final class OmrScoreInterpreter {
         if (staffCount == 2 && (count == 1 || count == 2) && nominal.pitchSlope < -.025f
                 && head.area >= .65f * nominal.gap * nominal.gap
                 && StaffLocalRules.bareSlopingDownstem(labels, gray, raw, width, height,
-                        Math.round(head.centerX), Math.round(head.centerY), nominal.gap)) return 0;
+                        Math.round(head.centerX), Math.round(head.centerY), nominal.gap, nominal.pitchBottom)) return 0;
         if (staffCount == 1 && (count == 1 || count == 2) && head.centerY > nominal.bottom + nominal.gap
                 && bareLedgerStack(gray, raw, width, height, head, heads, nominal.gap)) return 0;
         if (staffCount == 1 && count == 2 && registeredDyadFlag(gray,raw,width,height,head,heads,
@@ -75214,6 +75352,14 @@ final class OmrScoreInterpreter {
         }
         if (!unpitched && staff.count == 2) {
             var phase = pairedShaftPitch(head,prepared,raw,width,height,nominal);
+            if (phase == null && staff.index == 0 && staff.ledgerStepOffset == 0
+                    && head.centerY < nominal[0] - 6.75f*nominal[1]) {
+                var local = unprojectedUpperRules(staff,head,prepared,raw,width,height,nominal[0]);
+                if (local != null && Math.round(2*(local[0]-head.centerY)/local[1]) == 12
+                        && pairedLedgerStep(labels,prepared,raw,width,height,Math.round(head.centerX),
+                                Math.round(head.centerY),local[1],12,0,ScoreNoteEvent.ACCIDENTAL_FROM_KEY) == 11)
+                    return new HeadFrames(local,local,false,11);
+            }
             return new HeadFrames(phase,nominal,false);
         }
         if (unpitched || staff.count != 1) return new HeadFrames(null, nominal, false);

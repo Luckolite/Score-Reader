@@ -1138,6 +1138,10 @@ public final class ScoreNoteTiming {
             return onset + (grace.index < 0 ? budget : budget * grace.attack / grace.count);
         }
         double safeBeats = Math.max(.125, Math.min(128, beatsPerMeasure));
+        if (safeBeats == 6 && target.staffCount() == 1 && target.stemDirection() < 0) {
+            double onset = CompoundClosingVoices.lowerOnset(target, measureNotes(target, notes));
+            if (Double.isFinite(onset)) return onset;
+        }
         if (writtenFullMeasureDownbeat(target, notes, safeBeats)) return 0;
         if (safeBeats == 4 && target.staffCount() == 2 && target.staffIndex() == 0
                 && target.stemDirection() == 1 && target.beamCount() == 2) {

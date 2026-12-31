@@ -158,4 +158,42 @@ public class ConfirmedCurvedPitchTest {
         return StaffLocalRules.bareSlopingDownstem(labels, plane, plane.clone(), WIDTH, HEIGHT,
                 HEAD_X, BOTTOM - 4 * GAP, GAP);
     }
+
+    @Test public void bareStemNeedsTheMeasuredSlopeAfterTheSystemBends() {
+        byte[] plane = new byte[WIDTH*HEIGHT], labels = new byte[plane.length];
+        Arrays.fill(plane,(byte)245);
+        for (int line=0; line<5; line++) for (int dx=-90; dx<=90; dx++) {
+            int y = BOTTOM-line*GAP+Math.round(dx*.13f);
+            plane[y*WIDTH+HEAD_X+dx] = 20;
+            plane[(y+1)*WIDTH+HEAD_X+dx] = 20;
+        }
+        int shaft = HEAD_X-8, headY = BOTTOM-5*GAP-10, tip = headY+58;
+        for (int y=headY; y<=tip; y++) {
+            labels[y*WIDTH+shaft] = OmrMeasurePostProcessor.STEM_OR_REST;
+            plane[y*WIDTH+shaft] = 20;
+        }
+        assertFalse(StaffLocalRules.bareSlopingDownstem(labels,plane,plane.clone(),WIDTH,HEIGHT,
+                HEAD_X,headY,GAP));
+        assertTrue(StaffLocalRules.bareSlopingDownstem(labels,plane,plane.clone(),WIDTH,HEIGHT,
+                HEAD_X,headY,GAP,BOTTOM));
+        for (int y=tip-6; y<=tip; y++) Arrays.fill(plane,y*WIDTH+shaft,y*WIDTH+shaft+28,(byte)20);
+        assertFalse(StaffLocalRules.bareSlopingDownstem(labels,plane,plane.clone(),WIDTH,HEIGHT,
+                HEAD_X,headY,GAP,BOTTOM));
+    }
+
+    @Test public void upperCompactCapRequiresClearPaperOnBothPlanes() {
+        byte[] a = new byte[WIDTH*HEIGHT];
+        Arrays.fill(a,(byte)245);
+        var empty = a.clone();
+        for (int y=BOTTOM-31; y<=BOTTOM; y++)
+            Arrays.fill(a,y*WIDTH+HEAD_X+4,y*WIDTH+HEAD_X+7,(byte)20);
+        assertTrue(StaffLocalRules.bareCompactUpstem(a,a.clone(),WIDTH,HEIGHT,HEAD_X,BOTTOM,GAP));
+        assertFalse(StaffLocalRules.bareCompactUpstem(a,empty,WIDTH,HEIGHT,HEAD_X,BOTTOM,GAP));
+        for (int d : new int[]{-1,1}) {
+            var b = a.clone();
+            for (int j=1; j<18; j++) b[(BOTTOM-31)*WIDTH+HEAD_X+5+d*j] = 20;
+            assertFalse(StaffLocalRules.bareCompactUpstem(a,b,WIDTH,HEIGHT,HEAD_X,BOTTOM,GAP));
+            assertFalse(StaffLocalRules.bareCompactUpstem(b,a,WIDTH,HEIGHT,HEAD_X,BOTTOM,GAP));
+        }
+    }
 }

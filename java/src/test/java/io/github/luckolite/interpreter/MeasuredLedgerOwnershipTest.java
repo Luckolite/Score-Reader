@@ -439,4 +439,25 @@ public final class MeasuredLedgerOwnershipTest {
         }
     }
 
+
+    @Test public void throughChordNeedsAnUnbrokenAxisAndABareTip() {
+        int top = 68, gap = 10, y = top-5*gap, x = X;
+        byte[] a = paper(236), labels = new byte[W*H];
+        for (int row = y; row < top; row += gap)
+            Arrays.fill(a, row*W+x-9, row*W+x+10, (byte)25);
+        for (int row = y; row <= top+8*gap; row++) a[row*W+x-6] = 25;
+        for (int cy : new int[]{y, y+gap, top+6*gap}) for (int row = cy-4; row <= cy+4; row++) {
+            Arrays.fill(a, row*W+x-6, row*W+x+7, (byte)25);
+            Arrays.fill(labels, row*W+x-6, row*W+x+7, OmrMeasurePostProcessor.NOTEHEAD);
+        }
+        byte[] b = a.clone();
+        assertTrue(OmrScoreInterpreter.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
+        b[(top+5)*W+x-6] = (byte)240;
+        assertFalse(OmrScoreInterpreter.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
+        b = a.clone();
+        Arrays.fill(b, (top+8*gap)*W+x-6, (top+8*gap)*W+x+7, (byte)20);
+        assertFalse(OmrScoreInterpreter.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
+        assertFalse(OmrScoreInterpreter.bareThroughChord(labels,b,a,W,H,x,y,top,gap));
+    }
+
 }
