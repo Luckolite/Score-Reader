@@ -1202,6 +1202,7 @@ final class PrintedBeamCompletion {
     static ScorePageInterpretation secondary(ScorePageInterpretation score, byte[] prepared, byte[] raw,
             int width, int height, List<PlayingTechniqueDetector.Staff> staffs) {
         var evidence = new Planes(prepared, raw, width, height);
+        score = UnclaimedBeamRuns.capture(score, prepared, raw, width, height);
         score = endpointDyads(score, prepared, raw, width, height);
         score = compoundRails(score, prepared, raw, width, height, staffs);
         score = unflaggedStacks(score, evidence);

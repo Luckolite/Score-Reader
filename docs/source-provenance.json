@@ -1814,6 +1814,39 @@
     }
   },
   "files": {
+    "UnclaimedBeamRunsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Verify stacked triplet subdivisions, double heads, independent lower attacks and whole ownerless beam groups against both raster planes. Preserve timing and existing anchors.",
+      "reviewed_app_commit": "ff8eb905d4583c71d7bba679cf463965af0f69e2",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnclaimedBeamRunsTest.java",
+      "source_sha256": "57408414e082e23d292830092f5aea90600018d3c22d1aa4bd76b12f1b902566",
+      "source_normalized_sha256": "57408414e082e23d292830092f5aea90600018d3c22d1aa4bd76b12f1b902566",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnclaimedBeamRunsTest.java",
+      "standalone_sha256": "b4c71fffe640875dbb4d095f82dd2a5b6098747e68c8a84d46fe59309bd53388",
+      "standalone_normalized_sha256": "b4c71fffe640875dbb4d095f82dd2a5b6098747e68c8a84d46fe59309bd53388"
+    },
+    "StackedSixteenthsTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Verify stacked triplet subdivisions, double heads, independent lower attacks and whole ownerless beam groups against both raster planes. Preserve timing and existing anchors.",
+      "reviewed_app_commit": "ff8eb905d4583c71d7bba679cf463965af0f69e2",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/StackedSixteenthsTest.java",
+      "source_sha256": "9e0651b647344fc6fecf72c5e575851181bcbc6c5860f83e857f41cc9f4d71ee",
+      "source_normalized_sha256": "9e0651b647344fc6fecf72c5e575851181bcbc6c5860f83e857f41cc9f4d71ee",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/StackedSixteenthsTest.java",
+      "standalone_sha256": "5405e196e56d896ce59851726c5c952bc4628f0f59129db0545af05eb8830abf",
+      "standalone_normalized_sha256": "5405e196e56d896ce59851726c5c952bc4628f0f59129db0545af05eb8830abf"
+    },
+    "UnclaimedBeamRuns.java": {
+      "license": "Apache-2.0",
+      "review_note": "Verify stacked triplet subdivisions, double heads, independent lower attacks and whole ownerless beam groups against both raster planes. Preserve timing and existing anchors.",
+      "reviewed_app_commit": "ff8eb905d4583c71d7bba679cf463965af0f69e2",
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/UnclaimedBeamRuns.java",
+      "source_sha256": "8c855e83ae44549a93ce57be6e5c3371fab9ae82e38b031dae5c6719249fcf3f",
+      "source_normalized_sha256": "8c855e83ae44549a93ce57be6e5c3371fab9ae82e38b031dae5c6719249fcf3f",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/UnclaimedBeamRuns.java",
+      "standalone_sha256": "b84712041f222ecde58cdd20a92b4eaacdcb7d3921da4649271a0a3f1612742a",
+      "standalone_normalized_sha256": "b84712041f222ecde58cdd20a92b4eaacdcb7d3921da4649271a0a3f1612742a"
+    },
     "ScopedStringCaptionTest.java": {
       "license": "Apache-2.0",
       "review_note": "Check bow signs on shared stems, slur endpoints on chord contours, ledger interference with dynamic lettering and string captions across both paths.",
@@ -1927,13 +1960,14 @@
     "ScoreSharedUnison.java": {
       "license": "Apache-2.0",
       "review_note": "Preserve distinct printed unison heads on a single attack, follow visible compound rails and align opposing voices through literal rests.",
-      "reviewed_app_commit": "f9004fadc97dca31c0a8a1f0cc558e437f5f5c58",
+      "reviewed_app_commit": "ff8eb905d4583c71d7bba679cf463965af0f69e2",
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ScoreSharedUnison.java",
-      "source_sha256": "7c75a035a849429c21451667523f1be2cd6afd833b7fa7333c2bdb22b6781dec",
-      "source_normalized_sha256": "7c75a035a849429c21451667523f1be2cd6afd833b7fa7333c2bdb22b6781dec",
+      "source_sha256": "8a7c411f92abe880e19950e800805ec787e2a052f4c1daf10097775ba676a0d2",
+      "source_normalized_sha256": "8a7c411f92abe880e19950e800805ec787e2a052f4c1daf10097775ba676a0d2",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ScoreSharedUnison.java",
-      "standalone_sha256": "0832ed5936d9e3479806c9d71875c9942e807ff9571bb18885309e7ba8723e2d",
-      "standalone_normalized_sha256": "0832ed5936d9e3479806c9d71875c9942e807ff9571bb18885309e7ba8723e2d"
+      "standalone_sha256": "4f934d48f82283efabcac51ec6d7cc326bdf83afb6ce23ff36a43334a092ee73",
+      "standalone_normalized_sha256": "4f934d48f82283efabcac51ec6d7cc326bdf83afb6ce23ff36a43334a092ee73",
+      "solo_geometry_and_rhythm_review": "Verify stacked triplet subdivisions, double heads, independent lower attacks and whole ownerless beam groups against both raster planes. Preserve timing and existing anchors."
     },
     "SheetMusicXmlBeamTest.java": {
       "license": "Apache-2.0",
@@ -13413,13 +13447,13 @@
     },
     "PrintedBeamCompletion.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBeamCompletion.java",
-      "source_sha256": "38dfa40149e101f953e463d9f4cb5f50093808aecaa56463a34abca52d92540a",
-      "source_normalized_sha256": "38dfa40149e101f953e463d9f4cb5f50093808aecaa56463a34abca52d92540a",
+      "source_sha256": "fa5f3fda4597e0afd843cd91f3b388b8b71c76ac7e6d3bc123751f95e1f1afc6",
+      "source_normalized_sha256": "fa5f3fda4597e0afd843cd91f3b388b8b71c76ac7e6d3bc123751f95e1f1afc6",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamCompletion.java",
-      "standalone_sha256": "86a645769dc5145a39db4f1f2b717b6131e7e5e8637a89964e3820ac47506733",
+      "standalone_sha256": "9e217dec41b0749fda272207db9b8f639ec9bb0548378bde44a943a580b23f5d",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "e6815ca034b0235965c9875ee851d1fa55d5bce5",
-      "standalone_normalized_sha256": "86a645769dc5145a39db4f1f2b717b6131e7e5e8637a89964e3820ac47506733",
+      "reviewed_app_commit": "ff8eb905d4583c71d7bba679cf463965af0f69e2",
+      "standalone_normalized_sha256": "9e217dec41b0749fda272207db9b8f639ec9bb0548378bde44a943a580b23f5d",
       "reviewed_source_state": "committed-app-source",
       "piano_voice_review": "Both decoders use the same paired staff and raster context for recovering rests before beam completion.",
       "review_note": "Reviewed corresponding optical and timing changes in both implementations of PrintedBeamCompletion.",
@@ -13437,7 +13471,7 @@
       "accuracy_review": "Verify single-staff rescans using aligned ink, pitch and measure clocks. Inspect thin joined rules and check small manuscript centers against bilateral line evidence.",
       "photo_geometry_review": "Both implementations retain optically connected dyads across corroborated literal rests.",
       "opening_ink_review": "Verify projected staff ownership, inclined chord beams and bare ledger stems in paired rasters.",
-      "solo_geometry_and_rhythm_review": "Check octave harmonic rings and converging voices against registered ink. Keep beamed natural signs without changing sounding pitches."
+      "solo_geometry_and_rhythm_review": "Verify stacked triplet subdivisions, double heads, independent lower attacks and whole ownerless beam groups against both raster planes. Preserve timing and existing anchors."
     },
     "SingleGracePairBeamInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SingleGracePairBeamInk.java",
@@ -25398,13 +25432,14 @@
     "ParallelSixteenthBeams.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ParallelSixteenthBeams.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/ParallelSixteenthBeams.java",
-      "source_sha256": "9f640c5f7d96ed08e5b06c4ffa0262fcae238d1a40c4507b5681fb4273766695",
-      "source_normalized_sha256": "28d4c425ae2044244a4ac7cfdc3202132e0b7fa688314a869f385929b40d4ea2",
-      "standalone_sha256": "a422488fa5b84974645379e877cafee94ee262aab07c329bc019c7f967dd4a2c",
+      "source_sha256": "942bbd110cfba9b06218f84653d744e2969cf257e5f621a876e6029de5166564",
+      "source_normalized_sha256": "942bbd110cfba9b06218f84653d744e2969cf257e5f621a876e6029de5166564",
+      "standalone_sha256": "28ac3362083dff1ec71d784ed39881bbe71b942d2eb752e17ded521142c30d4c",
       "license": "Apache-2.0",
-      "standalone_normalized_sha256": "75afb35978d2ed0522b7611aa09dfcdb2947a5a2c5453e3e0d41d3de890b88ef",
-      "reviewed_app_commit": "c3b8ab9e31d37f3267ec279cc9e92d813ec32ff9",
-      "current_source_review": "The shared decoder proves displaced heads and corrected terminal caps across both image planes. The only app-only method exposes certified stem sides to the Java MusicXML writer."
+      "standalone_normalized_sha256": "28ac3362083dff1ec71d784ed39881bbe71b942d2eb752e17ded521142c30d4c",
+      "reviewed_app_commit": "ff8eb905d4583c71d7bba679cf463965af0f69e2",
+      "current_source_review": "The shared decoder proves displaced heads and corrected terminal caps across both image planes. The only app-only method exposes certified stem sides to the Java MusicXML writer.",
+      "solo_geometry_and_rhythm_review": "Verify stacked triplet subdivisions, double heads, independent lower attacks and whole ownerless beam groups against both raster planes. Preserve timing and existing anchors."
     },
     "PrintedTabCapo.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedTabCapo.java",

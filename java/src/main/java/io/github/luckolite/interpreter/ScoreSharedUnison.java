@@ -96,7 +96,7 @@ public final class ScoreSharedUnison {
         return events.size() == score.expressiveEvents().size() ? score : score.withExpressiveEvents(events);
     }
 
-    private static boolean heads(byte[] ink, int width, float x, float y, float gap) {
+    static boolean heads(byte[] ink, int width, float x, float y, float gap) {
         int cx = Math.round(x), cy = Math.round(y);
         int near = Math.round(.25f * gap), far = Math.round(.95f * gap), half = Math.round(.28f * gap);
         for (int sign : new int[] {-1, 1}) {
