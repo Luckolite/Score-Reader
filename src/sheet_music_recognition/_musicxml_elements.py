@@ -278,6 +278,7 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
                if mark['release'] == fragment_end]
     paired = event.get('retainedTremolo') if event else None
     arpeggio = bool(event and event.get('retainedArpeggio') and attack_fragment and grace is None)
+    left_pizz = bool(event and event.get('retainedLeftHandPizzicato') and attack_fragment and grace is None)
     natural_harmonic = bool(event and event.get('retainedNaturalHarmonic') and attack_fragment and grace is None)
     fall_off = bool(event and event.get('retainedFallOff') and fragment_end == event['end'] and grace is None)
     parenthesis_left = event.get('retainedParenthesisStart') if event and attack_fragment and grace is None else None
@@ -287,7 +288,7 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
     fingering = event.get('retainedFingering') if event and attack_fragment and grace is None else None
     fret_start = event.get('fretStart') if event and attack_fragment else None
     fret_stop = event.get('fretStop') if event and attack_fragment else None
-    if stop or start or effect or fret_start or symbols or gliss_start or gliss_stop or slide_start or slide_stop or articulation_flags or ornament_flags or trill_wave_start or trill_wave_stop or paired or arpeggio or natural_harmonic or fall_off or parenthesis_left or parenthesis_right or bow_direction is not None or fingering is not None:
+    if stop or start or effect or fret_start or symbols or gliss_start or gliss_stop or slide_start or slide_stop or articulation_flags or ornament_flags or trill_wave_start or trill_wave_stop or paired or arpeggio or natural_harmonic or left_pizz or fall_off or parenthesis_left or parenthesis_right or bow_direction is not None or fingering is not None:
         notation = element(node, 'notations')
         if arpeggio:
             element(notation, 'arpeggiate')
@@ -304,6 +305,8 @@ def emit_note(measure, duration, voice, event=None, chord=False, stop=False, sta
                         **{'relative-x': decimal(endpoint['x'] * 10),
                            'relative-y': decimal(-endpoint['y'] * 10),
                            'font-size': decimal(size_points)})
+        if left_pizz:
+            element(element(notation, 'technical'), 'stopped', smufl='pluckedLeftHandPizzicato')
         if natural_harmonic:
             element(element(notation, 'technical'), 'harmonic')
             element(notation.find('technical/harmonic'), 'natural')

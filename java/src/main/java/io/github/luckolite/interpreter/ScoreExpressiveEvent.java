@@ -151,6 +151,9 @@ public record ScoreExpressiveEvent(
 
     /** Source identity/evidence survive concatenation; traversal IDs are assigned by projection. */
     public ScoreExpressiveEvent offset(int measures) {
+        var shiftedTarget = ScoreLeftHandPizzicato.isMark(this)
+                ? targetEventId.map(id -> ScoreLeftHandPizzicato.offsetTarget(id, measures))
+                : targetEventId;
         return new ScoreExpressiveEvent(
                 eventId,
                 kind,
@@ -172,7 +175,7 @@ public record ScoreExpressiveEvent(
                                                 target ->
                                                         ScoreParenthesizedNoteGroup.offsetTarget(
                                                                 target, measures))
-                                        : targetEventId,
+                                        : shiftedTarget,
                 strength,
                 kind == Kind.PARENTHESIZED_NOTE_GROUP
                         ? ScoreParenthesizedNoteGroup.offsetQualifier(qualifierText, measures)

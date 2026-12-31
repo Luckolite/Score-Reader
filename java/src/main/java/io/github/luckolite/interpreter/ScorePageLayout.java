@@ -46,6 +46,9 @@ final class ScorePageLayout {
                 .filter(
                         event -> {
                             if (event.start().isEmpty()) {
+                                var pluck = ScoreLeftHandPizzicato.targetMeasure(event);
+                                if (pluck.isPresent())
+                                    return pluck.getAsInt() >= firstMeasure && pluck.getAsInt() < measureAfterLast;
                                 if (event.kind() == ScoreExpressiveEvent.Kind.NATURAL_HARMONIC
                                         && event.targetEventId().isPresent()) {
                                     var measure =

@@ -580,7 +580,8 @@ public final class ScoreDynamicContinuation {
     public static ScoreExpressiveEvent offsetEvidence(
             ScoreExpressiveEvent event, int offset, int page) {
         boolean caption = pageCaption(event);
-        if (caption || (event.kind() == ScoreExpressiveEvent.Kind.FALL_OFF
+        if (caption || ScoreLeftHandPizzicato.isMark(event)
+                || (event.kind() == ScoreExpressiveEvent.Kind.FALL_OFF
                         && event.evidence().stream()
                                 .anyMatch(e -> e.sourceId().equals(ScoreFallOffNotation.SOURCE)))
                 || (event.kind() == ScoreExpressiveEvent.Kind.NATURAL_HARMONIC

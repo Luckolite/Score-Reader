@@ -109,7 +109,7 @@ public final class ScoreNavigationProjection {
         var expressions = new ArrayList<ScoreExpressiveEvent>();
         var expressionSources = new HashMap<String, String>();
         for (var event : source.expressiveEvents())
-            if (event.start().isEmpty()) expressions.add(event);
+            if (event.start().isEmpty() && !ScoreLeftHandPizzicato.isMark(event)) expressions.add(event);
         var lanes = lanes(source);
         var orderedKeys =
                 source.keyChanges().stream()
@@ -142,7 +142,21 @@ public final class ScoreNavigationProjection {
                     if (key.measureIndex() < run.source()) fifths = openingFifths;
                 }
                 var end = new ScoreAnchor(run.end(), 0);
-                for (var event : source.expressiveEvents())
+                for (var event : source.expressiveEvents()) {
+                    // Note targets use physical identity, not the ID of another expression.
+                    var pluck = ScoreLeftHandPizzicato.targetMeasure(event);
+                    if (pluck.isPresent()) {
+                        if (inside(pluck.getAsInt(), run)
+                                && ScoreLeftHandPizzicato.owner(event, source.notes()) >= 0) {
+                            var shifted = event.offset(run.playback() - run.source());
+                            expressions.add(new ScoreExpressiveEvent(
+                                    event.eventId() + "@occurrence:" + run.playback(), event.kind(),
+                                    shifted.start(), shifted.end(), event.scope(), event.staffIndex(),
+                                    event.staffCount(), shifted.targetEventId(), event.strength(),
+                                    event.qualifierText(), event.evidence()));
+                        }
+                        continue;
+                    }
                     if (event.start().isPresent()
                             && (inside(event.start().get().measureIndex(), run)
                                     // Terminal printed releases occur on reaching the source
@@ -167,6 +181,7 @@ public final class ScoreNavigationProjection {
                                         event.qualifierText(),
                                         event.evidence()));
                     }
+                }
                 for (int m = run.source(); m < run.end(); m++)
                     measures.add(source.measures().get(m));
                 for (int index = 0; index < source.notes().size(); index++) {

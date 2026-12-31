@@ -31,6 +31,7 @@ from ._musicxml_voice_evidence import (
 )
 from .beam_source import checked as checked_beams
 from .page_extent import bound_estimated_releases, owns_terminal_span
+from ._printed_note_marks import PrintedNoteMark
 from .fall_off_notation import MARK as FALL_OFF_MARK
 from .musicxml_notation import (
     DIVISIONS, duration_parts, element, exact_written_parts as exact_written_parts,
@@ -55,18 +56,35 @@ _PRINTED_NOTE_MARKS = {
 }
 
 
+_LEFT_HAND_PIZZICATO = PrintedNoteMark(
+    'UNRESOLVED_DIRECTION', 'left-hand-pizzicato-note-v1:', 'printed-left-hand-pizzicato',
+    qualifier='left-hand-pizzicato', strength='UNSPECIFIED')
+
+
+def _printed_note_binding(mark):
+    kind = mark.get('kind')
+    if kind == _LEFT_HAND_PIZZICATO.kind and mark.get('qualifierText') == _LEFT_HAND_PIZZICATO.qualifier:
+        return _LEFT_HAND_PIZZICATO, 'retainedLeftHandPizzicato'
+    return _PRINTED_NOTE_MARKS.get(kind)
+
+
 def _printed_note_owners(expression_marks, source_notes):
     note_indexes = {}
     expression_owners = {}
     owner_counts = defaultdict(int)
     for mark_index, mark in enumerate(expression_marks):
         kind = mark.get('kind')
-        binding = _PRINTED_NOTE_MARKS.get(kind)
+        binding = _printed_note_binding(mark)
         if binding is None:
             continue
         notation, _ = binding
         if not notation.matches(mark):
             continue
+        if notation is _LEFT_HAND_PIZZICATO:
+            evidence = mark.get('evidence')
+            if (not isinstance(evidence, list) or len(evidence) != 1
+                    or not isinstance(evidence[0], dict) or evidence[0].get('printedText') != '+'):
+                continue
         if kind not in note_indexes:
             note_indexes[kind] = notation.index(source_notes)
         owner_index = notation.owner_index(mark, source_notes, note_indexes[kind])
@@ -761,7 +779,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                                hasSourceAccidental=note_index in printed_accidentals,
                                retainedAccidental=spelling_export.printed_mark(printed_accidentals, note_index, spelling, prefixed_accidentals),
                                retainedOrnamentFlags=ornament_export.retained(page, note_index),
-                               retainedTremolo=paired_tremolos.get(note_index), retainedArpeggio=False, retainedNaturalHarmonic=False))
+                               retainedTremolo=paired_tremolos.get(note_index), retainedArpeggio=False, retainedNaturalHarmonic=False,
+                               retainedLeftHandPizzicato=False))
             owner = n.get('sourceNoteIndex')
             actual, normal = n.get('tupletActualNotes'), n.get('tupletNormalNotes', 1)
             tuplet_source = source_notes[owner] if type(owner) is int and 0 <= owner < len(source_notes) else {}
@@ -977,11 +996,14 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                     or dynamic_export.floating_level_binding(supplied) is not None):
                 continue
             kind = supplied.get('kind')
-            if kind in _PRINTED_NOTE_MARKS:
+            binding = _printed_note_binding(supplied)
+            if binding is not None:
                 owner_index = expression_owners.get(mark_index)
                 if owner_index is None or owner_counts[kind, owner_index] != 1:
                     continue
-                _, retained_field = _PRINTED_NOTE_MARKS[kind]
+                _, retained_field = binding
+                if first_event + owner_index >= len(events):
+                    continue
                 owner = events[first_event + owner_index]
                 note_identity = source_notes[owner_index]
                 if (owner.get('measureIndex') != note_identity.get('measureIndex')

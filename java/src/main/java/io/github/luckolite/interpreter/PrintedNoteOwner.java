@@ -114,9 +114,13 @@ final class PrintedNoteOwner {
                                         && e.staffIndex() == mark.staffIndex()
                                         && e.staffCount() == mark.staffCount())) return -1;
         String targetId = mark.targetEventId().get();
+        int measure = targetMeasure(targetId).orElse(-1);
+        if (measure < 0) return -1;
         int found = -1;
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
+            if (note.measureIndex() != measure || note.staffIndex() != mark.staffIndex()
+                    || note.staffCount() != mark.staffCount()) continue;
             if (!targetId.equals(target(note))) continue;
             if (found >= 0) return -1;
             found = i;
