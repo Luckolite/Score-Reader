@@ -74607,6 +74607,10 @@ final class OmrScoreInterpreter {
             }
         }
         int count = detectBeamCount(labels, gray, width, height, head, nominal, heads, staffCount, raw);
+        if (staffCount == 2 && (count == 1 || count == 2) && nominal.pitchSlope < -.025f
+                && head.area >= .65f * nominal.gap * nominal.gap
+                && StaffLocalRules.bareSlopingDownstem(labels, gray, raw, width, height,
+                        Math.round(head.centerX), Math.round(head.centerY), nominal.gap)) return 0;
         if (staffCount == 1 && (count == 1 || count == 2) && head.centerY > nominal.bottom + nominal.gap
                 && bareLedgerStack(gray, raw, width, height, head, heads, nominal.gap)) return 0;
         if (staffCount == 1 && count == 2 && registeredDyadFlag(gray,raw,width,height,head,heads,

@@ -1261,4 +1261,64 @@ final class StaffLocalRules {
         }
         return false;
     }
+
+    // On a tilted staff several long rules intersect the downstem and
+    // resemble beams. Require a continuous shaft, a clear tip and clear
+    // paper between every pair of rules on both sides of the shaft.
+    static boolean bareSlopingDownstem(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int x, int y, float gap) {
+        if (!(gap >= 10 && gap <= 23) || labels == null || gray == null || raw == null || raw == gray
+                || gray.length != (long) w * h || labels.length != gray.length || raw.length != gray.length
+                || x < 5 * gap || x + 5 * gap >= w || y < gap || y + 7 * gap >= h) return false;
+        int flank = Math.round(gap * .27f), shaft = -1, best = 0, tip = 0;
+        for (int col = x - Math.round(.95f * gap); col <= x - .32f * gap; col++) {
+            int hits = 0, end = 0;
+            for (int row = y + Math.round(.7f * gap); row <= y + 4.7f * gap; row++) {
+                int i = row * w + col;
+                if (labels[i] == OmrMeasurePostProcessor.STEM_OR_REST
+                        && (gray[i] & 255) + 12 < Math.min(gray[i-flank] & 255, gray[i+flank] & 255)
+                        && (raw[i] & 255) + 12 < Math.min(raw[i-flank] & 255, raw[i+flank] & 255)) {
+                    hits++;
+                    end = row;
+                }
+            }
+            if (hits > best) {
+                best = hits;
+                tip = end;
+                shaft = col;
+            }
+        }
+        if (best < gap * 1.85f) return false;
+        int side = Math.round(.75f * gap);
+        float seed = gap * 1.1f, floor = y + 4.25f * seed;
+        var a = contrastPhase(raw, w, h, x, x - side, x + side, floor, seed, 3.6f, 0);
+        if (a == null || a.score() < .57f || a.slope() > -.1f) return false;
+        var b = contrastPhase(gray, w, h, x, x - side, x + side, floor, seed, 3.6f, 0);
+        if (b == null || b.score() < .57f || Math.abs(a.bottom() - b.bottom()) > .12f * gap
+                || Math.abs(a.gap() - b.gap()) > .05f * gap || Math.abs(a.slope() - b.slope()) > .04f)
+            return false;
+        float g = (a.gap() + b.gap()) * .5f, bottom = (a.bottom() + b.bottom()) * .5f;
+        float slope = (a.slope() + b.slope()) * .5f;
+        float depth = (bottom - y) / g;
+        if (depth < 3.82f || depth > 4.68f || tip - y < 3 * g || tip - y > 4 * g) return false;
+        int returnInk = 0;
+        for (int dx = -Math.round(1.15f * g); dx <= 1.15f * g; dx++) {
+            int col = shaft + dx;
+            float rail = bottom + slope * (col - x);
+            int dark = 0;
+            boolean core = Math.abs(dx) < .25f * g;
+            for (int row = core ? tip + Math.round(.36f * g) : y + Math.round(1.65f * g);
+                    row <= tip + .85f * g; row++) {
+                float line = (rail - row) / g;
+                int i = row * w + col;
+                float distance = Math.abs(line - Math.round(line));
+                if (!core && dx > 0 && row <= tip && row >= tip - g && distance > .15f
+                        && (gray[i] & 255) < 130 && (raw[i] & 255) < 130 && ++returnInk > .18f * g)
+                    return false;
+                if (line > -.22f && distance < .21f) continue;
+                if ((gray[i] & 255) < 170 && (raw[i] & 255) < 170 && ++dark > .16f * g) return false;
+            }
+        }
+        return true;
+    }
 }

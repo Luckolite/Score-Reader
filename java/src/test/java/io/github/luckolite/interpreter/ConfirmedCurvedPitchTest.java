@@ -132,4 +132,30 @@ public class ConfirmedCurvedPitchTest {
         }
         return plane;
     }
+
+    @Test public void slopingRailsDoNotTurnABareShaftIntoBeams() {
+        byte[] plane = descendingRules(0), labels = new byte[plane.length];
+        int shaft = HEAD_X - GAP / 2, y = BOTTOM - 4 * GAP, end = y + 56;
+        for (int row = y; row <= end; row++) {
+            int i = row * WIDTH + shaft;
+            labels[i] = OmrMeasurePostProcessor.STEM_OR_REST;
+            plane[i] = 20;
+        }
+        assertTrue(bare(labels, plane));
+        assertFalse(bare(new byte[labels.length], plane));
+        for (int side : new int[]{-1, 1}) {
+            byte[] beamed = plane.clone();
+            for (int row = end - 5; row <= end; row++)
+                for (int dx = 1; dx < 2 * GAP; dx++) beamed[row * WIDTH + shaft + dx * side] = 20;
+            assertFalse(bare(labels, beamed));
+        }
+        for (int row = end - 12; row <= end; row++)
+            plane[row * WIDTH + shaft + (end - row)] = 20;
+        assertFalse(bare(labels, plane));
+    }
+
+    private static boolean bare(byte[] labels, byte[] plane) {
+        return StaffLocalRules.bareSlopingDownstem(labels, plane, plane.clone(), WIDTH, HEIGHT,
+                HEAD_X, BOTTOM - 4 * GAP, GAP);
+    }
 }
