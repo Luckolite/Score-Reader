@@ -434,4 +434,19 @@ public final class ScoreExpressivePerformanceTest {
                 .map(TempoSegment::startBpm).toList());
     }
 
+
+    @Test public void unnumberedModeratoPreservesSuppliedTempoAndDoesNotConflict() {
+        for (String title : List.of("Moderato", "Allegro moderato")) {
+            var mark = printedTempo(title, 0);
+            var numeric = ScoreExpressivePerformance.resolve(
+                    120, METER, 3, List.of(new ScoreTempoChange(0, 0, 97)), List.of(mark),
+                    List.of(), Map.of(), ScoreExpressivePerformance.Policy.preview());
+            assertTrue(numeric.diagnostics().isEmpty());
+            assertEquals(97d, numeric.timeline().tempoSegments().get(0).startBpm(), 0);
+            var unnumbered = resolve(List.of(mark), List.of(), Map.of());
+            assertTrue(unnumbered.diagnostics().isEmpty());
+            assertEquals(resolve(List.of(), List.of(), Map.of()).timeline().tempoSegments(),
+                    unnumbered.timeline().tempoSegments());
+        }
+    }
 }

@@ -41,7 +41,11 @@ record PrintedTempoBoundary(int measure, PlayingTechniqueDetector.Staff staff, f
                         && !hasWrittenEntry(score, i)) continue;
                 float left = bar.left() * width, right = bar.right() * width;
                 float offset = x - left;
-                if (word.right() * width <= left || offset < -gap * 1.6f
+                boolean overHeader = offset < -gap * 1.6f;
+                if (overHeader && !(i == 0 && sectional && offset >= -gap * 3.5f
+                        && bottom <= staff.top() - gap * .7f && word.right() * width > left + gap * 3
+                        && localOpening(score, staff, gray, width, height, left + gap, bottom))) continue;
+                if (word.right() * width <= left
                         || offset > (right - left) * .24f) continue;
                 if (offset > gap * headerAllowance
                         && (!sectional || offset > gap * 6 || !PrintedTempoExpressionEvidence.nearFirstWrittenColumn(score, i, x, width, gap)))
@@ -52,7 +56,8 @@ record PrintedTempoBoundary(int measure, PlayingTechniqueDetector.Staff staff, f
                 if (rails == null || Math.abs(rails[0] - staff.bottom()) > gap * .6f
                         || Math.abs(rails[1] - gap) > gap * .15f) {
                     if (rawRows == null) rawRows = RawStaffLineDetector.detect(gray, width, height);
-                    if (!PrintedTempoExpressionEvidence.restorationRails(rawRows, staff, gray, width, height, probe)) continue;
+                    if (!PrintedTempoExpressionEvidence.restorationRails(rawRows, staff, gray, width, height, probe)
+                            && !(sectional && i == 0 && localOpening(score, staff, gray, width, height, probe, bottom))) continue;
                 }
                 float rank = (distance + Math.abs(offset) * .6f) / gap;
                 if (best == null || rank < best.rank() - .15f) {
@@ -64,6 +69,25 @@ record PrintedTempoBoundary(int measure, PlayingTechniqueDetector.Staff staff, f
             }
         }
         return tied ? null : best;
+    }
+
+    // Perspective can move the opening bar several spaces from the nominal
+    // system level. Require the local five rules and the first attack to agree.
+    private static boolean localOpening(ScorePageInterpretation score, PlayingTechniqueDetector.Staff staff,
+            byte[] gray, int width, int height, float x, float bottom) {
+        if (staff.index() != 0 || score.firstMeasureNumber() > 1) return false;
+        var bar = score.measures().get(0);
+        var local = PrintedDirectionStaff.local(staff, score.measures(), score.notes(), gray, width, height, x);
+        if (local == null || bottom > local.top() || local.top() - bottom > local.gap() * 5.6f) return false;
+        for (var note : score.notes()) {
+            if (note.measureIndex() != 0 || note.staffIndex() != 0 || note.staffCount() != staff.count()
+                    || note.crossStaffBeam() || note.kind() != ScoreNoteEvent.Kind.PITCHED) continue;
+            float nx = (bar.left() + note.positionInMeasure() * (bar.right() - bar.left())) * width;
+            if (Math.abs(nx - x) > local.gap() * 10) continue;
+            float floor = note.pageY() * height + note.staffStep() * local.gap() * .5f;
+            if (Math.abs(floor - local.bottom()) <= .45f * local.gap()) return true;
+        }
+        return false;
     }
 
     private static boolean hasWrittenEntry(ScorePageInterpretation score, int measure) {

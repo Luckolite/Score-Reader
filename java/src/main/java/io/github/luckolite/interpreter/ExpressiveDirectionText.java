@@ -99,7 +99,7 @@ public final class ExpressiveDirectionText {
             "^[A-Z] +([A-Z][a-z]+) +[A-Z][a-z].*$");
     private static final Set<String> TEMPO_MARKINGS = Set.of(
             "adagiosissimo", "molto adagio", "largo", "lento", "adagio", "andante",
-            "allegro", "presto", "prestissimo");
+            "moderato", "allegro moderato", "allegro", "presto", "prestissimo");
     private static final Pattern TRAILING_CAPTION_PUNCTUATION = Pattern.compile("[.!]$");
     private static final Pattern RESTORATION_CAPTION = Pattern.compile(
             "(?:(?:ppp|pp|p|mp|mf|f|ff|fff)\\s+)?a\\s*tempo"

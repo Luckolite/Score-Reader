@@ -301,6 +301,17 @@ public final class PrintedBeamCompletionTest {
         assertEquals(List.of(1, 1, 1), group.bridges());
         for (int i = 0; i < 4; i++)
             assertEquals(List.of(new ScoreBeamSource.Anchor(0, 2 * i)), group.columns().get(i).members());
+        var wide = ink.clone();
+        fill(wide, 16, 231, 26, 39, 255);
+        int second = headX(1);
+        fill(wide, second + 8, second + 10, 47, headY(1), 255);
+        fill(wide, second + 11, second + 12, 40, headY(1), 0);
+        var competing = wide.clone();
+        fill(competing, second + 5, second + 6, 40, headY(1), 0);
+        assertEquals(fixed, PrintedBeamCompletion.secondary(score, wide, competing, WIDTH, 2 * HEIGHT, page));
+        fill(competing, second + 11, second + 12, 47, headY(1), 255);
+        org.junit.Assert.assertNotEquals(fixed,
+                PrintedBeamCompletion.secondary(score, wide, competing, WIDTH, 2 * HEIGHT, page));
         var missing = ink.clone();
         for (int i = 0; i < 4; i++)
             fill(missing, headX(i) - 10, headX(i) - 8, headY(i), headY(i) + 70, 255);

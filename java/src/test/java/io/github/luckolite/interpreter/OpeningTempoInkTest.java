@@ -64,4 +64,16 @@ public class OpeningTempoInkTest {
         Arrays.fill(blank,0,100*W,(byte)255);
         assertNull(PrintedTempoBoundary.paddedOpening(page,LINES,MARK,List.of(MARK),blank,W,H));
     }
+
+    @Test public void verbalTempoMayStartOverTheMeterOnlyWithAnAlignedOpening() {
+        var mark = word("Allegro moderato", 167, 46, 335, 88);
+        var event = recognize(score(), paper(), mark).expressiveEvents().get(0);
+        assertEquals(ScoreExpressiveEvent.Kind.TEMPO_MARKING, event.kind());
+        assertEquals("allegro moderato", event.qualifierText());
+        assertEquals(new ScoreAnchor(0, 0), event.start().orElseThrow());
+        assertEquals("Allegro moderato", event.evidence().get(0).printedText());
+        var noEntry = new ScorePageInterpretation(score().measures(), List.of());
+        assertNull(PrintedTempoBoundary.tempoBarline(noEntry, LINES, mark, paper(), W, H, true));
+        assertNull(PrintedTempoBoundary.tempoBarline(score(), LINES, mark, new byte[W * H], W, H, true));
+    }
 }

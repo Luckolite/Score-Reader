@@ -415,7 +415,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             if rest_kind(row) == 'FULL_MEASURE':
                 full_measure_span(page, row)
     document = resolve_boundary_ties(bound_estimated_releases(document), align_braced_clock=True)
-    from .printed_tempo_spans import resolve_pages, preserve_end, GRADUAL
+    from .printed_tempo_spans import resolve_pages, preserve_end, GRADUAL, TEMPO
     document = dict(document, pages=resolve_pages(document['pages'], copy_input=False))
     single_shared_direction = grand_staff_export.has_complete_pair(document['pages'])
     from .navigation import (tempo_restart_pages, source_pages_adjacent, _OMIT_SECOND, _pass_exclusions,
@@ -1241,6 +1241,12 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             # The dance instruction applies to the score but is printed once above the system.
             if mark['kind'] == 'UNRESOLVED_DIRECTION' and mark.get('eventId', '').startswith('printed-dance-tempo:'):
                 return same_staff(mark)
+            # A single printed tempo caption affects the full score, but the
+            # independent-part projection must not print a copy on every staff.
+            if (mark.get('scope') == 'SCORE' and mark['kind'] in TEMPO
+                    and any(e.get('sourceId') == 'printed-expression-word'
+                            and e.get('printedText', '').strip() for e in mark.get('evidence', ()))):
+                return identity == staffs[0]
             return mark.get('scope') == 'SCORE' or same_staff(mark)
 
         marks = sorted((m for m in expressions if belongs(m)),

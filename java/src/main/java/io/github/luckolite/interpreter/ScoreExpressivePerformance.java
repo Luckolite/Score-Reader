@@ -194,6 +194,13 @@ public final class ScoreExpressivePerformance {
                 if (start > extent) throw new IllegalArgumentException("Outside score");
                 event.end().ifPresent(end -> end.canonical(meter, measures));
                 resolved.add(event);
+                // A verified printed heading with no playback policy is notation
+                // only. Do not split a ramp or displace a simultaneous control.
+                if (event.kind() == Kind.TEMPO_MARKING && !Double.isFinite(policy.markedTempo(event.qualifierText()))
+                        && event.evidence().stream()
+                                .map(e -> ExpressiveDirectionText.sectionalTempoCaption(e.printedText()))
+                                .anyMatch(c -> c != null && c.kind() == Kind.TEMPO_MARKING
+                                        && c.qualifierText().equals(event.qualifierText()))) continue;
                 if (TEMPOS.contains(event.kind())) controls.add(new Control(start, null, event));
             } catch (IllegalArgumentException error) {
                 diagnostics.add(event.eventId() + ": " + error.getMessage());

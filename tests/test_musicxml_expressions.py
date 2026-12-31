@@ -20,6 +20,24 @@ class MusicXmlExpressionTests(unittest.TestCase):
         self.assertEqual(original,doc)
         return root
 
+    def test_score_tempo_words_print_once_across_independent_parts(self):
+        title = expression('TEMPO_MARKING', scope='SCORE', source='printed-expression-word')
+        title.update(qualifierText='moderato')
+        rall = expression('RALLENTANDO', 2, scope='SCORE', source='printed-expression-word')
+        for mark, text in [(title, 'Moderato'), (rall, 'rall.')]:
+            mark.update(staffCount=3)
+            mark['evidence'][0].update(printedText=text, staffCount=3)
+        doc = document([title, rall])
+        doc['initialBpm'] = 93
+        page = doc['pages'][0]
+        for rows in (page['events'], page['score']['notes']):
+            rows[:] = [dict(row, staffIndex=i, staffCount=3) for i in range(3) for row in rows]
+        root = self.export(doc)
+        self.assertEqual(3, len(root.findall('part')))
+        self.assertEqual(['Moderato', 'rall.'], [e.text for e in root.iter('words')])
+        self.assertIsNone(root.find('.//metronome'))
+        self.assertEqual({'93'}, {e.get('tempo') for e in root.iter('sound') if e.get('tempo')})
+
     def test_grand_staff_keeps_printed_caption_and_custom_playback_rate(self):
         caption = expression('UNRESOLVED_DIRECTION', scope='PART', source='printed-staff-label')
         caption.update(staffCount=2, qualifierText='printed-staff-label')

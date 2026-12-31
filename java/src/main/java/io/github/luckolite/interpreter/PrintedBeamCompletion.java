@@ -1734,12 +1734,27 @@ final class PrintedBeamCompletion {
         if (planes.raw == planes.prepared) return new BeamStem(first, new ScoreBeamSource.Column(members), gap, a, a);
         var b = lean != 0 ? tiltedTip(planes.raw, planes.width, planes.height, x, low, high, dir, gap, lean)
                 : tip(planes.raw, planes, x, low, high, dir, gap, search, continuous);
-        if (b == null || Math.abs(a.x - b.x) > gap * .25f || Math.abs(a.y - b.y) > gap * .35f) return null;
+        if (b == null || Math.abs(a.y - b.y) > gap * .35f) return null;
+        if (Math.abs(a.x - b.x) > gap * .25f) {
+            // A wide dark cap can make a neighboring column win by one pixel.
+            // Require an independent continuous trace at the prepared stem itself.
+            if (!continuous || !search || lean != 0 || end != start + 1 || first.staffCount() != 2
+                    || first.beamCount() != 1 || Math.abs(a.x - b.x) > gap * .4f) return null;
+            var common = tip(planes.raw, planes, x, low, high, dir, gap, true, true, a.x);
+            if (common == null || Math.abs(common.y - a.y) > gap * .35f
+                    || Math.abs(common.y - b.y) > gap * .35f) return null;
+            b = common;
+        }
         return new BeamStem(first, new ScoreBeamSource.Column(members), gap, a, b);
     }
 
     private static Tip tip(byte[] ink, Planes p, float x, float low, float high, int dir, float gap,
             boolean search, boolean continuous) {
+        return tip(ink, p, x, low, high, dir, gap, search, continuous, -1);
+    }
+
+    private static Tip tip(byte[] ink, Planes p, float x, float low, float high, int dir, float gap,
+            boolean search, boolean continuous, int requiredX) {
         float limit = gap * (continuous ? 8.5f : search ? 6.5f : 5);
         int threshold = continuous ? 165 : 211;
         float support = continuous ? .87f : .71f;
@@ -1748,6 +1763,7 @@ final class PrintedBeamCompletion {
         int longest = 0, stem = 0;
         for (int offset = Math.round(gap * .3f); offset <= Math.round(gap * .85f); offset++) {
             int sx = Math.round(x) + dir * offset;
+            if (requiredX >= 0 && sx != requiredX) continue;
             if (sx <= 0 || sx >= p.width - 1) continue;
             int start = Math.round(gap * .25f) - Math.abs(far - near);
             int distance = start, hits = 0, solid = 0, blanks = 0;
