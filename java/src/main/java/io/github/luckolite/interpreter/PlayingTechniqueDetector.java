@@ -172,8 +172,13 @@ final class PlayingTechniqueDetector {
                 boolean upper = above >= -.6f && (above <= 4.2f || outerPizzicato || raisedArco);
                 // OCR boxes and the row-wide staff frame can differ by half a gap.
                 // Require the expression to extend beyond the bottom rule too.
+                boolean lowerArco = technique == ScoreTechniqueChange.ARCO && staff.count == 1
+                        && word.text.strip().matches("(?i)arco[.]?") && below >= .5f
+                        && (word.right - word.left) * width >= 2 * staff.gap
+                        && (word.right - word.left) * width <= 6 * staff.gap
+                        && bottom - top >= staff.gap && bottom - top <= 3 * staff.gap;
                 boolean lower =
-                        technique >= ScoreTechniqueChange.CANTABILE
+                        (technique >= ScoreTechniqueChange.CANTABILE || lowerArco)
                                 && below >= -.6f
                                 && below <= 4.2f
                                 && bottom >= frame.bottom + staff.gap * .5f;
@@ -231,7 +236,8 @@ final class PlayingTechniqueDetector {
                 }
             }
             if (measure < 0 || closest > horizontalGap * 5) continue;
-            if (!distantPizzicato && !distantArco && (technique == ScoreTechniqueChange.PIZZICATO || technique == ScoreTechniqueChange.ARCO)
+            boolean lowReturn = ownerBelow && technique == ScoreTechniqueChange.ARCO;
+            if (!lowReturn && !distantPizzicato && !distantArco && (technique == ScoreTechniqueChange.PIZZICATO || technique == ScoreTechniqueChange.ARCO)
                     && overBarline(word, owner, words, staffs, measures, notes, measure, width, height))
                 measure++;
             var region = measures.get(measure);
@@ -247,7 +253,7 @@ final class PlayingTechniqueDetector {
             float nearest = horizontalGap / (region.right() - region.left());
             if (distantPizzicato) nearest *= .65f;
             boolean snapped = false;
-            float printedPosition = distantArco
+            float printedPosition = distantArco || lowReturn
                     ? position + (word.right - word.left) / (4 * (region.right() - region.left()))
                     : distantPizzicato
                     ? position + (word.right - word.left) / (3 * (region.right() - region.left()))
@@ -261,10 +267,12 @@ final class PlayingTechniqueDetector {
             }
             var key = index ? new MeasureStaff(measure, owner.index) : null;
             var measureNotes = index ? notesByStaff.getOrDefault(key, List.of()) : notes;
+            if (lowReturn && !lowerArcoRun(word, owner, measureNotes, region, measure, width, height)) continue;
             Staff ledgerFrame = distantArco ? TechniqueTextRegions.local(owner, x, localRegions) : null;
             for (var note : measureNotes) {
                 if (!index && (note.measureIndex() != measure || note.staffIndex() != owner.index))
                     continue;
+                if (lowReturn && note.stemDirection() >= 0) continue;
                 if (ledgerFrame != null && !clearsLedgerHead(word, ledgerFrame, note, height)) continue;
                 float d = Math.abs(note.positionInMeasure() - printedPosition);
                 if (d <= nearest) {
@@ -273,7 +281,7 @@ final class PlayingTechniqueDetector {
                     snapped = true;
                 }
             }
-            if ((distantPizzicato || distantArco) && !snapped) continue;
+            if ((distantPizzicato || distantArco || lowReturn) && !snapped) continue;
             var change =
                     new ScoreTechniqueChange(
                             measure, position, owner.index, owner.count, technique);
@@ -317,6 +325,38 @@ final class PlayingTechniqueDetector {
         return note.staffCount() == 1 && note.staffStep() >= 12 && note.kind() == ScoreNoteEvent.Kind.PITCHED
                 && clearance >= .35f * gap && clearance <= 4 * gap
                 && Math.abs(frame.bottom - note.staffStep() * gap * .5f - y) <= gap;
+    }
+
+    // When a second staff is close, a caption between systems can belong to
+    // either. Only recover a lower arco at the start of a beamed downstem run.
+    private static boolean lowerArcoRun(Word word, Staff row, List<ScoreNoteEvent> notes,
+            MeasureRegion bar, int measure, int width, int height) {
+        float gap = row.gap;
+        float span = (bar.right() - bar.left()) * width;
+        float target = (word.left - bar.left() + (word.right - word.left) * .25f) * width;
+        float last = 0;
+        int count = 0;
+        for (var note : notes) {
+            if (note.measureIndex() != measure || note.staffCount() != 1) continue;
+            float x = note.positionInMeasure() * span;
+            if (x < target - gap) {
+                if (note.stemDirection() < 0 && note.beamCount() > 0 && target - x < 2.75f * gap)
+                    return false;
+                continue;
+            }
+            if (note.stemDirection() >= 0) {
+                if (x > target + gap) return false;
+                continue;
+            }
+            if (note.kind() != ScoreNoteEvent.Kind.PITCHED || note.beamCount() == 0) return false;
+            if (count == 0) {
+                float clearance = (word.top - note.pageY()) * height;
+                if (x > target + gap || clearance < 2 * gap || clearance > 7 * gap) return false;
+            } else if (x - last < gap || x - last > 4 * gap) return false;
+            last = x;
+            if (++count == 3) return true;
+        }
+        return false;
     }
 
     private static List<Integer> measuresForStaff(Staff staff, List<MeasureRegion> measures, int height) {

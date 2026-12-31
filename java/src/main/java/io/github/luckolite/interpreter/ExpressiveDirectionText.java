@@ -99,7 +99,7 @@ public final class ExpressiveDirectionText {
             "^[A-Z] +([A-Z][a-z]+) +[A-Z][a-z].*$");
     private static final Set<String> TEMPO_MARKINGS = Set.of(
             "adagiosissimo", "molto adagio", "largo", "lento", "adagio", "andante",
-            "moderato", "allegro moderato", "allegro", "presto", "prestissimo");
+            "animato", "andante con duolo", "moderato", "allegro moderato", "allegro", "presto", "prestissimo");
     // A relative caption does not specify a metronome value or restore a prior tempo.
     // In particular, a detached "mosso" can follow either più or meno.
     private static final Pattern RELATIVE_CAPTION = Pattern.compile(
@@ -149,7 +149,7 @@ public final class ExpressiveDirectionText {
                                     // English character directions need the complete OCR line;
                                     // never a prose substring.
                                     + "|^\\s*(?:ad\\s+libitum|with\\s+power|delicately|sweetly|flowing|triumphantly|ethereal|with\\s+(?:driving\\s+intensity|liberation)|like\\s+an\\s+echo)[.!]?\\s*$"
-                                    + "|giocoso|maestoso|appassionato|leggiero|free\\s+time|^\\s*(?:freely|gently)(?:\\s*(?:,|and)\\s*(?:freely|gently))*[.!]?\\s*$"));
+                                    + "|giocoso|maestoso|appassionato|leggi?ero|free\\s+time|^\\s*(?:freely|gently)(?:\\s*(?:,|and)\\s*(?:freely|gently))*[.!]?\\s*$"));
 
     private ExpressiveDirectionText() {}
 

@@ -104,4 +104,41 @@ public class OpeningTempoInkTest {
         var distant = word("più", 262, 58, 303, 77);
         assertSame(slow, PrintedTempoExpressionEvidence.relativeWords(slow,List.of(distant,slow),W,H));
     }
+
+    @Test public void keepCharacterSpellingAndQualifiedTempoWithoutInferringBeats() {
+        for (String label : List.of("leggero", "leggiero")) {
+            var parsed = ExpressiveDirectionText.parse(label);
+            assertEquals(1, parsed.size());
+            assertEquals(ScoreExpressiveEvent.Kind.UNRESOLVED_DIRECTION, parsed.get(0).kind());
+            assertEquals(label, parsed.get(0).printedText());
+        }
+        for (String label : List.of("Animato", "Andante con duolo")) {
+            var parsed = ExpressiveDirectionText.parse(label);
+            assertEquals(1, parsed.size());
+            assertEquals(ScoreExpressiveEvent.Kind.TEMPO_MARKING, parsed.get(0).kind());
+            assertEquals(label, parsed.get(0).printedText());
+            assertTrue(Double.isNaN(ScoreExpressivePerformance.Policy.preview().markedTempo(
+                    parsed.get(0).qualifierText())));
+        }
+        assertTrue(ExpressiveDirectionText.parse("Animato written in pencil").isEmpty());
+    }
+
+    @Test public void sectionalCaptionBetweenSystemsNeedsBothHeaderAndEntryAlignment() {
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(100,148,12,0,1),
+                new PlayingTechniqueDetector.Staff(272,320,12,0,1));
+        var bars = List.of(new MeasureRegion(170f/W,.9f,.16f,.34f),
+                new MeasureRegion(200f/W,.9f,.5f,.7f));
+        var first = new ScoreNoteEvent(0,.05f,2,0,1,136f/H,false);
+        var mark = word("Animato",200,184,312,210);
+        var g = paper();
+        for (int y = 272; y <= 320; y += 12) Arrays.fill(g,y*W+60,y*W+761,(byte)0);
+        for (float entry : new float[]{.11f,.4f}) {
+            var next = new ScoreNoteEvent(1,entry,2,0,1,308f/H,false);
+            var page = new ScorePageInterpretation(bars, List.of(first, next));
+            var owner = PrintedTempoBoundary.tempoBarline(page, staffs, mark, g, W, H, true);
+            assertNotNull(owner);
+            assertEquals(entry < .2f ? 1 : 0, owner.measure());
+            assertEquals(0, PrintedTempoBoundary.tempoBarline(page, staffs, mark, g, W, H, false).measure());
+        }
+    }
 }

@@ -850,4 +850,77 @@ final class FlaggedRestContourEvidence {
         }
         return false;
     }
+
+    // The raised and faint passes may join an italic letter or a slur and
+    // a staccato dot into a short flag. Recheck the complete printed column
+    // before that contour is allowed to shift an independent voice.
+    static boolean annotationEighth(byte[] labels,byte[] prepared,byte[] raw,int w,int h,
+            float center,float middle,float span,float bottom,float gap,
+            List<ScoreNoteEvent> notes,MeasureRegion bar,int measure) {
+        if (labels==null || prepared==null || raw==null || raw==prepared || labels.length!=(long)w*h
+                || prepared.length!=labels.length || raw.length!=labels.length || !(gap>=8 && gap<=32)
+                || !(span>=1.25f*gap && span<=1.75f*gap)) return false;
+        int x=Math.round(center), y=Math.round(middle);
+        if (x<2*gap || x+2*gap>=w || y<2*gap || y+2*gap>=h) return false;
+        int half=Math.round(.53f*gap), reach=Math.round(.45f*span), annotation=0;
+        for (int v=y-reach;v<=y+reach;v++) for (int u=x-half;u<=x+half;u++) {
+            byte label=labels[v*w+u];
+            if (label==OmrMeasurePostProcessor.STEM_OR_REST || label==OmrMeasurePostProcessor.NOTEHEAD) return false;
+            if (label==OmrMeasurePostProcessor.SYMBOL) annotation++;
+        }
+        if (annotation<.24f*gap*gap) return false;
+        boolean raised=middle<bottom-6.5f*gap;
+        if (!raised && Math.abs(middle-bottom+2*gap)>.55f*gap) return false;
+        if (!annotationShape(prepared,w,x,y,gap,raised) || !annotationShape(raw,w,x,y,gap,raised)) return false;
+        for (var note:notes) {
+            if (note.measureIndex()!=measure || note.staffCount()!=1
+                    || note.kind()!=ScoreNoteEvent.Kind.PITCHED || note.visualSize()!=ScoreNoteEvent.VisualSize.FULL)
+                continue;
+            float nx=w*(bar.left()+note.positionInMeasure()*(bar.right()-bar.left()));
+            float below=note.pageY()*h-middle;
+            if (Math.abs(nx-center)<.85f*gap && (raised ? below>2*gap
+                    : note.beamCount()>=2 && below>gap && below<2*gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean annotationShape(byte[] ink,int w,int x,int y,float g,boolean raised) {
+        // The lower-left stroke is isolated from the right edge. A normal
+        // eighth has a continuous diagonal instead.
+        int foot=0;
+        for (int v=Math.round(.31f*g);v<=.62f*g;v++) {
+            int p=(y+v)*w+x;
+            boolean dark=false;
+            for (int u=-Math.round(.53f*g);u<=.43f*g;u++) {
+                if ((ink[p+u]&255)>=160) continue;
+                if (u>0) return false;
+                dark=true;
+            }
+            if (dark) foot++;
+        }
+        if (foot<.22f*g) return false;
+        if (raised) {
+            // A neighboring letter has its own vertical stroke alongside
+            // the false flag. The candidate alone cannot establish text.
+            for (int side=-1;side<=1;side+=2) for (int k=Math.round(.68f*g);k<=1.3f*g;k++) {
+                int hits=0;
+                for (int v=-Math.round(.61f*g);v<=.15f*g;v++)
+                    if ((ink[(y+v)*w+x+side*k]&255)<155) hits++;
+                if (hits>=.61f*g) return true;
+            }
+            return false;
+        }
+        int blank=0,arc=0;
+        for (int v=0;v<=.27f*g;v++) {
+            int at=(y+v)*w+x, hits=0;
+            for (int u=-Math.round(.55f*g);u<=.55f*g;u++) if ((ink[at+u]&255)<155) hits++;
+            if (hits==0) blank++;
+        }
+        for (int u=Math.round(.4f*g);u<=1.36f*g;u++)
+            for (int v=-Math.round(1.35f*g);v<=-.7f*g;v++) if ((ink[(y+v)*w+x+u]&255)<165) {
+                arc++;
+                break;
+            }
+        return blank>=.15f*g && arc>=.72f*g;
+    }
 }

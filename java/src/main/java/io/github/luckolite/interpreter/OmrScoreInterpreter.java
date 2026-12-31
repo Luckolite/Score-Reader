@@ -8824,7 +8824,7 @@ final class OmrScoreInterpreter {
                         && SixteenthRestDetector.closingRuleStack(source,width,height,edge,x,y,span)) continue;
             }
             if (rest.kind() == ScoreRestEvent.Kind.LITERAL
-                    && (rest.durationBeats() == 1 || rest.durationBeats() == .25)
+                    && (rest.durationBeats() == 1 || rest.durationBeats() == .25 || rest.durationBeats() == .5)
                     && rest.staffCount() == 1 && rest.measureIndex() >= 0 && rest.measureIndex() < measures.size()) {
                 var bar = measures.get(rest.measureIndex());
                 float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * width;
@@ -8833,7 +8833,10 @@ final class OmrScoreInterpreter {
                 if (staff != null && staff.count == 1) {
                     var frame = headerPrintedFrame(staff, x);
                     float span = rest.pageHeight() * height;
-                    if (CaptionedRepeatEdge.ownsQuarterRest(prepared, source, width, height,
+                    if (rest.durationBeats() == .5 && FlaggedRestContourEvidence.annotationEighth(
+                            labels, prepared, source, width, height, x, y, span, frame.pitchBottom,
+                            frame.gap, notes, bar, rest.measureIndex())) continue;
+                    if (rest.durationBeats() != .5 && CaptionedRepeatEdge.ownsQuarterRest(prepared, source, width, height,
                             bar.left() * width, x, y, span, frame.gap)) continue;
                     if (rest.durationBeats() == 1 && RepeatBarlineNoteAliases.ownsWingRest(
                             prepared, source, width, height, bar.right() * width,

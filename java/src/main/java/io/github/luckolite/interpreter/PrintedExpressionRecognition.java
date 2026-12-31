@@ -66,7 +66,7 @@ final class PrintedExpressionRecognition {
                     && original.text().substring(7).matches("ppp?|fff?|m[pf]|[pf]"))
                 original = new PlayingTechniqueDetector.Word(original.text().substring(0, 7),
                         original.left(), original.top(), original.right(), original.bottom(), original.admission());
-            var technique = voiceTechnique(score, staffs, original, gray, width, height);
+            var technique = voiceTechnique(score, staffs, original, words, gray, width, height);
             if (technique != null) {
                 if (events.stream().noneMatch(old -> old.eventId().equals(technique.eventId()))) events.add(technique);
                 continue;
@@ -553,7 +553,7 @@ final class PrintedExpressionRecognition {
     /** Above and below labels can explicitly distinguish the simultaneous bowed and plucked voices. */
     private static ScoreExpressiveEvent voiceTechnique(ScorePageInterpretation score,
             List<PlayingTechniqueDetector.Staff> staffs, PlayingTechniqueDetector.Word word,
-            byte[] gray, int width, int height) {
+            List<PlayingTechniqueDetector.Word> words, byte[] gray, int width, int height) {
         if (gray == null || !ExpressiveDirectionText.isVoiceTechniqueCaption(word.text())
                 || !ScoreDynamicsDetector.containsInk(word, gray, width, height)) return null;
         boolean below = !word.text().strip().equalsIgnoreCase("arco");
@@ -564,14 +564,17 @@ final class PrintedExpressionRecognition {
         ScoreNoteEvent owner = null;
         for (var staff : staffs) {
             float gap = staff.gap();
-            if (!(gap > 0) || (word.right() - word.left()) * width > 5 * gap
-                    || bottom - top > 2.4f * gap) continue;
+            if (!(gap > 0)) continue;
+            float span = (word.right() - word.left()) * width;
+            boolean wide = span > 5 * gap || bottom - top > 2.4f * gap;
+            if (wide && (!below || span > 6 * gap || bottom - top > 3.75f * gap)) continue;
             var frame = PrintedDirectionStaff.local(staff, score.measures(), score.notes(),
                     gray, width, height, x);
             if (frame == null) continue;
             float clearance = below ? (top - frame.bottom()) / gap : (frame.top() - bottom) / gap;
-            if (below ? clearance < .5f || clearance > 4.3f : clearance < 3.6f || clearance > 7.5f)
-                continue;
+            if (below ? clearance < .5f || clearance > 7 : clearance < 3.6f || clearance > 7.5f) continue;
+            boolean extended = below && (wide || clearance > 4.3f);
+            if (extended && !pairedArco(words, frame, x, gray, width, height)) continue;
             var lane = score.notes().stream().filter(note -> note.staffIndex() == staff.index()
                     && note.staffCount() == staff.count() && !note.crossStaffBeam()
                     && note.kind() == ScoreNoteEvent.Kind.PITCHED
@@ -591,6 +594,11 @@ final class PrintedExpressionRecognition {
             }
             if (candidate == null || !hasOpposedVoice(candidate, lane, score.measures(), width, gap))
                 continue;
+            if (extended) {
+                float distanceToHead = top - candidate.pageY() * height;
+                if (distanceToHead < 2 * gap || distanceToHead > 5 * gap || candidate.beamCount() == 0)
+                    continue;
+            }
             if (owner != null) return null;
             owner = candidate;
         }
@@ -602,6 +610,22 @@ final class PrintedExpressionRecognition {
                 owner.staffIndex(), owner.staffCount(), Optional.of(target), Strength.UNSPECIFIED,
                 below ? "staff-text-below" : "staff-text-above",
                 List.of(new Evidence(SOURCE, 0, word.left(), owner.staffIndex(), owner.staffCount(), caption)));
+    }
+
+    // A matched upper instruction can explain a distant lower caption, but
+    // never authorize a technique switch for the whole staff.
+    private static boolean pairedArco(List<PlayingTechniqueDetector.Word> words,
+            PlayingTechniqueDetector.Staff frame, float x, byte[] gray, int width, int height) {
+        float gap = frame.gap();
+        for (var word : words) {
+            float span = (word.right() - word.left()) * width;
+            float clearance = frame.top() - word.bottom() * height;
+            if (span >= 2 * gap && span <= 6 * gap && Math.abs(word.left() * width + span / 3 - x) <= gap
+                    && clearance >= .3f * gap && clearance <= 5 * gap
+                    && word.text().strip().matches("(?i)arco[.]?")
+                    && ScoreDynamicsDetector.containsInk(word, gray, width, height)) return true;
+        }
+        return false;
     }
 
     private static boolean hasOpposedVoice(ScoreNoteEvent owner, List<ScoreNoteEvent> lane,

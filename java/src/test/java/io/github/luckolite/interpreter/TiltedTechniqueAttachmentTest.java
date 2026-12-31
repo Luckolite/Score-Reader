@@ -70,4 +70,24 @@ public class TiltedTechniqueAttachmentTest {
         assertTrue(raisedArco(note(.1f, 14, 240), .11f).isEmpty());
         assertTrue(raisedArco(note(.1f, 20, 240), .145f).isEmpty());
     }
+
+    private static List<ScoreTechniqueChange> lowerArco(List<ScoreNoteEvent> notes, boolean neighbor) {
+        var row = new PlayingTechniqueDetector.Staff(200, 240, 10, 0, 1);
+        return PlayingTechniqueDetector.detect(
+                List.of(new PlayingTechniqueDetector.Word("arco", .16f, .26f, .2f, .28f)),
+                neighbor ? List.of(row, new PlayingTechniqueDetector.Staff(301, 341, 10, 0, 1)) : List.of(row),
+                List.of(new MeasureRegion(.1f, .8f, .14f, .29f)), notes, 1000, 1000);
+    }
+
+    @Test
+    public void lowerArcoRequiresDownstemRunWithoutCompetingStaff() {
+        var a = note(.1f, 6, 240).withBeamDotsAndStem(2, 0, -1);
+        var b = note(.13f, 7, 240).withBeamDotsAndStem(2, 0, -1);
+        var c = note(.16f, 5, 240).withBeamDotsAndStem(2, 0, -1);
+        var run = List.of(a, b, c);
+        assertEquals(List.of(new ScoreTechniqueChange(0, .1f, 0, 1, ScoreTechniqueChange.ARCO)), lowerArco(run, false));
+        assertTrue(lowerArco(List.of(a, b), false).isEmpty());
+        assertTrue(lowerArco(List.of(a, b.withBeamDotsAndStem(2, 0, 1), c), false).isEmpty());
+        assertTrue(lowerArco(run, true).isEmpty());
+    }
 }

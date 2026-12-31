@@ -60,6 +60,15 @@ record PrintedTempoBoundary(int measure, PlayingTechniqueDetector.Staff staff, f
                             && !(sectional && i == 0 && localOpening(score, staff, gray, width, height, probe, bottom))) continue;
                 }
                 float rank = (distance + Math.abs(offset) * .6f) / gap;
+                // A sectional caption can sit closer to the previous system.
+                // Prefer the header it spans if both its edge and its first attack align.
+                if (sectional && staff.index() == 0 && bottom <= staff.top()
+                        && Math.abs(offset) <= .5f * gap
+                        && PrintedTempoExpressionEvidence.startsSystem(score, i)
+                        && PrintedTempoExpressionEvidence.nearFirstWrittenColumn(
+                                score, i, (word.left() + word.right()) * width * .5f, width, gap))
+                    rank -= 1;
+
                 if (best == null || rank < best.rank() - .15f) {
                     best = new PrintedTempoBoundary(i, staff, rank);
                     tied = false;

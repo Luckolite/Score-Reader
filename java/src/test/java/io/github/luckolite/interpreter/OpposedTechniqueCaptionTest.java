@@ -1,0 +1,41 @@
+// Copyright 2026 Luckolite
+// SPDX-License-Identifier: Apache-2.0
+package io.github.luckolite.interpreter;
+
+import java.util.Arrays;
+import java.util.List;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public final class OpposedTechniqueCaptionTest {
+    private static ScoreNoteEvent head(int step, int stem) {
+        return new ScoreNoteEvent(0, .4f, step, 0, 1, (200 - step * 5) / 360f, false,
+                0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1, 0, 0, 30)
+                .withBeamDotsAndStem(1, 0, stem);
+    }
+
+    private static long detect(float offset, int stem, boolean visible) {
+        var staff = new PlayingTechniqueDetector.Staff(160, 200, 10, 0, 1);
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, .3f, .68f)),
+                List.of(head(6, 1), head(-4, stem)), 1, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 2, 4)), List.of(), List.of(), List.of());
+        var upper = new PlayingTechniqueDetector.Word("arco.", .36f + offset, 122f/360, .48f + offset, 143f/360);
+        var lower = new PlayingTechniqueDetector.Word("pizz.", .36f, 255f/360, .48f, 286f/360);
+        byte[] gray = new byte[400 * 360];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 160; y <= 200; y += 10) Arrays.fill(gray, y*400, y*400+400, (byte) 0);
+        for (int y : new int[]{130, 270}) if (visible || y == 270)
+            for (int k = 0; k < 5; k++)
+                Arrays.fill(gray, (y+k)*400+148, (y+k)*400+186, (byte) 0);
+        return ScoreExpressionDetector.apply(page, List.of(upper, lower), List.of(staff), gray, 400, 360)
+                .expressiveEvents().stream().filter(e -> e.eventId().startsWith("printed-voice-technique:")
+                        && e.qualifierText().equals("staff-text-below")).count();
+    }
+
+    @Test public void lowerCaptionNeedsTwoVoicesAndIndependentUpperText() {
+        assertEquals(1, detect(0, -1, true));
+        assertEquals(0, detect(.2f, -1, true));
+        assertEquals(0, detect(0, 1, true));
+        assertEquals(0, detect(0, -1, false));
+    }
+}
