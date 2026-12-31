@@ -674,6 +674,8 @@ public final class PrintedBeamSource {
                         256_000_000,
                         64_000_000,
                         evidence, physicalSystems, original);
+        if ("budget".equals(result.statistics().refusal()) && !denseUnclaimedPage(score))
+            return recoverSystems(score, labels, gray, width, height, staffs, physicalPage);
         if (!result.statistics().refusal().isEmpty()) return score;
         contacts.addAll(result.chordContacts());
         var heads =
@@ -719,11 +721,68 @@ public final class PrintedBeamSource {
     static ScorePageInterpretation recoverDensePage(ScorePageInterpretation score, byte[] labels,
             byte[] gray, int width, int height, List<PlayingTechniqueDetector.Staff> staffs, int page) {
         var capture = capture(score, labels, gray, width, height, staffs, page, 16_000_000, 256_000_000);
+        if ("budget".equals(capture.statistics().refusal()))
+            return recoverSystems(score, labels, gray, width, height, staffs, page);
         if (!capture.statistics().refusal().isEmpty() || capture.source().groups().isEmpty()) return score;
         var existing = score.beamSource();
         var merged = supplement(existing, capture.source(), page);
         return merged == existing ? score : score.withBeamSource(merged);
     }
+
+    // Keep each printed system intact. A refusal on one strip must not discard
+    // independently verified groups elsewhere or turn orphan shafts into flags.
+    static ScorePageInterpretation recoverSystems(ScorePageInterpretation score, byte[] labels,
+            byte[] gray, int width, int height, List<PlayingTechniqueDetector.Staff> staffs, int page) {
+        var notes = score.notes();
+        var measures = score.measures();
+        if (notes.size() > 4096 || measures.size() < 2) return score;
+        int[] system = new int[measures.size()];
+        for (int m = 1; m < measures.size(); m++)
+            system[m] = system[m - 1] + (measures.get(m).startsSystemAfter(measures.get(m - 1)) ? 1 : 0);
+        var strips = new ArrayList<List<Integer>>();
+        int previous = -1;
+        for (int i = 0; i < notes.size(); i++) {
+            int m = notes.get(i).measureIndex();
+            if (m < 0 || m >= measures.size() || system[m] < previous) return score;
+            if (system[m] != previous) {
+                strips.add(new ArrayList<>());
+                previous = system[m];
+            }
+            strips.get(strips.size() - 1).add(i);
+        }
+        if (strips.size() < 2 || strips.size() > 32) return score;
+        var groups = new ArrayList<ScoreBeamSource.Group>();
+        // Pack whole systems up to the target. Leave at least one system
+        // for a separate attempt, with at most six captures per page.
+        int target = Math.max(160, (notes.size() + 5) / 6);
+        for (int start = 0; start < strips.size();) {
+            int stop = start == 0 ? strips.size() - 1 : strips.size();
+            var owners = new ArrayList<Integer>();
+            do {
+                owners.addAll(strips.get(start++));
+            } while (start < stop && owners.size() < target);
+            if (owners.size() < 2) continue;
+            var local = new ScorePageInterpretation(measures, owners.stream().map(notes::get).toList());
+            var part = capture(local, labels, gray, width, height, staffs, page, 8_000_000, 256_000_000);
+            if (!part.statistics().refusal().isEmpty()) continue;
+            for (var group : part.source().groups()) {
+                var columns = new ArrayList<ScoreBeamSource.Column>();
+                for (var column : group.columns()) {
+                    var members = new ArrayList<ScoreBeamSource.Anchor>();
+                    for (var member : column.members())
+                        members.add(new ScoreBeamSource.Anchor(page, owners.get(member.noteIndex())));
+                    columns.add(new ScoreBeamSource.Column(members));
+                }
+                String id = "printed-beam:" + page + ":" + columns.get(0).members().get(0).noteIndex();
+                groups.add(new ScoreBeamSource.Group(id, columns, group.bridges(), group.hooks(), group.tupletMark()));
+            }
+        }
+        if (groups.isEmpty()) return score;
+        var source = ScoreBeamSource.capture(page, notes.size(), groups, List.of());
+        var merged = supplement(score.beamSource(), source, page);
+        return merged == score.beamSource() ? score : score.withBeamSource(merged);
+    }
+
 
     static ScoreBeamSource supplement(ScoreBeamSource existing, ScoreBeamSource recovered, int page) {
         recovered.validateNoteCount(existing.noteOrigins().size());

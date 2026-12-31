@@ -1814,6 +1814,17 @@
     }
   },
   "files": {
+    "SystemBeamRecoveryTest.java": {
+      "license": "Apache-2.0",
+      "review_note": "Retry bounded sets of complete systems and map verified beams back to their original note owners.",
+      "reviewed_app_commit": "9bf49aa815fd4d47d9782993bcceb6db4147007c",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/SystemBeamRecoveryTest.java",
+      "source_sha256": "977644a65d083dcc0e7277ea1882a5535ba80058c796ee96b11fc121c5b9fe09",
+      "source_normalized_sha256": "977644a65d083dcc0e7277ea1882a5535ba80058c796ee96b11fc121c5b9fe09",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SystemBeamRecoveryTest.java",
+      "standalone_sha256": "70235be0e3f4a020b8139b108d040c5fa5916002c79d5425b67eafa7dc3582f2",
+      "standalone_normalized_sha256": "70235be0e3f4a020b8139b108d040c5fa5916002c79d5425b67eafa7dc3582f2"
+    },
     "LinkedThirdTest.java": {
       "license": "Apache-2.0",
       "review_note": "Preserve column timing with partial stem labels and confirm tilted shafts against the staff frame.",
@@ -13303,10 +13314,10 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PrintedBeamSource.java",
       "license": "Apache-2.0",
       "review_note": "Reuse exact primary strip witness and raw/faint ink in both shaft-adjacent secondary beam slots. Clearance is recorded only for complete primary-only groups with marked independent attacks.",
-      "source_sha256": "fe946621abcb95a976dc0dfc4807f3bff304aecbb87a5e21cfc14643b8c2e251",
-      "source_normalized_sha256": "fe946621abcb95a976dc0dfc4807f3bff304aecbb87a5e21cfc14643b8c2e251",
-      "standalone_sha256": "510b72bd12abadcaa1690a7a4f3cd3102fbb623ea0714614922ebec45750c5fb",
-      "reviewed_app_commit": "515e31553b8cde70b626b8433724cc7a5260bdb5",
+      "source_sha256": "5c71ef936bc1daf1844e900b6b3ff658010dbfe86c4856ef843254202241af2c",
+      "source_normalized_sha256": "5c71ef936bc1daf1844e900b6b3ff658010dbfe86c4856ef843254202241af2c",
+      "standalone_sha256": "275d3248cbda952874a19f8047c6bb8a79b3f26f7d7b0a69ae75f4e33d1b59f9",
+      "reviewed_app_commit": "9bf49aa815fd4d47d9782993bcceb6db4147007c",
       "faint_literal_pixel_review": {
         "documentation": "docs/recognition/beams/faint-beam-pixel-evidence.md",
         "reviewed_app_base_commit": "48c8c6157fe509d2d5bd3d32f275b1862ff5e921",
@@ -13345,7 +13356,7 @@
       },
       "local_phase_uniqueness_review": "docs/recognition/beams/local-frame-phase-uniqueness.md",
       "local_phase_uniqueness_app_commit": "de946d8968fa588ae7273095b0d175d48811b924",
-      "standalone_normalized_sha256": "510b72bd12abadcaa1690a7a4f3cd3102fbb623ea0714614922ebec45750c5fb",
+      "standalone_normalized_sha256": "275d3248cbda952874a19f8047c6bb8a79b3f26f7d7b0a69ae75f4e33d1b59f9",
       "scoped_reviewed_app_commit": "22826f3132bdc77f061aac154266044c5b9a3485",
       "reviewed_app_state": "Identical dense-page predicate, supplemental capture and retention of unambiguous existing beam origins.",
       "recognition127_review_note": "Opaque same-capture head/shaft/terminal-beam evidence for distant carets; exact attack/rival handling and unchanged95percent/caretlimits. Semantics-exact period/dash word-context index. Namespace-only Java port, original synthetic identity/rival/limit/oracle controls; no models or layouts changed.",
@@ -13366,7 +13377,7 @@
       "reviewed_source_state": "committed-app-source",
       "physical_staff_beam_review": "Refresh shared attack evidence when both full-sized noteheads on the same authenticated staff attach to one verified shaft in the source and prepared planes. Keep completed measures when the bounded scout cannot finish a later measure.",
       "stem_evidence_review": "Check the staff rule beyond both shafts before promoting a thin line to a beam.",
-      "solo_geometry_and_rhythm_review": "Keep opposing stem evidence separate and follow printed curves and markings on tilted pages."
+      "solo_geometry_and_rhythm_review": "Retry bounded sets of complete systems and map verified beams back to their original note owners."
     },
     "PrintedBoundaryRestInk.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedBoundaryRestInk.java",
