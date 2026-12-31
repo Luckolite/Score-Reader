@@ -65,4 +65,21 @@ public final class QuarterRestOwnershipTest {
             assertFalse(owns(g, true, full, full, -1));
         }
     }
+
+    @Test public void curvedVoiceUsesVerifiedRestColumnAndPreservesOppositeVoices() {
+        var staff = new OmrScoreInterpreter.Staff(120, 160, 10);
+        staff.index = 1;
+        staff.count = 2;
+        staff.bowedPair = StaffPitchTrack.fromVerifiedSamples(List.of(
+                new float[] {100, 120, 10}, new float[] {300, 100, 10}));
+        var bars = List.of(new MeasureRegion(.2f, .8f, 0, 1));
+        var centered = new ScoreRestEvent(0, .1f, .49f, .15f, 1, 2, 1);
+        var raised = new ScoreRestEvent(0, .1f, .38f, .15f, 1, 2, 1);
+        var outside = new ScoreRestEvent(0, .98f, .49f, .15f, 1, 2, 1);
+        assertTrue(OmrScoreInterpreter.restSharesStemVoice(staff, centered, bars, 500, 200, 140, 10, 1));
+        assertFalse(OmrScoreInterpreter.restSharesStemVoice(staff, raised, bars, 500, 200, 140, 10, 1));
+        assertFalse(OmrScoreInterpreter.restSharesStemVoice(staff, outside, bars, 500, 200, 140, 10, 1));
+        staff.bowedPair = null;
+        assertFalse(OmrScoreInterpreter.restSharesStemVoice(staff, centered, bars, 500, 200, 140, 10, 1));
+    }
 }

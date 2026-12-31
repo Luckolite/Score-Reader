@@ -59,4 +59,21 @@ public class DetachedWordHeadTest {
         for (int y = 84; y < 100; y++) Arrays.fill(bridged, y * 240 + 92, y * 240 + 96, (byte) 60);
         assertFalse(OmrScoreInterpreter.joinedWordPair(clear, bridged, 240, 160, 78, 92, 54, 16));
     }
+
+    @Test public void shortDirectionNeedsTheIsolatedWordAndItsDetachedDot() {
+        byte[] gray = new byte[120 * 100];
+        Arrays.fill(gray, (byte) 255);
+        for (int y = 30; y < 56; y++) {
+            Arrays.fill(gray, y * 120 + 40, y * 120 + (y < 39 ? 48 : 65), (byte) 0);
+            if (y >= 39 && y < 54) Arrays.fill(gray, y * 120 + 67, y * 120 + 80, (byte) 0);
+        }
+        byte[] source = gray.clone();
+        for (int y = 41; y < 49; y++) Arrays.fill(source, y * 120 + 64, y * 120 + 68, (byte) 0);
+        assertFalse(OmrScoreInterpreter.dottedDirection(gray, source, 120, 100, 59, 45, 12));
+        for (int y = 31; y < 36; y++) Arrays.fill(gray, y * 120 + 62, y * 120 + 67, (byte) 0);
+        assertTrue(OmrScoreInterpreter.dottedDirection(gray, source, 120, 100, 59, 45, 12));
+        assertFalse(OmrScoreInterpreter.dottedDirection(gray, source, 120, 100, 59, 65, 12));
+        for (int y = 55; y < 90; y++) source[y * 120 + 60] = 0;
+        assertFalse(OmrScoreInterpreter.dottedDirection(gray, source, 120, 100, 59, 45, 12));
+    }
 }

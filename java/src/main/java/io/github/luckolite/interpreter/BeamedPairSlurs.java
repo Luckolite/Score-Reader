@@ -117,6 +117,27 @@ final class BeamedPairSlurs {
                 var b = heads.get(i);
                 var first = notes.get(a.owner());
                 var last = notes.get(b.owner());
+                // Before key context is available, keep the visible arc for pitch classification.
+                if (remaining > 0 && last.tiedFromPrevious() && last.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        && first.staffStep() == last.staffStep() && first.measureIndex() == last.measureIndex()
+                        && first.staffIndex() == last.staffIndex() && first.staffCount() == last.staffCount()
+                        && first.beamCount() >= 2 && first.beamCount() == last.beamCount()
+                        && first.stemDirection() != 0 && first.stemDirection() == last.stemDirection()
+                        && first.kind() == ScoreNoteEvent.Kind.PITCHED && last.kind() == first.kind()
+                        && !a.grace() && !b.grace() && frame.track().verified()
+                        && source.spans().stream().noneMatch(s -> connects(s, page, a, b))
+                        && pending.stream().noneMatch(s -> connects(s, page, a, b))) {
+                    remaining--;
+                    float space = frame.track().at(a.x())[1];
+                    int side = first.stemDirection();
+                    var evidence = alteredUnisonArc(original, prepared, width, height, a.x(), a.y(),
+                            b.x(), b.y(), space, side, page);
+                    if (evidence != null)
+                        pending.add(new ScoreSlurPages.Span("printed-altered-arc:" + page + ":" + a.owner() + ":" + b.owner(),
+                                new ScoreSlurPages.Anchor(page, a.owner()), new ScoreSlurPages.Anchor(page, b.owner()),
+                                side < 0 ? ScoreSlurSpan.Placement.ABOVE : ScoreSlurSpan.Placement.BELOW,
+                                ScoreSlurSpan.LineType.SOLID, List.of(evidence)));
+                }
                 if (!groupedDownstem(a, first) || !groupedDownstem(b, last)
                         || first.measureIndex() != last.measureIndex() || first.staffIndex() != last.staffIndex()
                         || first.staffCount() != last.staffCount() || first.staffStep() - last.staffStep() != 2
@@ -139,6 +160,46 @@ final class BeamedPairSlurs {
         }
         return pending.size() == source.candidates().size() ? source
                 : ScoreSlurSource.capture(source.spans(), pending, List.of(new ScoreSlurPages.Page(page, notes.size())));
+    }
+
+    // Fit a thin bowed stroke in both planes. Allow the accidental to obscure
+    // the centre, but require independent curved arms and white space inside.
+    static ScoreSlurSpan.ArcEvidence alteredUnisonArc(byte[] raw, byte[] gray, int w, int h,
+            float x0, float y0, float x1, float y1, float gap, int side, int page) {
+        float span = x1 - x0;
+        if (gap < 6 || gap > 48 || span < 2 * gap || span > 4 * gap
+                || Math.abs(y1 - y0) > gap * .35f || x0 < 1 || x1 >= w - 1
+                || Math.min(y0, y1) < gap * 2.5f || Math.max(y0, y1) >= h - gap * 2.5f || Math.abs(side) != 1) return null;
+        int radius = Math.max(1, Math.round(gap * .1f));
+        for (int base = Math.round(gap * .75f); base <= gap * 1.25f; base++) {
+            for (int rise = Math.max(3, Math.round(gap * .42f)); rise <= gap * .9f; rise++) {
+                int left = 0, right = 0, crown = 0;
+                for (int i = 1; i < 16; i++) {
+                    float t = i / 16f;
+                    int x = Math.round(x0 + t * span);
+                    int y = Math.round(y0 + t * (y1 - y0) + side * (base + rise * 4 * t * (1 - t)));
+                    int center = y * w + x;
+                    int inside = center - side * Math.round(gap * .43f) * w;
+                    if ((raw[inside] & 255) < 175 || (gray[inside] & 255) < 175) continue;
+                    int outside = center + side * Math.round(gap * .35f) * w;
+                    if ((raw[outside] & 255) < 160 || (gray[outside] & 255) < 160) continue;
+                    for (int dy = -radius; dy <= radius; dy++) {
+                        int pixel = center + dy * w;
+                        if ((raw[pixel] & 255) >= 155 || (gray[pixel] & 255) >= 155) continue;
+                        if (i > 4 && i < 12 && ((raw[pixel] & 255) >= 112
+                                || (gray[pixel] & 255) >= 112)) continue;
+                        if (i <= 4) left++;
+                        else if (i >= 12) right++;
+                        else crown++;
+                        break;
+                    }
+                }
+                if (left == 4 && right == 4 && crown >= 2)
+                    return new ScoreSlurSpan.ArcEvidence(page, x0 / w, (y0 + side * base) / h,
+                            x1 / w, (y1 + side * base) / h);
+            }
+        }
+        return null;
     }
 
     private static boolean groupedDownstem(PrintedSlurOwners.Location head, ScoreNoteEvent note) {

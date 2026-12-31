@@ -565,4 +565,31 @@ public final class MeasuredLedgerOwnershipTest {
         assertTrue(method.invoke(null,new byte[W*H],ink,ink.clone(),W,H,X-15,X+15,90f,16f)==null);
     }
 
+
+    @Test public void countCenteredLedgersBeforeExtrapolatingFromStaffSpacing() {
+        for (int paper : new int[] {240, 143}) {
+            for (int lines : new int[] {1, 2}) {
+                int y = 32, end = y + (lines == 1 ? 36 : 13);
+                int base = (lines == 1 ? y : end) + 17;
+                byte[] ink = paper(paper);
+                for (int row = y; row <= end+10; row++) ink[row*W+X-7] = 25;
+                for (int cy : new int[] {y, end}) {
+                    for (int row = cy-5; row <= cy+5; row++)
+                        Arrays.fill(ink, row*W+X-7, row*W+X+8, (byte)32);
+                    if (cy == end && lines == 1) continue;
+                    for (int row = cy-1; row <= cy+1; row++)
+                        Arrays.fill(ink, row*W+X-12, row*W+X+13, (byte)28);
+                }
+                assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
+                Arrays.fill(ink, base*W+X-32, base*W+X+33, (byte)25);
+                assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 8+2*lines);
+                byte[] cut = ink.clone();
+                for (int row = end+1; row <= end+10; row++) cut[row*W+X-7] = (byte)paper;
+                assertTrue(OmrScoreInterpreter.extendedLedgerColumn(cut,W,H,X,y,end,GAP) == 0);
+                for (int row = y-1; row <= y+1; row++)
+                    Arrays.fill(ink, row*W+X-36, row*W+X+37, (byte)28);
+                assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
+            }
+        }
+    }
 }

@@ -6352,11 +6352,9 @@ final class OmrScoreInterpreter {
                 if (rest.measureIndex() == event.measureIndex()
                         && rest.staffIndex() == event.staffIndex()
                         && rest.staffCount() == event.staffCount()
-                        && (WrittenRestAttackOwnership.restSharesStemVoice(
-                                        rest.pageY() * height,
-                                        restMiddle,
-                                        note.staffGap,
-                                        voiceDirection)
+                        && (restSharesStemVoice(
+                                        restOwner, rest, measures, width, height, restMiddle,
+                                        note.staffGap, voiceDirection)
                                 || dyadFrame != null && dyadFrame.sharesVoice(rest, height, voiceDirection)
                                 || BeamedRestVoice.owns(
                                         rest,
@@ -6396,11 +6394,9 @@ final class OmrScoreInterpreter {
                     if (rest.measureIndex() == event.measureIndex()
                             && rest.staffIndex() == event.staffIndex()
                             && rest.staffCount() == event.staffCount()
-                            && (WrittenRestAttackOwnership.restSharesStemVoice(
-                                    rest.pageY() * height,
-                                    restMiddle,
-                                    note.staffGap,
-                                    voiceDirection)
+                            && (restSharesStemVoice(
+                                    restOwner, rest, measures, width, height, restMiddle,
+                                    note.staffGap, voiceDirection)
                                     || dyadFrame != null && dyadFrame.sharesVoice(rest, height, voiceDirection))
                             && rest.positionInMeasure() < event.positionInMeasure()
                             && WrittenRestAttackOwnership.restIsSeparateAttack(
@@ -6430,11 +6426,9 @@ final class OmrScoreInterpreter {
                     if (rest.measureIndex() == event.measureIndex()
                             && rest.staffIndex() == event.staffIndex()
                             && rest.staffCount() == event.staffCount()
-                            && WrittenRestAttackOwnership.restSharesStemVoice(
-                                    rest.pageY() * height,
-                                    restMiddle,
-                                    note.staffGap,
-                                    voiceDirection)
+                            && restSharesStemVoice(
+                                    restOwner, rest, measures, width, height, restMiddle,
+                                    note.staffGap, voiceDirection)
                             && rest.positionInMeasure() < event.positionInMeasure() - .018f
                             && WrittenRestAttackOwnership.restIsSeparateAttack(
                                     rest,
@@ -10396,6 +10390,39 @@ final class OmrScoreInterpreter {
                 && detachedWordInk(raw, w, h, x, y, top, gap * 1.1f);
     }
 
+    // Blur can fuse a short italic direction into a single patch. Require an isolated
+    // source contour and an independently resolved ascender, dot and baseline letter.
+    static boolean dottedDirection(byte[] gray, byte[] source, int width, int height,
+            int x, int y, float gap) {
+        if (gray == source || !sameRaster(gray, source)) return false;
+        int radius = Math.round(2.75f * gap);
+        for (var word : PrintedTempoInk.scanCompleteComponents(source, width, height,
+                x - radius, x + radius, y - radius, y + radius)) {
+            int w = word.width(), h = word.height();
+            if (h < 1.5f * gap || h > 2.85f * gap || w < 1.3f * h || w > 1.9f * h
+                    || x < word.left + .35f * w || x > word.left + .62f * w
+                    || y < word.top + .4f * h || y > word.bottom
+                    || word.area < .37f * w * h || word.area > .73f * w * h) continue;
+            int margin = Math.round(.2f * gap);
+            boolean body = false, dot = false, last = false;
+            for (var glyph : PrintedTempoInk.scanCompleteComponents(gray, width, height,
+                    word.left - margin, word.right + margin, word.top - margin, word.bottom + margin)) {
+                float left = (glyph.left - word.left) / (float) w;
+                float top = (glyph.top - word.top) / (float) h;
+                float baseline = (word.bottom - glyph.bottom) / (float) h;
+                if (left < .1f && top < .12f && baseline < .12f && glyph.width() >= .50f * w
+                        && glyph.width() <= .7f * w && x <= glyph.right && y <= glyph.bottom) body = true;
+                if (left > .48f && left < .65f && top < .18f && glyph.width() > .10f * h
+                        && glyph.width() < .30f * h && glyph.height() > .1f * h
+                        && glyph.height() < .30f * h && glyph.bottom < y) dot = true;
+                if (left > .62f && top > .18f && top < .48f && baseline < .2f
+                        && glyph.width() > .22f * w && glyph.right >= word.right - margin) last = true;
+            }
+            if (body && dot && last) return true;
+        }
+        return false;
+    }
+
     private static boolean detachedWordHead(byte[] gray, byte[] source, int width, int height,
             Component head, Staff staff) {
         // A curled line can place words above the stave inside the
@@ -10410,6 +10437,10 @@ final class OmrScoreInterpreter {
                     && attachedRawStem(source, width, height, head, phase[1]) == null) return true;
         }
         float gap = staff.pitchGap;
+        if (gap >= 9 && gap <= 36 && head.centerY < staff.top - 2 * gap
+                && head.centerY > staff.top - 4.5f * gap && head.area < 1.9f * gap * gap
+                && dottedDirection(gray, source, width, height, Math.round(head.centerX),
+                        Math.round(head.centerY), gap)) return true;
         if (gap < 9 || gap > 36 || !sameRaster(gray, source)
                 || head.area > gap * gap * .8f || head.maxX - head.minX > gap * 1.25f
                 || head.maxY - head.minY > gap) return false;
@@ -37149,6 +37180,22 @@ final class OmrScoreInterpreter {
         return StaffPitchTrack.fromVerifiedSamples(points);
     }
 
+    // A curved system can depart several spaces from its nominal pitch track.
+    // Compare the rest to the same measured rules as pitch, at the rest's column.
+    static boolean restSharesStemVoice(Staff owner, ScoreRestEvent rest, List<MeasureRegion> measures,
+            int width, int height, float middle, float gap, int direction) {
+        if (owner.bowedPair != null && owner.index == rest.staffIndex() && owner.count == rest.staffCount()) {
+            var bar = measures.get(rest.measureIndex());
+            float x = width * (bar.left() + (bar.right() - bar.left()) * rest.positionInMeasure());
+            if (curvedPairAt(owner, x)) {
+                float[] fit = owner.bowedPair.at(x);
+                gap = fit[1];
+                middle = fit[0] - 2 * gap;
+            }
+        }
+        return WrittenRestAttackOwnership.restSharesStemVoice(rest.pageY() * height, middle, gap, direction);
+    }
+
     // Each local fit uses both sides of its center. Stay inside its sampled ink.
     private static boolean curvedPairAt(Staff staff, float x) {
         var track = staff.bowedPair;
@@ -38888,17 +38935,25 @@ final class OmrScoreInterpreter {
             Staff staff, List<Component> heads) {
         float gap = staff.pitchGap;
         if (!(gap >= 10 && gap <= 24) || raw == gray || !sameRaster(gray, raw)
-                || staff.top - head.centerY < .86f * gap || staff.top - head.centerY > 2.5f * gap
+                || staff.top - head.centerY < .86f * gap || staff.top - head.centerY > 2.92f * gap
                 || head.area < .52f * gap * gap || head.area > 2.65f * gap * gap) return 0;
-        Component lower = null;
+        Component lower = null, adjacent = null;
         for (var p : heads) {
             float dy = p.centerY - head.centerY;
+            if (dy >= .88f * gap && dy <= 1.36f * gap && Math.abs(p.centerX - head.centerX) <= .25f * gap
+                    && p.area >= .5f * gap * gap && p.area <= 2.65f * gap * gap
+                    && p.centerY < staff.top - .68f * gap) {
+                if (adjacent != null) return 0;
+                adjacent = p;
+            }
             if (dy < 1.76f * gap || dy > 3.42f * gap || Math.abs(p.centerX - head.centerX) > .34f * gap
                     || p.area < .5f * gap * gap || p.area > 2.65f * gap * gap
                     || p.centerY < staff.top - .22f * gap || p.centerY > staff.top + 2 * gap) continue;
             if (lower != null) return 0;
             lower = p;
         }
+        if (adjacent != null && lower == null) lower = adjacent;
+        else if (staff.top - head.centerY > 2.5f * gap) return 0;
         if (lower == null) return 0;
         int x = Math.round(head.centerX), y = Math.round(head.centerY), end = Math.round(lower.centerY);
         int step = extendedLedgerColumn(gray, w, h, x, y, end, gap);
@@ -38908,15 +38963,25 @@ final class OmrScoreInterpreter {
     static int extendedLedgerColumn(byte[] ink, int w, int h, int x, int y, int end, float gap) {
         if (ink == null || ink.length != (long) w*h || !(gap >= 10 && gap <= 24)
                 || x < 2.5f*gap || x + 2.5f*gap >= w || y < gap || y + 5*gap >= h
-                || end < y + 1.7f*gap || end > y + 3.5f*gap) return 0;
+                || end < y + .8f*gap || end > y + 3.5f*gap) return 0;
+        boolean stacked = end <= y + 1.4f * gap;
+        if (!stacked && end < y + 1.7f * gap) return 0;
+        boolean centered = (stacked || end >= y + 2.6f * gap)
+                && throughLedger(ink, w, x, y, gap)
+                && (!stacked || throughLedger(ink, w, x, end, gap))
+                && widenedLedgerBase(ink, w, x, stacked ? end : y, gap);
+        if (stacked && !centered) return 0;
+        // Shaded paper can be darker than the ordinary shaft cutoff.
+        int shaftInk = centered ? 110 : 145;
         int finish = end + Math.round(.65f*gap);
         boolean joined = false;
         for (int d = Math.round(.32f*gap); d <= .86f*gap; d++) {
             int hits = 0;
-            for (int row = y; row <= finish; row++) if ((ink[row*w+x-d]&255) < 145) hits++;
+            for (int row = y; row <= finish; row++) if ((ink[row*w+x-d]&255) < shaftInk) hits++;
             if (hits >= .86f*(finish-y+1)) { joined = true; break; }
         }
         if (!joined) return 0;
+        if (centered) return stacked ? 12 : 10;
         int radius = Math.round(.82f*gap);
         int first = h, last = -1;
         int middle = 0;
@@ -38949,6 +39014,40 @@ final class OmrScoreInterpreter {
             if (!ruled) return 0;
         }
         return 11;
+    }
+
+    // Count a through-ledger only if both wings terminate before the staff
+    // flanks. The rule below must extend across both flanks at the same level.
+    private static boolean throughLedger(byte[] ink, int w, int x, int y, float gap) {
+        int span = Math.round(.9f * gap), flank = Math.round(1.47f * gap);
+        int rows = 0;
+        for (int j = -Math.round(.22f * gap); j <= .22f * gap; j++) {
+            int p = (y + j) * w + x;
+            int paper = Math.min(ink[p - flank] & 255, ink[p + flank] & 255);
+            int threshold = Math.min(145, paper - 35);
+            int dark = 0;
+            for (int i = -span; i <= span; i++)
+                if ((ink[p + i] & 255) < threshold) dark++;
+            rows = paper >= 125 && dark >= .90f * (2 * span + 1) ? rows + 1 : 0;
+            if (rows >= 2) return true;
+        }
+        return false;
+    }
+
+    private static boolean widenedLedgerBase(byte[] ink, int w, int x, int y, float gap) {
+        int near = Math.round(1.4f * gap), far = Math.round(2.18f * gap);
+        int a = -1, b = -1;
+        for (int j = Math.round(1.08f * gap); j <= 1.78f * gap; j++) {
+            int p = (y + j) * w + x, left = 0, right = 0;
+            for (int d = near; d <= far; d++) {
+                if ((ink[p - d] & 255) < 110) left++;
+                if ((ink[p + d] & 255) < 110) right++;
+            }
+            if (left >= .8f * (far - near + 1)) a = j;
+            if (right >= .8f * (far - near + 1)) b = j;
+            if (a >= 0 && b >= 0 && Math.abs(a - b) <= .22f * gap) return true;
+        }
+        return false;
     }
 
     private static int expandedTrebleLedgerDyad(byte[] gray, byte[] original, int width, int height,
