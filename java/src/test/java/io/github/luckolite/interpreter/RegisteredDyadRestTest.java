@@ -734,6 +734,11 @@ public final class RegisteredDyadRestTest {
     }
 
     private List<ScoreRestEvent> alternating(int[] steps, boolean reverse, List<ScoreRestEvent> prior) throws Exception {
+        return alternating(steps, reverse, prior, 1);
+    }
+
+    private List<ScoreRestEvent> alternating(int[] steps, boolean reverse, List<ScoreRestEvent> prior,
+            int terminalBeam) throws Exception {
         var printed = new java.util.ArrayList<>();
         var notes = new java.util.ArrayList<ScoreNoteEvent>();
         var recovered = new java.util.ArrayList<ScoreRestEvent>();
@@ -743,6 +748,8 @@ public final class RegisteredDyadRestTest {
             int y = Y + GAP - step * GAP / 2 + (step < 0 ? 4 : 0);
             var n = new ScoreNoteEvent(0, x / (float) W, step, 0, 1, y / (float) H, false, 0,
                     1, 2, 0, 1, 0, 0, 30).withStemDirection(reverse && i == 0 ? -1 : 1);
+            if (terminalBeam == 2 && i == 2) n = n.withBeamAndStem(2, 1, 0);
+            if (terminalBeam == 0 && i == 4) n = n.withBeamAndStem(0, 1, 1);
             if (!prior.isEmpty() && i >= 2) n = n.withFollowingRest(.5f);
             notes.add(n);
             printed.add(IncomingTieGridScenes.make("DetectedNote", n,
@@ -751,12 +758,16 @@ public final class RegisteredDyadRestTest {
         }
         var method = OmrScoreInterpreter.class.getDeclaredMethod("alternatingChordRests", List.class, List.class,
                 int.class, int.class, MeasureRegion.class, List.class, List.class,
-                byte[].class, byte[].class, int.class, int.class);
+                byte[].class, byte[].class, int.class, int.class, java.util.Map.class);
         method.setAccessible(true);
         boolean accepted = (boolean) method.invoke(null, printed, notes, 0, steps.length,
-                new MeasureRegion(0, 1, 0, 1), prior, recovered, gray, raw, W, H);
+                new MeasureRegion(0, 1, 0, 1), prior, recovered, gray, raw, W, H, new java.util.IdentityHashMap<>());
         for (int i = 0; i < notes.size(); i++)
             assertEquals(accepted || i >= 2 && !prior.isEmpty() ? .5 : 0, notes.get(i).followingRestBeats(), 0);
+        if (accepted) for (var n : notes) {
+            assertEquals(1, n.beamCount());
+            assertEquals(0, n.unbeamedDurationBeats(), 0);
+        }
         return recovered;
     }
 
@@ -780,5 +791,26 @@ public final class RegisteredDyadRestTest {
         assertTrue(alternating(steps, false, List.of()).isEmpty());
         rest(gray, 114, Y);
         assertTrue(alternating(steps, false, List.of()).isEmpty());
+    }
+
+    @Test public void mixedStackNeedsOneAttachedFlagAcrossBothPlanes() throws Exception {
+        rest(gray, 114, Y);
+        int[] steps = {0, -4, 5, 0, -4};
+        for (int y = 14; y <= 114; y++) {
+            int at = y * W + 82;
+            Arrays.fill(gray, at - 1, at + 2, (byte) 0);
+            if (y >= 26 && y <= 29) Arrays.fill(gray, at, at + 12, (byte) 0);
+            if (y >= 30 && y <= 51) gray[at + 11] = 0;
+        }
+        System.arraycopy(gray, 0, raw, 0, gray.length);
+        assertEquals(2, alternating(steps, false, List.of(), 2).size());
+        assertEquals(2, alternating(steps, false, List.of(), 0).size());
+        for (int y = 31; y <= 37; y++)
+            Arrays.fill(raw, y * W + 82, y * W + 94, (byte) 0);
+        assertTrue(alternating(steps, false, List.of(), 2).isEmpty());
+        System.arraycopy(gray, 0, raw, 0, gray.length);
+        for (int y = 88; y <= 98; y++)
+            Arrays.fill(raw, y * W + 80, y * W + 85, (byte) 255);
+        assertTrue(alternating(steps, false, List.of(), 0).isEmpty());
     }
 }

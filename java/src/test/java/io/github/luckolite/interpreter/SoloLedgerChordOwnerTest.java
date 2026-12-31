@@ -92,4 +92,38 @@ public final class SoloLedgerChordOwnerTest {
         assertFalse(testOwner(false, false, true, true, 192));
         assertFalse(testOwner(false, false, false, false, 192));
     }
+
+    @Test public void midpointCanRetainASharedShaftAcrossBothLedgerRules() throws Exception {
+        var lower = head(155);
+        var partner = head(112);
+        var labels = new byte[W * H];
+        var ink = new byte[W * H];
+        Arrays.fill(ink, (byte) 255);
+        for (int y : new int[] {128, 144}) {
+            Arrays.fill(ink, y * W + X - 16, y * W + X + 17, (byte) 20);
+        }
+        for (int y = 71; y <= 155; y++) {
+            Arrays.fill(ink, y * W + X + 8, y * W + X + 11, (byte) 20);
+            labels[y * W + X + 9] = OmrMeasurePostProcessor.STEM_OR_REST;
+        }
+        for (int y : new int[] {112, 155})
+            for (int j = -7; j <= 7; j++)
+                for (int i = -10; i <= 10; i++)
+                    if (i * i * .01 + j * j / 49.0 <= 1) ink[(y + j) * W + X + i] = 20;
+        var read = OmrScoreInterpreter.class.getDeclaredMethod("midpointLedgerDyad",
+                byte[].class, byte[].class, byte[].class, int.class, int.class,
+                lower.getClass(), float[].class, List.class);
+        read.setAccessible(true);
+        var heads = List.of(partner, lower);
+        byte[] original = ink.clone();
+        assertTrue((boolean) read.invoke(null, labels, ink, original, W, H, lower, new float[]{112f, 16f}, heads));
+        assertFalse((boolean) read.invoke(null, labels, ink, original, W, H, lower, new float[]{112f, 16f},
+                List.of(partner, lower, head(113))));
+        Arrays.fill(original, W * 128 + X - 16, W * 128 + X + 17, (byte) 255);
+        assertFalse((boolean) read.invoke(null, labels, ink, original, W, H, lower, new float[]{112f, 16f}, heads));
+        original = ink.clone();
+        for (int y = 130; y < 141; y++)
+            Arrays.fill(original, y * W + X + 8, y * W + X + 11, (byte) 255);
+        assertFalse((boolean) read.invoke(null, labels, ink, original, W, H, lower, new float[]{112f, 16f}, heads));
+    }
 }

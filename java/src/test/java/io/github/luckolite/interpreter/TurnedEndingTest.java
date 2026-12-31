@@ -313,7 +313,7 @@ public class TurnedEndingTest {
         return RepeatBarlineNoteAliases.lowerRepeatWing(ink, raw, W, H, 853, 152, 16, x, 202);
     }
 
-    @Test public void ledgerHeadNeedsBothMirroredStripePairsAndClosingDotsToBeExcluded() {
+    private static byte[] stripedRepeat() {
         byte[] ink = page();
         for (int side : new int[]{-1, 1}) {
             for (int dx = -9; dx <= 9; dx++) {
@@ -322,6 +322,31 @@ public class TurnedEndingTest {
                 rect(ink, 837 + dx, y + 2, 1, 7, 20);
             }
         }
+        return ink;
+    }
+
+    private static boolean wingRest(byte[] a, byte[] b, int x, int y, int span) {
+        return RepeatBarlineNoteAliases.ownsWingRest(a, b, W, H, 853, 152, 16, x, y, span);
+    }
+
+    @Test public void mergedClosingWingMustReachTheDotOnBothRasters() {
+        byte[] ink = stripedRepeat();
+        assertEquals(true, wingRest(ink, ink.clone(), 839, 121, 54));
+        assertEquals(true, wingRest(ink, ink.clone(), 839, 183, 54));
+        assertEquals(false, wingRest(ink, ink.clone(), 839, 152, 54));
+        assertEquals(false, wingRest(ink, ink.clone(), 821, 121, 54));
+        assertEquals(false, wingRest(ink, ink.clone(), 839, 121, 25));
+        assertEquals(false, wingRest(ink, ink, 839, 121, 54));
+        for (int y : new int[]{88, 138, 188}) {
+            byte[] partial = ink.clone();
+            rect(partial, 825, y, 22, 28, 255);
+            assertEquals(false, wingRest(ink, partial, 839, 121, 54));
+            assertEquals(false, wingRest(partial, ink, 839, 121, 54));
+        }
+    }
+
+    @Test public void ledgerHeadNeedsBothMirroredStripePairsAndClosingDotsToBeExcluded() {
+        byte[] ink = stripedRepeat();
         assertEquals(true, lowerWing(ink, ink.clone(), 837));
         var following = new MeasureRegion(837f / W, 970f / W, 90f / H, 214f / H);
         assertEquals(true, RepeatBarlineNoteAliases.lowerRepeatWingAtEdge(

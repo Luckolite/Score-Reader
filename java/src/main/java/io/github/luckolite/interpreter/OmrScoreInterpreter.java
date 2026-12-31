@@ -2839,6 +2839,7 @@ final class OmrScoreInterpreter {
 
             Staff chordOwner=retainContinuationChordOwner(labels,gray,annotationGray,width,height,head,staff,staffs,heads);
             boolean supportedContinuationChord=chordOwner!=staff;
+            boolean midpointLedger = false;
             staff = locallyResolved.isEmpty() ? chordOwner
                     : localRegionStaff(locallyResolved, head, chordOwner, labels, annotationGray, gray, width, height);
 
@@ -2949,6 +2950,15 @@ final class OmrScoreInterpreter {
                 if (!unpitched && retainedSoloDyad(labels, gray, annotationGray, width, height,
                         head, staff, physicalStaff, staffs, heads)) {
                     physicalStaff = staff;
+                    supportedContinuationChord = true;
+                } else if (!unpitched && staff != physicalStaff && physicalStaff != null
+                        && staff.count == 1 && physicalStaff.count == 1 && staff.bottom < head.centerY
+                        && physicalStaff.top > head.centerY && gray != annotationGray && sameRaster(gray, annotationGray)
+                        && Math.abs(physicalStaff.top + staff.bottom - 2 * head.centerY) <= .30f * staff.gap
+                        && midpointLedgerDyad(labels, gray, annotationGray, width, height, head,
+                                ownedHeadPitch(labels, gray, width, height, staff, head), heads)) {
+                    physicalStaff = staff;
+                    midpointLedger = true;
                     supportedContinuationChord = true;
                 } else if (!unpitched && supportedDistantOwner(labels, gray, annotationGray, width, height,
                         head, staff, physicalStaff)) physicalStaff = staff;
@@ -3472,6 +3482,7 @@ final class OmrScoreInterpreter {
                     && pairedSpaceAboveFirstLedger(gray, annotationGray, width, height, head, localPitch[0],
                             localGap);
             if (upperLedgerSpace) step = 11;
+            if (midpointLedger && step == -6) step = -5;
             if (hookedStep != 0) step = hookedStep;
             if (hookedStep == 12) hookedHeads.put(head, physicalStaff.pitchGap);
             if (!unpitched && staff.count == 2 && staff.index == 0 && step == -3
@@ -8826,9 +8837,15 @@ final class OmrScoreInterpreter {
                 float x = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * width;
                 float y = rest.pageY() * height;
                 var staff = nearestHeadStaff(staffs, y);
-                if (staff != null && staff.count == 1 && CaptionedRepeatEdge.ownsQuarterRest(
-                        prepared, source, width, height, bar.left() * width, x, y,
-                        rest.pageHeight() * height, headerPrintedFrame(staff, x).gap)) continue;
+                if (staff != null && staff.count == 1) {
+                    var frame = headerPrintedFrame(staff, x);
+                    float span = rest.pageHeight() * height;
+                    if (CaptionedRepeatEdge.ownsQuarterRest(prepared, source, width, height,
+                            bar.left() * width, x, y, span, frame.gap)) continue;
+                    if (rest.durationBeats() == 1 && RepeatBarlineNoteAliases.ownsWingRest(
+                            prepared, source, width, height, bar.right() * width,
+                            frame.pitchBottom - 2 * frame.pitchGap, frame.gap, x, y, span)) continue;
+                }
             }
             recovered.add(RepeatedQuarterRestTurns.printedDuration(
                     rest, measures, restStaffs, prepared, source, width, height));
@@ -15688,7 +15705,7 @@ final class OmrScoreInterpreter {
 
     private static boolean alternatingChordRests(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
             int start, int end, MeasureRegion bar, List<ScoreRestEvent> existing, List<ScoreRestEvent> recovered,
-            byte[] gray, byte[] raw, int w, int h) {
+            byte[] gray, byte[] raw, int w, int h, Map<Component, Integer> repaired) {
         if (end - start < 4 || end - start > 8 || gray == raw || !sameRaster(gray, raw)) return false;
         float gap = printed.get(start).staffGap;
         if (!(gap >= 9 && gap <= 24)) return false;
@@ -15701,7 +15718,7 @@ final class OmrScoreInterpreter {
         if (x1 - x0 < 3 * gap || x1 - x0 > 9 * gap) return false;
         // Compare heads on the same staff step. A different first head in the
         // second chord would turn a ledger-line pitch error into a false slope.
-        int anchor = -1, common = 0;
+        int anchor = -1, common = 0, dissent = -1;
         boolean middleAttached = false, endAttached = false;
         float rise = 0;
         for (int i = start; i < end; i++) {
@@ -15713,9 +15730,15 @@ final class OmrScoreInterpreter {
                 n = n.withFollowingRest(0);
             }
             if (n.staffCount() != 1 || !regularDenseBeamHead(n) || n.tiedFromPrevious() || n.boundaryTies() != 0
-                    || n.stemDirection() != 1 || n.beamCount() != 1 || n.unbeamedDurationBeats() != 0
+                    || n.stemDirection() != 1
                     || Math.abs(p.head.centerX - (i < split ? x0 : x1)) > .4f * gap
                     || Math.abs(p.staffGap - gap) > gap * .12f) return false;
+            if (n.beamCount() != 1 || n.unbeamedDurationBeats() != 0) {
+                if (i < split || end - split < 3 || dissent >= 0
+                        || !(n.beamCount() == 2 && n.unbeamedDurationBeats() == 0
+                                || n.beamCount() == 0 && n.unbeamedDurationBeats() == 1)) return false;
+                dissent = i;
+            }
             for (int j = start; j < i; j++) {
                 if (notes.get(j).staffStep() != n.staffStep()) continue;
                 if (i < split || j >= split) return false;
@@ -15753,12 +15776,37 @@ final class OmrScoreInterpreter {
             else return false;
         }
         if (middleSeen && endSeen || middleAttached && !middleSeen || endAttached && !endSeen) return false;
+        if (dissent >= 0) {
+            Component upper = printed.get(split).head, lower = upper;
+            for (int i = split + 1; i < end; i++) {
+                var c = printed.get(i).head;
+                if (c.centerY < upper.centerY) upper = c;
+                if (c.centerY > lower.centerY) lower = c;
+            }
+            if (!singleStackFlag(gray, raw, w, h, upper, lower, gap)) return false;
+            notes.set(dissent, notes.get(dissent).withBeamAndStem(1, 1, 0));
+            repaired.put(printed.get(dissent).head, 1);
+        }
         if (!middleSeen) recovered.add(inner);
         if (!endSeen) recovered.add(tail);
         alignChordAttack(notes, start, split);
         alignChordAttack(notes, split, end);
         for (int i = start; i < end; i++) notes.set(i, notes.get(i).withFollowingRest(.5f));
         return true;
+    }
+
+
+
+    private static boolean singleStackFlag(byte[] gray, byte[] raw, int w, int h,
+            Component upper, Component lower, float gap) {
+        var shaft = fittedDyadShaft(gray, raw, w, h, upper, lower, gap, 32, 2.5f);
+        if (shaft == null) return false;
+        // On a small staff a single pixel can move a sample onto a rule.
+        // Check the adjacent integer scale on the same fitted stem.
+        int x = shaft.x + Math.round(gap * shaft.lean);
+        return singleDyadHook(gray, raw, w, Math.round(upper.centerY - 3.5f * gap), x, shaft.lean, gap)
+                || singleDyadHook(gray, raw, w, Math.round(upper.centerY - 3.6f * (int) gap),
+                        x, shaft.lean, (int) gap);
     }
 
     private static boolean chordGapRest(List<DetectedNote> printed, List<ScoreNoteEvent> notes,
@@ -15825,7 +15873,7 @@ final class OmrScoreInterpreter {
             if (end-start==6 && m>=0 && m<bars.size() && cutBeforeDyadRails(printed, notes, start,
                     bars.get(m), existing, recovered, gray, raw, w, h, repaired)) continue;
             if (m >= 0 && m < bars.size() && alternatingChordRests(printed, notes, start, end, bars.get(m),
-                    existing, recovered, gray, raw, w, h)) continue;
+                    existing, recovered, gray, raw, w, h, repaired)) continue;
             if (m >= 0 && m < bars.size() && chordGapRest(printed, notes, start, end, bars.get(m),
                     existing, recovered, labels, gray, raw, w, h)) continue;
             if (end - start >= 7 && end - start <= 10 && m >= 0 && m < bars.size()
@@ -36056,6 +36104,42 @@ final class OmrScoreInterpreter {
         float[] local = ownedHeadPitch(labels, ink, w, h, owner, head);
         if (nearest.top - head.centerY < head.centerY - local[0]) return false;
         return sharedSoloLedgerChord(labels, ink, raw, w, h, head, owner, nearest, staffs, heads, true);
+    }
+
+    // A fractional shift past the midpoint of adjacent solo systems can flip
+    // the nearest row. Require an uninterrupted upstem into a staff-line
+    // partner and two short ledger rules in both images before retaining it.
+    private static boolean midpointLedgerDyad(byte[] labels, byte[] ink, byte[] raw, int w, int h,
+            Component head, float[] frame, List<Component> heads) {
+        float bottom = frame[0], gap = frame[1];
+        if (!(gap >= 10 && gap <= 24) || head.area < .6f * gap * gap
+                || Math.abs(head.centerY - bottom - gap * 2.5f) > .38f * gap
+                || attachedStemReach(labels, w, h, head, gap, false) >= .45f * gap) return false;
+        Component partner = null;
+        for (var peer : heads) {
+            if (Math.abs(peer.centerX - head.centerX) > .24f * gap
+                    || Math.abs(peer.centerY - bottom) > .32f * gap
+                    || peer.area < .6f * gap * gap) continue;
+            if (partner != null) return false;
+            partner = peer;
+        }
+        if (partner == null || fittedDyadShaft(ink, raw, w, h, partner, head, gap, 32, 2.5f) == null)
+            return false;
+        return lowerLedgerRules(ink, w, h, head, partner, gap, true)
+                && lowerLedgerRules(raw, w, h, head, partner, gap, false);
+    }
+
+    private static boolean lowerLedgerRules(byte[] ink, int w, int h,
+            Component head, Component partner, float gap, boolean prepared) {
+        if (!FilledSparseBeamHead.completeInterior(ink, w, h, head.centerX, head.centerY, gap)
+                || !FilledSparseBeamHead.completeInterior(ink, w, h, partner.centerX, partner.centerY, gap)) return false;
+        for (int i = 1; i <= 2; i++) {
+            float row = printedLedgerLine(ink, w, h, head, partner.centerY + i * gap, gap, true);
+            // Only the contrast-corrected image supports a fixed background threshold.
+            if (!Float.isFinite(row) || prepared && !shortLedgerRule(ink, w, Math.round(row), head, gap)) return false;
+            if (i == 2 && (head.centerY - row < .35f * gap || head.centerY - row > .85f * gap)) return false;
+        }
+        return !Float.isFinite(printedLedgerLine(ink, w, h, head, head.centerY, gap, true));
     }
 
     // A short line between solo systems can match the following system's

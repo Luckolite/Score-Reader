@@ -1002,11 +1002,26 @@ final class RepeatBarlineNoteAliases {
     // their mirror below. The lower pair can merge into one apparent ledger note.
     static boolean lowerRepeatWing(byte[] ink, byte[] raw, int w, int h,
             float right, float middle, float gap, float hx, float hy) {
+        return repeatWing(ink, raw, w, h, right, middle, gap, hx, hy, 1, 0);
+    }
+
+    // A merged wing and repeat dot can look like a quarter rest. The inner
+    // end must reach the dot, the outer end must cover the paired stripes.
+    static boolean ownsWingRest(byte[] ink, byte[] raw, int w, int h, float right, float middle,
+            float gap, float x, float y, float span) {
+        if (x > right || x < right - 2 * gap || span < 2.55f * gap || span > 4.2f * gap) return false;
+        int side = y < middle ? -1 : 1;
+        float wing = y + side * (span * .5f - .45f * gap);
+        return repeatWing(ink, raw, w, h, right, middle, gap, x, wing, side, y - side * span * .5f);
+    }
+
+    private static boolean repeatWing(byte[] ink, byte[] raw, int w, int h, float right, float middle,
+            float gap, float hx, float hy, int side, float dotEnd) {
         if (ink == null || raw == null || ink == raw || w <= 0 || h <= 0
                 || (long) w * h > Math.min(ink.length, raw.length)
                 || !(gap >= 8 && gap <= 24 && right >= 10 * gap && right < w - 6 * gap
                 && middle >= 8 * gap && middle < h - 8 * gap
-                && Math.abs(hx - right) <= gap * 2.6f && hy >= middle + gap && hy <= middle + 5 * gap)) {
+                && Math.abs(hx - right) <= gap * 2.6f && side * (hy - middle) >= gap && side * (hy - middle) <= 5 * gap)) {
             return false;
         }
         var prepared = wingEdge(ink, w, h, right, middle, gap);
@@ -1016,9 +1031,12 @@ final class RepeatBarlineNoteAliases {
                 || Math.abs(prepared.dots().center() - source.dots().center()) > gap * .3f) return false;
         float x = (prepared.dots().x() + source.dots().x()) * .5f;
         float y = (prepared.dots().center() + source.dots().center()) * .5f;
-        if (Math.abs(hx - x) > gap * .9f || hy - y < gap * 2.3f || hy - y > gap * 3.95f) return false;
-        return wingStripes(ink, raw, w, gap, x, y, 1, hx, hy)
-                && wingStripes(ink, raw, w, gap, x, y, -1, hx, hy);
+        float distance = side * (hy - y);
+        if (Math.abs(hx - x) > gap * .9f || distance < gap * 2.3f || distance > gap * 3.95f) return false;
+        if (dotEnd != 0 && (Math.abs(dotEnd - y - side * .5f * gap) > .55f * gap
+                || hx < x - .2f * gap || hx > Math.min(prepared.x(), source.x()) * w)) return false;
+        return wingStripes(ink, raw, w, gap, x, y, 1, hx, hy, side)
+                && wingStripes(ink, raw, w, gap, x, y, -1, hx, hy, side);
     }
 
     private static CaptionedRepeatEdge.Witness wingEdge(byte[] ink, int w, int h,
@@ -1031,14 +1049,14 @@ final class RepeatBarlineNoteAliases {
     }
 
     private static boolean wingStripes(byte[] ink, byte[] raw, int w, float gap, float dx, float dy,
-            int side, float hx, float hy) {
+            int side, float hx, float hy, int owner) {
         int span = Math.round(gap * .30f), outer = Math.round(gap * .67f);
         int stripe = span * w, flank = outer * w;
         for (int x = Math.round(dx - gap * .36f); x <= dx + gap * .63f; x++) {
-            if (side > 0 && Math.abs(hx - x) > .49f * gap) continue;
+            if (side == owner && Math.abs(hx - x) > .49f * gap) continue;
             for (int d = Math.round(2.55f * gap); d < 3.70f * gap; d++) {
                 int y = Math.round(dy) + side * d;
-                if (side > 0 && Math.abs(hy - y) > .55f * gap) continue;
+                if (side == owner && Math.abs(hy - y) > .55f * gap) continue;
                 for (int divisor = 2; divisor <= 3; divisor++) {
                     int covered = 0, separated = 0;
                     for (int i = -span; i <= span; i++) {
