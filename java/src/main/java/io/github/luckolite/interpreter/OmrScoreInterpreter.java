@@ -3206,6 +3206,8 @@ final class OmrScoreInterpreter {
                             head, physicalStaff, staff, heads, measures)) == 0
                     && !fixedPhaseUpperLedgerShaft(labels, gray, annotationGray, width, height, head,
                             physicalStaff, staff)
+                    && (unpitched || (highBass = slopedBassLedger(labels, gray, annotationGray,
+                            width, height, head, staff)) == null)
                     && !slashedGraceLedgerChain(
                             gray, annotationGray, width, height, head, physicalStaff, staff,
                             staffs, heads, measures)
@@ -5057,7 +5059,8 @@ final class OmrScoreInterpreter {
                 beamCount = 3;
                 unbeamedDuration = 0;
             }
-            if (highBass != null && highBass.isolatedQuarter()) {
+            if (bareBassQuarter(labels, gray, annotationGray, width, height, head, staff, highBass,
+                    unpitched, step, beamCount)) {
                 beamCount = 0;
                 unbeamedDuration = ScoreNoteEvent.DURATION_QUARTER;
             }
@@ -5183,7 +5186,7 @@ final class OmrScoreInterpreter {
                 unbeamedDuration = 0;
             }
             if (!unpitched && staff.count == 2 && (step == 12 || step == 13))
-                step = pairedLedgerStep(gray, annotationGray, width, height, Math.round(head.centerX),
+                step = pairedLedgerStep(labels, gray, annotationGray, width, height, Math.round(head.centerX),
                         Math.round(head.centerY), localGap, step, staff.index, writtenAccidental);
             if (staff.count == 2 && longLedgerSteps.containsKey(head)) { beamCount = 1; unbeamedDuration = 0; }
             if (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY && !unpitched
@@ -37138,10 +37141,13 @@ final class OmrScoreInterpreter {
     // Recheck the final paired pitch, including heads admitted by paths
     // that bypass the initial staff-ledger estimate. Require both images
     // to show the same short ledgers followed by a continuous staff rule.
-    static int pairedLedgerStep(byte[] gray, byte[] raw, int w, int h, int x, int y,
+    static int pairedLedgerStep(byte[] labels, byte[] gray, byte[] raw, int w, int h, int x, int y,
             float gap, int step, int staffIndex, int accidental) {
         if (gray == raw || !sameRaster(gray, raw) || step != 12 && step != 13) return step;
         boolean flat = staffIndex == 1 && step == 13 && accidental == ScoreNoteEvent.ACCIDENTAL_FLAT;
+        if (step == 13 && staffIndex == 0 && stackedLedgerHead(labels,w,h,x,y,gap)
+                && spreadUpperLedgers(gray,w,h,x,y,gap,step,false,true)
+                && spreadUpperLedgers(raw,w,h,x,y,gap,step,false,true)) return 12;
         if (!spreadUpperLedgers(gray, w, h, x, y, gap, step, flat)) return step;
         if (spreadUpperLedgers(raw, w, h, x, y, gap, step, flat)) return step - 1;
         // A thick edge on the unprocessed image can encroach on a space.
@@ -37152,6 +37158,19 @@ final class OmrScoreInterpreter {
         return step;
     }
 
+    // Small heads above a full-size simultaneous attack can use shorter
+    // ledger lines. The lower head must be independently labelled.
+    private static boolean stackedLedgerHead(byte[] labels, int w, int h, int x, int y, float gap) {
+        if (labels == null || labels.length != (long)w*h || !(gap >= 10 && gap <= 29)
+                || x < gap || x >= w-gap || y < 0 || y >= h-3*gap) return false;
+        int half = Math.round(.42f*gap), first = y+Math.round(1.6f*gap), last = y+Math.round(2*gap);
+        int n = 0;
+        for (int row = first; row <= last; row++)
+            for (int i = row*w+x-half; i <= row*w+x+half; i++)
+                if (labels[i] == OmrMeasurePostProcessor.NOTEHEAD) n++;
+        return n >= .78f*(2*half+1)*(last-first+1);
+    }
+
     // Some engravings spread ledger lines beyond the staff spacing. Count
     // short lines inward to the top rule before rounding a borderline pitch.
     static boolean spreadUpperLedgers(byte[] ink, int w, int h, int x, int y, float gap, int step) {
@@ -37160,10 +37179,15 @@ final class OmrScoreInterpreter {
 
     static boolean spreadUpperLedgers(byte[] ink, int w, int h, int x, int y, float gap, int step,
             boolean adjacentFlat) {
+        return spreadUpperLedgers(ink, w, h, x, y, gap, step, adjacentFlat, false);
+    }
+
+    private static boolean spreadUpperLedgers(byte[] ink, int w, int h, int x, int y, float gap, int step,
+            boolean adjacentFlat, boolean compact) {
         if (ink == null || !(gap >= 10 && gap <= 29) || ink.length != (long) w * h || step < 11
                 || step > 13 && step != 15 || x < 2 * gap || x + 2 * gap >= w || y < gap
                 || y + (step == 15 ? 4.65f : 3.2f) * gap >= h) return false;
-        int radius = Math.round((step == 15 ? .84f : .88f) * gap), wing = Math.round(.16f * gap);
+        int radius = Math.round((compact ? .64f : step == 15 ? .84f : .88f) * gap), wing = Math.round(.16f * gap);
         // A space cannot contain a full ledger passing through the oval.
         if (step == 12) {
             int span = Math.round(.96f * gap);
@@ -37179,6 +37203,10 @@ final class OmrScoreInterpreter {
         for (int rail = first; rail >= 8; rail -= 2) {
             float target = rail == first ? (step == 12 ? .56f : 0) : previous + 1.18f;
             float margin = rail == first ? .18f : .23f;
+            if (compact && rail != first) {
+                target = rail == 10 ? .88f : 2.28f;
+                margin = rail == 10 ? .15f : .16f;
+            }
             int lo = h, hi = -1;
             for (int row = y + Math.round((target - margin) * gap);
                     row <= y + Math.round((target + margin) * gap); row++) {
@@ -44253,6 +44281,107 @@ final class OmrScoreInterpreter {
         int step = Math.round(phase);
         if ((step != 5 && step != 6) || Math.abs(phase-step) > .47f
                 || labels[y*width+x] != OmrMeasurePostProcessor.NOTEHEAD) return -1;
+        return descendingLedgerShaft(labels, prepared, raw, width, x, y, gap, top, step);
+    }
+
+    private static boolean bareBassQuarter(byte[] labels, byte[] gray, byte[] raw,
+            int w, int h, Component head, Staff staff, HighBassLedger highBass,
+            boolean unpitched, int step, int beams) {
+        return highBass != null && highBass.isolatedQuarter()
+                || !unpitched && (beams == 1 || beams == 2) && staff.count == 2 && staff.index == 1
+                && (step == 11 || step == 12) && lowerLedgerPhase(labels, gray, raw, w, h,
+                        Math.round(head.centerX), Math.round(head.centerY), staff.gap) == step;
+    }
+
+    private static HighBassLedger slopedBassLedger(byte[] labels, byte[] gray, byte[] raw,
+            int w, int h, Component head, Staff staff) {
+        if (staff.index != 1 || staff.count != 2 || head.centerY >= staff.top
+                || head.area < .68f * staff.gap * staff.gap || head.area > 2.15f * staff.gap * staff.gap)
+            return null;
+        int step = lowerLedgerPhase(labels, gray, raw, w, h,
+                Math.round(head.centerX), Math.round(head.centerY), staff.gap);
+        return step == 0 ? null : new HighBassLedger(staff, step, -1);
+    }
+
+    // Fit both sides independently. A sloping rule under the head can be
+    // displaced by a space from the global frame at the start of a line.
+    static int lowerLedgerPhase(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            int x, int y, float nominal) {
+        if (!(nominal >= 10 && nominal <= 23) || !sameRaster(labels, gray) || !sameRaster(gray, raw)
+                || gray == raw || (long) w * h != gray.length || x < 2*nominal || x+2*nominal >= w
+                || y < nominal || y+7*nominal >= h || labels[y*w+x] != OmrMeasurePostProcessor.NOTEHEAD) return 0;
+        int offset = Math.round(1.44f * nominal);
+        var a = parallelStaffRows(gray, raw, w, x-offset, y, nominal);
+        if (a == null) return 0;
+        var b = parallelStaffRows(gray, raw, w, x+offset, y, nominal);
+        if (b == null || Math.abs(a.top-b.top) > .61f*nominal || Math.abs(a.gap-b.gap) > .16f*nominal)
+            return 0;
+        float top = (a.top+b.top)*.5f, gap = (a.gap+b.gap)*.5f;
+        float depth = (top-y)/gap;
+        if (depth < 1.18f || depth > 2.49f) return 0;
+        for (int step = 4; step >= 3; step--) {
+            if (Math.abs(depth - .5f*step) > .38f) continue;
+            int shaft = descendingLedgerShaft(labels, gray, raw, w, x, y, gap, top, step);
+            if (shaft >= 0 && bareLowerTail(gray, raw, w, h, shaft, x, top, gap,
+                    (b.top - a.top) / (2*offset))) return step + 8;
+        }
+        return 0;
+    }
+
+    // Read the tail between the fitted rules. A long single downstroke
+    // must end in clear paper without any independent flag or beam.
+    private static boolean bareLowerTail(byte[] a, byte[] b, int w, int h, int shaft,
+            int center, float top, float gap, float slope) {
+        int reach = Math.round(.98f * gap), near = Math.round(.41f * gap);
+        if (shaft-reach < 0 || shaft+reach >= w || top+3.1f*gap >= h) return false;
+        int bare = 0, clear = 0;
+        for (int y = Math.round(top-.47f*gap); y <= top+2.8f*gap; y++) {
+            int left = 0, right = 0, core = 0;
+            for (int dx = -reach; dx <= reach; dx++) {
+                float phase = (y - top - (shaft+dx-center)*slope)/gap;
+                if (Math.abs(phase-Math.round(phase)) < .245f) continue;
+                int p = y*w + shaft+dx, u = a[p]&255, v = b[p]&255;
+                if (Math.min(u,v) >= 110 && Math.max(u,v) >= 175) continue;
+                if (dx <= -near) left++;
+                else if (dx >= near) right++;
+                else if (Math.max(u,v)<175) core++;
+            }
+            if (Math.max(left,right) > .31f * gap) return false;
+            float phase = (y - top - (shaft-center)*slope)/gap;
+            if (Math.abs(phase-Math.round(phase)) < .31f) continue;
+            if (core > 0) {
+                if (phase >= .30f) bare++;
+                clear = 0;
+            } else if (phase > 1.25f) clear++;
+        }
+        return bare >= .24f*gap && clear >= .18f*gap;
+    }
+
+    private record ParallelRows(float top, float gap) {}
+
+    private static ParallelRows parallelStaffRows(byte[] a, byte[] b, int w, int x, int y, float gap) {
+        int count = 0, start = -1;
+        float first = 0, last = 0;
+        for (int row = y + Math.round(.87f*gap); row < y + 6.4f*gap; row++) {
+            int i = row*w+x;
+            if ((a[i]&255)<170 && (b[i]&255)<170) {
+                if (start < 0) start = row;
+            } else if (start >= 0) {
+                float center = (start + row-1)*.5f;
+                if (row-start > .46f*gap) return null;
+                if (count == 0) first = center;
+                else if (Math.abs(center-last-gap) > .25f*gap) return null;
+                if (++count == 4) return new ParallelRows(first, (center-first)/3);
+                start = -1;
+                last = center;
+            }
+        }
+        return null;
+    }
+
+    private static int descendingLedgerShaft(byte[] labels, byte[] prepared, byte[] raw, int width,
+            int x, int y, float gap, float top, int step) {
+
         int reach = Math.round(.80f*gap), spread = Math.round(.20f*gap);
         for (int line = 2; line <= step; line += 2) {
             int axis = Math.round(y + (step-line)*.5f*gap);
