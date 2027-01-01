@@ -9,7 +9,7 @@ if TYPE_CHECKING:
     from .musicxml import write_musicxml
     from .reader import Interpreter
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = ["Interpreter", "write_musicxml", "write_mp3"]
 
 
