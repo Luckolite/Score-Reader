@@ -1991,8 +1991,8 @@
       "standalone_normalized_sha256": "0192ad959564334b4546e5de4b65a8002c4aec6c5808efac61191e6a63c2a90f"
     },
     "UnprintedPairAliasTest.java": {
-      "source_path": "app\\src\\test\\java\\com\\musicsheets\\app\\pdf\\UnprintedPairAliasTest.java",
-      "standalone_path": "java\\src\\test\\java\\io\\github\\luckolite\\interpreter\\UnprintedPairAliasTest.java",
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/UnprintedPairAliasTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/UnprintedPairAliasTest.java",
       "license": "Apache-2.0",
       "source_sha256": "1d50c182e2509c439a3b3d1af6fd7ee0b2fbde33e041b278da80890fd19ac33a",
       "source_normalized_sha256": "2d9a093ec9d8532f11ccd2d659b2e2ceda229458da510171a8f3d784f4f1ea0d",
