@@ -20532,17 +20532,17 @@
     },
     "tests/test_recognition_epoch_contract.py": {
       "standalone_path": "tests/test_recognition_epoch_contract.py",
-      "standalone_sha256": "8536093dad8b95089818181e47fe2ba04d3c29325904aded448e499a3a8d35b7",
-      "reviewed_sha256": "8536093dad8b95089818181e47fe2ba04d3c29325904aded448e499a3a8d35b7",
+      "standalone_sha256": "d2584dbe83482fae89bf9b983831e24ed94d75ff0a43e3903f03b0a7a1158267",
+      "reviewed_sha256": "d2584dbe83482fae89bf9b983831e24ed94d75ff0a43e3903f03b0a7a1158267",
       "license": "Apache-2.0",
       "recognition110_review_note": "Recognition110 epoch contract adjustment; source-free test, no score payload.",
       "reviewed_app_commit": "2d0916e9a5aded436114853958de8e46401199a4",
       "reviewed_app_state": "The current Python cache contract matches recognition 147 and keeps Guide 299 record encoding.",
       "recognition111_review_note": "Recognition111 contract/source change reviewed in the source111 cohort; no score payload.",
-      "standalone_normalized_sha256": "8536093dad8b95089818181e47fe2ba04d3c29325904aded448e499a3a8d35b7",
+      "standalone_normalized_sha256": "d2584dbe83482fae89bf9b983831e24ed94d75ff0a43e3903f03b0a7a1158267",
       "scoped_reviewed_app_commit": "5ca30bab96936f6a6444738dbbef012a904365c8",
       "review_note": "Reviewed one pixel-center extent boundary comparison and original15case regressions. No model, layout, dependency, ownership, shape or resource-limit changes.",
-      "release_integration_review": "Checked the standalone Java and Python recognition revision at 285. Legacy guide format assertions are unchanged."
+      "release_integration_review": "Checked the standalone Java and Python recognition revision at 286. Legacy guide format assertions are unchanged."
     },
     "tests/test_source_tempo_clock.py": {
       "standalone_path": "tests/test_source_tempo_clock.py",
