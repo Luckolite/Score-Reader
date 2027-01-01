@@ -3070,7 +3070,9 @@ Standalone MIDI and audio use the existing source-owned numeric tempo clock in l
 
 ## Bundled meter masks
 
-The compact meter table contains only Bravura digits rendered from the bundled SIL OFL font by `scripts/GenerateMeterGlyphAtlas.java`. The decoder verifies both the font and mask checksums and uses the table only on Windows JDK builds whose masks match the ordinary renderer. Other runtimes and sizes use the ordinary renderer.
+The meter table contains 3,162 reference masks rendered from the bundled SIL OFL Bravura font. Every reader verifies the font and table digests. The shared Java rasterizer looks up sizes 7 through 192 and samples the nearest endpoint with integer pixel-center arithmetic for sizes 1 through 6 and 193 through 1024. Invalid or unsupported requests have no ink. Recognition never substitutes the host's installed fonts. The file-based adapter verifies a matching Bravura file before using the same masks.
+
+The original 1,258 masks are a byte-exact prefix of the expanded table. Only the offline generator uses the reference JDK rasterizer. The test suite pins the dimensions and expanded pixels for each size group, including out-of-table samples. Android reads identical bytes from assets. The desktop worker packages the same table next to its Java classes.
 
 After building the Java core, compile the generator against `src/sheet_music_recognition/interpreter.jar` with `javac --release 17 -d <classes>`. Run `io.github.luckolite.interpreter.GenerateMeterGlyphAtlas` with the classes and JAR on the classpath, passing `java/assets/Bravura.otf` and the output path. A verified generator run reproduces the table hash in the glyph manifest.
 

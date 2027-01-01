@@ -50,7 +50,7 @@ final class PortableOrnamentGlyphs {
         this(null);
     }
 
-    /** The desktop holder builds its font and PNG templates on the first glyph query. */
+    /** The desktop holder builds its letter and PNG templates on the first glyph query. */
     PortableOrnamentGlyphs(Supplier<PortableOrnamentGlyphs> source) {
         this.source = source;
     }
@@ -58,6 +58,51 @@ final class PortableOrnamentGlyphs {
     private List<Template> templates(boolean accidental) {
         var bank = source == null ? this : source.get();
         return accidental ? bank.accidentals : bank.ornaments;
+    }
+
+    // Original italic letterforms for text trills. One row per integer,
+    // bit zero on the left. A period uses the same stem weight as the letters.
+    private static final int[] LIGHT_TRILL = {
+            0x00000c00, 0x00000e00, 0x00000600, 0x00000700,
+            0x00000780, 0x000003e0, 0x38201ffc, 0x3f3fdffc,
+            0x3f9fc3e0, 0x3f9e01f0, 0x09de01f0, 0x00fe01f0,
+            0x007e01f8, 0x007f00f8, 0x003f00f8, 0x001f00f8,
+            0x000f007c, 0x000f807c, 0x0007807c, 0x0007803e,
+            0x0007803e, 0x0003c43e, 0x0003c63f, 0x0003c39f,
+            0x0003c3ff, 0x0001e0ff, 0x0001e07f, 0x0001e01e,
+    };
+    private static final int[] BOLD_TRILL = {
+            0x00001c00, 0x00001e00, 0x00000f00, 0x00000f80,
+            0x00000fc0, 0x000007e0, 0x20807ffc, 0xfcffbffc,
+            0xfe7fbffc, 0xff7f83e0, 0xff7e01f0, 0xfffe01f0,
+            0xf9ff01f0, 0x41ff01f8, 0x00ff00f8, 0x007f00f8,
+            0x007f80fc, 0x003f807c, 0x003f807c, 0x001fc07e,
+            0x001fc07e, 0x001fc23e, 0x000fe73f, 0x000fe3ff,
+            0x000fe1ff, 0x000fe0ff, 0x0007f07f, 0x0007f03c,
+    };
+
+    void addTrillLetters() {
+        addTrillLetters(LIGHT_TRILL, 30, 5);
+        addTrillLetters(BOLD_TRILL, 32, 7);
+    }
+
+    private void addTrillLetters(int[] rows, int width, int dot) {
+        for (int w : new int[] {width, width + dot + 1}) {
+            int h = rows.length;
+            byte[] gray = new byte[w * h];
+            Arrays.fill(gray, (byte) 255);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < width; x++)
+                    if ((rows[y] & (1 << x)) != 0) gray[y * w + x] = 0;
+            if (w > width) {
+                int radius = dot / 2;
+                for (int y = -radius; y <= radius; y++)
+                    for (int x = -radius; x <= radius; x++)
+                        if (x * x + y * y <= radius * (radius + 1))
+                            gray[(h - 1 - radius + y) * w + w - 1 - radius + x] = 0;
+            }
+            add(gray, w, h, NoteOrnament.TRILL, false);
+        }
     }
 
     void add(byte[] gray, int width, int height, int kind, boolean accidental) {

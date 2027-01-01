@@ -15,8 +15,8 @@
   "files": [
     {
       "path": "meter_templates/bravura.bin",
-      "sha256": "06382a5027c507880eb241c5a58718313e153abd1ee204c3ade9b85da46feafc",
-      "bytes": 107721
+      "sha256": "966bf88f2bc12e8fa6107627d14f34bf2a6c379814d8ace88fa9e8e207fa32d0",
+      "bytes": 1409997
     },
     {
       "path": "BRAVURA-OFL.txt",

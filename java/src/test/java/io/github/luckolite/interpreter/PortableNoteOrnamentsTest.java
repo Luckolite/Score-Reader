@@ -198,4 +198,35 @@ public final class PortableNoteOrnamentsTest {
                 lowerOnly.get(0).marks());
         assertArrayEquals(changed, raster);
     }
+
+    @Test
+    public void slantedTrillLettersAndOptionalPeriodUsePortableMasks() {
+        var bank = new PortableOrnamentGlyphs();
+        bank.addTrillLetters();
+        for (int width : new int[] {24, 29}) {
+            int height = 22;
+            byte[] ink = new byte[width * height];
+            Arrays.fill(ink, (byte) 250);
+            for (int y = 0; y < height; y++) {
+                int stem = (height - y) / 4;
+                for (int x = 0; x < width; x++) {
+                    boolean t = x >= stem && x <= stem + 3
+                            || y >= 5 && y <= 6 && x >= 2 && x <= 10
+                            || y >= 18 && x <= 6 && x + y >= 21 && x + y < 26;
+                    boolean r = y >= 5 && x >= 10 + stem && x <= 13 + stem
+                            || x >= 13 && x <= 17 && y == 5
+                            || x >= 16 && y >= 5 && y <= 12 && Math.abs(x + y - 28) <= 1
+                            || x >= 20 && x < 24 && y >= 5 && y <= 8;
+                    boolean dot = x >= 25 && y >= 18;
+                    if (t || r || dot) ink[y * width + x] = 25;
+                }
+            }
+            var bounds = new PortableNoteOrnaments.Bounds(0, 0, width, height);
+            var match = bank.match(ink, width, bounds);
+            assertEquals(NoteOrnament.TRILL, match.kind());
+            assertTrue(match.toString(), match.accepted());
+            Arrays.fill(ink, (byte) 250);
+            assertFalse(bank.match(ink, width, bounds).accepted());
+        }
+    }
 }
