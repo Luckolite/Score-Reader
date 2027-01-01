@@ -2,6 +2,26 @@
 
 ## Latest fresh-work results
 
+### Unseen printed scores at `4238fd9d`
+
+The first pass exported all 72 images and matched 3,767 of 3,822 reference notes. Exact-note F1 was **98.56%**, pitch F1 was 98.72% and rhythm F1 was 98.67%. Mean notation error (MusicDiff OMR-NED) was 3.55%. A perfect note score can still have differences in written notation.
+
+The build was frozen before generating 24 original scores with seed `202701010346`. Each layout group had eight scores. Each score contributed a clean render, a faded copy and a simulated phone photo. The 1,274 underlying reference notes appear three times each. The reader received no clef, key or meter hints.
+
+| View | Matched | Reference | Predicted | Exact-note F1 | Perfect images |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Clean | 1,260 | 1,274 | 1,274 | 98.90% | 19/24 |
+| Faded | 1,255 | 1,274 | 1,275 | 98.47% | 20/24 |
+| Simulated photo | 1,252 | 1,274 | 1,273 | 98.31% | 19/24 |
+| All | 3,767 | 3,822 | 3,822 | 98.56% | 58/72 |
+
+Of 55 missed matches, 48 involved timing, four were omitted notes and three differed in pitch. Misplaced sixteenth rests on three scores shifted 27 notes early across the affected images.
+
+- Input manifest SHA-256 `f288d2ac859a4dcb46c43aaa780f84a0457c332c4357060a86ffb603d98332bb`
+- Decoder SHA-256 `503f4ebc904662616b4bd449713623957e4f1e1cf951b29ab1490671838698aa`
+
+## Historical fresh-work results
+
 ### Fresh original scores at `68415f20`
 
 24 original rendered scores with one clean and one degraded view per work. The panel includes melody, chords, and polyphony in two engraving fonts. The views are paired within each work. This synthetic set differs from the scanned-piano benchmark below.
