@@ -4075,8 +4075,46 @@ final class OmrMeasurePostProcessor {
     /** Divider recovery must not reintroduce a beamed downstem rejected by the first pass.
      * A fitted cap may miss the ledger head by a fraction of the local spacing. Require
      * semantic head support and agreement on the same phase in both raster planes. */
+    // A stem may cross all four spaces. Require a labeled head joined to
+    // one end and a thick horizontal beam at the other, in either direction.
+    private static boolean attachedBeamStem(byte[] labels, byte[] prepared, byte[] source,
+            int w, int h, int x, int top, int bottom, float gap, int direction) {
+        int reach = Math.round(1.25f * gap);
+        if (x < reach || x + reach >= w || top < reach || bottom + reach >= h) return false;
+        int head = direction > 0 ? bottom : top;
+        int beam = direction > 0 ? top : bottom;
+        int joined = 0;
+        for (int dy = 0; dy <= reach; dy++) {
+            int p = (head + direction * dy) * w + x;
+            int ink = 0, heads = 0;
+            for (int dx = 0; dx <= .85f * gap; dx++) {
+                int at = p - direction * dx;
+                if ((source[at] & 255) < 170 && (prepared[at] & 255) < 170) ink++;
+                if (labels[at] == NOTEHEAD) heads++;
+            }
+            if (ink >= .68f * gap && heads >= .45f * gap) joined++;
+        }
+        if (joined < .22f * gap) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            int thickness = 0;
+            for (int y = beam - reach; y <= beam + reach; y++) {
+                int ink = 0, symbols = 0;
+                for (int dx = 0; dx <= gap; dx++) {
+                    int at = y * w + x + side * dx;
+                    if ((source[at] & 255) < 170 && (prepared[at] & 255) < 170) ink++;
+                    if (labels[at] == SYMBOL) symbols++;
+                }
+                thickness = ink >= .85f * gap && symbols >= .5f * gap ? thickness + 1 : 0;
+                if (thickness >= .22f * gap) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean beamedDividerStem(byte[] labels, byte[] prepared, byte[] source,
             int width, int height, int x, int top, int bottom, float gap) {
+        if (attachedBeamStem(labels, prepared, source, width, height, x, top, bottom, gap, 1)
+                || attachedBeamStem(labels, prepared, source, width, height, x, top, bottom, gap, -1)) return true;
         if (gap < 9 || gap > 28 || countLabel(labels, width, height, NOTEHEAD,
                 x, x + Math.round(gap), top - Math.round(gap), top) < gap * gap * .08f) return false;
         int[] rows = {top, Math.round(top + gap), Math.round(top + 2 * gap), Math.round(top + 3 * gap), bottom};

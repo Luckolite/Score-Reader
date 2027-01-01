@@ -690,6 +690,8 @@ public final class SheetInterpreter {
                 && meters.stream().noneMatch(meter -> meter.measureIndex() == 0)) {
             var quarter = OpeningQuarterEvidence.recover(
                     labels, gray, annotationGray, width, height, measures, notes, rhythm.rests());
+            if (quarter == null) quarter = PairedStaffHeader.pairedEdgeMeter(
+                    labels, gray, annotationGray, width, height, measures, physicalStaffs);
             if (quarter != null) meters.add(0, quarter);
             else if (PairedOpeningFourInk.pairedOpenFours(
                     gray, annotationGray, width, height, measures, notes, physicalStaffs))

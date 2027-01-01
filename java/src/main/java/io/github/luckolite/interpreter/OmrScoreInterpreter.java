@@ -20537,6 +20537,9 @@ final class OmrScoreInterpreter {
             }
         }
         Map<Integer, Integer> inherited = new HashMap<>();
+        // Raster-only C clefs are fallback evidence. A later staff must still
+        // get its own chance to disambiguate a bowl mistaken for a bass clef.
+        Map<Integer, Integer> recoveredClefs = new HashMap<>();
         List<AccidentalCandidate> headerPieces = null;
         var cohortBudget =
                 new ExactComponentMembers.Budget(8L * labels.length, 16L * labels.length);
@@ -21203,6 +21206,11 @@ final class OmrScoreInterpreter {
                 var change = clippedTrebleChange(glyphs, result, noteStaffs, staff, gray, source, width, height);
                 if (change != null) clefs.add(change);
             }
+            if (initial == ScoreNoteEvent.CLEF_UNKNOWN && (clefs.isEmpty() || clefs.get(0).x > firstNoteX)
+                    && SquareAltoClef.slantedAlto(gray, source, width, height, firstNoteX, staff.bottom, gap))
+                initial = ScoreNoteEvent.CLEF_ALTO;
+            if (initial == ScoreNoteEvent.CLEF_UNKNOWN)
+                initial = recoveredClefs.getOrDefault(voice, ScoreNoteEvent.CLEF_UNKNOWN);
             for (int i = 0; i < result.size(); i++) {
                 DetectedNote n = result.get(i);
                 if (noteStaffs[i] != staff) continue;
@@ -21259,6 +21267,8 @@ final class OmrScoreInterpreter {
                     event = event.withClef(ScoreNoteEvent.CLEF_CHORAL_TREBLE);
                 result.set(i, new DetectedNote(event, n.head, n.staffGap));            }
             if (!clefs.isEmpty()) inherited.put(voice, clefs.get(clefs.size() - 1).clef);
+            else if (initial == ScoreNoteEvent.CLEF_ALTO || initial == ScoreNoteEvent.CLEF_TENOR)
+                recoveredClefs.put(voice, initial);
         }
         if (!cueFragments.isEmpty()) {
             var consumed = cueFragments;

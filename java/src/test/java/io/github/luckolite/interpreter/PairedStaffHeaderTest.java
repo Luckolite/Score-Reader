@@ -1077,4 +1077,25 @@ public class PairedStaffHeaderTest {
         common(true, true);
         assertNull(PairedStaffHeader.opening(score, rows, labels, gray, gray.clone(), W, H));
     }
+
+    @Test public void readsStackedFivesAtThePlayableEdgeOnlyWithBothCopies() {
+        int[] five = {
+                0x1c3c, 0x3ffc, 0x1ffc, 0x1ffc, 0x7fc, 0x4, 0x6, 0x7e6,
+                0x1ffe, 0x3f0e, 0x3e06, 0x7e00, 0x7c3c, 0x7c7e, 0x7c7e, 0x7c7e,
+                0x7e7e, 0x3e3e, 0x3f1c, 0xff8, 0x3e0};
+        var measures = List.of(new MeasureRegion(105f / W, .9f, 0, 1));
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(40, 80, 10, 0, 2),
+                new PlayingTechniqueDetector.Staff(140, 180, 10, 1, 2));
+        Arrays.fill(gray, (byte) 255);
+        for (int top : new int[]{40, 140}) {
+            stamp(87, top, five, 5);
+            stamp(87, top + 20, FOUR, 5);
+        }
+        byte[] source = gray.clone();
+        assertEquals(new ScoreMeterChange(0, 5, 4), PairedStaffHeader.pairedEdgeMeter(
+                labels, gray, source, W, H, measures, staffs));
+        Arrays.fill(gray, 140 * W, 160 * W, (byte) 255);
+        stamp(87, 140, THREE, 5);
+        assertNull(PairedStaffHeader.pairedEdgeMeter(labels, gray, source, W, H, measures, staffs));
+    }
 }

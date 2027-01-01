@@ -3142,4 +3142,35 @@ final class PairedStaffHeader {
         return copies;
     }
 
+    // A skewed brace can defeat the full header fit. Re-anchor each printed
+    // copy at the playable edge and require both planes to agree on both digits.
+    static ScoreMeterChange pairedEdgeMeter(byte[] labels, byte[] gray, byte[] source, int w, int h,
+            List<MeasureRegion> measures, List<PlayingTechniqueDetector.Staff> staffs) {
+        if (measures.isEmpty() || staffs.size() < 2 || gray == null || source == null || source == gray
+                || labels == null || labels.length != (long) w * h || gray.length != labels.length
+                || source.length != gray.length) return null;
+        var upper = staffs.get(0);
+        var lower = staffs.get(1);
+        float gap = Math.max(upper.gap(), lower.gap());
+        int edge = Math.round(measures.get(0).left() * w);
+        if (upper.count() != 2 || lower.count() != 2 || upper.index() != 0 || lower.index() != 1
+                || !(gap >= 9 && gap <= 32) || Math.abs(upper.gap() - lower.gap()) > gap * .1f
+                || edge < 4 * gap || lower.top() - upper.bottom() < gap) return null;
+        int origin = edge - Math.round(4 * gap);
+        var a = new Strip(labels, gray, w, h, origin, upper.top(), gap);
+        var b = new Strip(labels, gray, w, h, origin, lower.top(), gap);
+        var c = new Strip(labels, source, w, h, origin, upper.top(), gap);
+        var d = new Strip(labels, source, w, h, origin, lower.top(), gap);
+        ScoreMeterChange found = null;
+        for (int x = 19; x <= 27; x++) {
+            int beats = a.digit(x, TOP + 10, false).agreed(b.digit(x, TOP + 10, false));
+            if (beats < 2 || beats != c.digit(x, TOP + 10, false).agreed(d.digit(x, TOP + 10, false))) continue;
+            int unit = a.digit(x, TOP + 30, true).agreed(b.digit(x, TOP + 30, true));
+            if (unit == 0 || unit != c.digit(x, TOP + 30, true).agreed(d.digit(x, TOP + 30, true))) continue;
+            var meter = new ScoreMeterChange(0, beats, unit);
+            if (found != null && !found.equals(meter)) return null;
+            found = meter;
+        }
+        return found;
+    }
 }

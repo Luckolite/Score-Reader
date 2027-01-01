@@ -205,4 +205,18 @@ public class SquareAltoClefTest {
         assertEquals(ScoreNoteEvent.CLEF_UNKNOWN,
                 SquareAltoClef.innerOpening(alto, alto.clone(), W, H, 20, 276, 20));
     }
+
+    @Test public void followsLeaningSpinesOnlyWhenBothRastersAgree() {
+        header(236);
+        byte[] tilted = new byte[g.length];
+        Arrays.fill(tilted, (byte) 255);
+        for (int y = 180; y < 290; y++) {
+            int shift = Math.round((y - 236) * .07f);
+            System.arraycopy(g, y * W + 10, tilted, y * W + 10 + shift, W - 20);
+        }
+        assertTrue(SquareAltoClef.slantedAlto(tilted, tilted.clone(), W, H, 180, 276, 20));
+        Arrays.fill(g, (byte) 255);
+        assertFalse(SquareAltoClef.slantedAlto(tilted, g, W, H, 180, 276, 20));
+        assertFalse(SquareAltoClef.slantedAlto(tilted, tilted.clone(), W, H, 180, 296, 20));
+    }
 }

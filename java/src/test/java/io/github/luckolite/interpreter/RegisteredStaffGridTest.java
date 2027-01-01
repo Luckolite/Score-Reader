@@ -129,4 +129,28 @@ public final class RegisteredStaffGridTest {
             Arrays.fill(raster, row * WIDTH + 20, row * WIDTH + right + 1, (byte) 40);
         return raster;
     }
+
+    @Test public void rejectsBeamedStemsInEitherDirection() {
+        for (int direction : new int[]{-1, 1}) {
+            byte[] raw = staffRaster(230), labels = new byte[raw.length];
+            for (int y = TOP; y <= BOTTOM; y++) {
+                raw[y * WIDTH + 102] = 20;
+                labels[y * WIDTH + 102] = OmrMeasurePostProcessor.STEM_OR_REST;
+            }
+            int beam = direction > 0 ? TOP : BOTTOM;
+            int head = direction > 0 ? BOTTOM : TOP;
+            for (int dy = 0; dy < 4; dy++) for (int dx = 0; dx <= GAP; dx++) {
+                int p = (beam - direction * dy) * WIDTH + 102 + dx;
+                raw[p] = 20;
+                labels[p] = OmrMeasurePostProcessor.SYMBOL;
+            }
+            assertTrue(divider(labels, raw.clone(), raw) > 0);
+            for (int dy = 1; dy <= 6; dy++) for (int dx = 0; dx <= GAP; dx++) {
+                int p = (head + direction * dy) * WIDTH + 102 - direction * dx;
+                raw[p] = 20;
+                labels[p] = OmrMeasurePostProcessor.NOTEHEAD;
+            }
+            assertEquals(0, divider(labels, raw.clone(), raw));
+        }
+    }
 }

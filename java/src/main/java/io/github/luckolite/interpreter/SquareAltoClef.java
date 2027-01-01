@@ -170,7 +170,7 @@ final class SquareAltoClef {
                     }
                     if (tips < 3 || throat < 5 || hollow < 3) ok = false;
                 }
-                if (outside <= 2 && (ok || splitSpine(g, w, x, y, gap))) return ScoreNoteEvent.CLEF_ALTO;
+                if (outside <= 2 && (ok || splitSpine(g, w, x, y, gap, 0))) return ScoreNoteEvent.CLEF_ALTO;
             }
         }
         return ScoreNoteEvent.CLEF_UNKNOWN;
@@ -284,13 +284,52 @@ final class SquareAltoClef {
     // Engraved C clefs can have a very thin inner upright and lobes that
     // touch the staff rules. Measure the uprights independently of those
     // rules, then verify the lobes on opposite sides of the middle line.
-    private static boolean splitSpine(byte[] gray, int w, int x, int y, float gap) {
+    // Follow the two uprights through a sheared photograph. Both rasters must
+    // show the same separated strokes, mirrored lobes and clear staff margins.
+    static boolean slantedAlto(byte[] gray, byte[] source, int w, int h, float first, float bottom, float gap) {
+        if (gray == null || source == null || gray.length != (long) w * h || source.length != gray.length
+                || !(gap >= 10 && gap <= 40 && first > 2 * gap && first < w)) return false;
+        float mid = bottom - 2 * gap;
+        int start = Math.max(Math.round(.7f * gap), Math.round(first - 14 * gap));
+        int end = Math.min(Math.round(first - 2 * gap), w - Math.round(3 * gap));
+        for (int phase = -3; phase <= 3; phase++) {
+            int y = Math.round(mid + phase * .1f * gap);
+            if (y < 2.5f * gap || y + 2.5f * gap >= h) continue;
+            for (int x = start; x < end; x++) {
+                if ((gray[(y - Math.round(.5f * gap)) * w + x] & 255) >= 150) continue;
+                for (int tilt = -2; tilt <= 2; tilt++) {
+                    float slope = tilt * .035f;
+                    if (splitBody(gray, w, x, y, gap, slope)
+                            && (source == gray || splitBody(source, w, x, y, gap, slope))) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean splitBody(byte[] g, int w, int x, int y, float gap, float slope) {
+        int radius = Math.round(.11f * gap);
+        int misses = 0;
+        for (int i = -7; i <= 7; i += 2) {
+            int dy = Math.round(i * .25f * gap);
+            int p = (y + dy) * w + x + Math.round(slope * dy);
+            if (((g[p - radius] & 255) >= 150 || (g[p + radius] & 255) >= 150
+                    || (g[p] & 255) >= 150) && ++misses > 1) return false;
+        }
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int dy = Math.round(sign * 2.36f * gap);
+            if ((g[(y + dy) * w + x + Math.round(slope * dy)] & 255) < 150) return false;
+        }
+        return splitSpine(g, w, x, y, gap, slope);
+    }
+
+    private static boolean splitSpine(byte[] gray, int w, int x, int y, float gap, float slope) {
         int channel = 12, second = 0;
         for (int offset = Math.round(.23f * gap); offset <= .84f * gap; offset++) {
             int ink = 0;
             for (int j = -7; j <= 7; j++) {
                 if (j % 4 == 0) continue;
-                if ((gray[Math.round(y + j * .25f * gap) * w + x + offset] & 255) < 150) ink++;
+                if ((gray[Math.round(y + j * .25f * gap) * w + x + offset + Math.round(slope * j * .25f * gap)] & 255) < 150) ink++;
             }
             if (ink <= 4) channel = Math.min(channel, ink);
             if (channel <= 4 && offset >= .36f * gap && ink >= 9) {
@@ -305,8 +344,8 @@ final class SquareAltoClef {
             int dy = Math.round(j * .1f * gap);
             for (int k = 0; k <= 14; k++) {
                 int u = x + second + Math.round((.18f + k * .1f) * gap);
-                boolean upper = (gray[(y - dy) * w + u] & 255) < 145;
-                boolean lower = (gray[(y + dy) * w + u] & 255) < 145;
+                boolean upper = (gray[(y - dy) * w + u - Math.round(slope * dy)] & 255) < 145;
+                boolean lower = (gray[(y + dy) * w + u + Math.round(slope * dy)] & 255) < 145;
                 if (upper || lower) either++;
                 if (upper && lower) both++;
             }
@@ -318,7 +357,7 @@ final class SquareAltoClef {
                 int row = Math.round(y + sign * j * .1f * gap) * w;
                 if (j >= 9 && j <= 11) continue;
                 for (int k = 8; k <= 15; k++)
-                    if ((gray[row + x + second + Math.round(.1f * k * gap)] & 255) < 145) outer++;
+                    if ((gray[row + x + Math.round(slope * sign * j * .1f * gap) + second + Math.round(.1f * k * gap)] & 255) < 145) outer++;
             }
             if (outer < 8) return false;
         }
