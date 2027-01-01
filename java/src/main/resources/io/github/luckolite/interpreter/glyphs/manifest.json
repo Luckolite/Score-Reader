@@ -10,7 +10,8 @@
     "resize": "Pillow LANCZOS",
     "rasterHeight": 64,
     "fontSize": 256,
-    "grayscale": "black glyph on white background"
+    "grayscale": "black glyph on white background",
+    "dynamicSamples": "sRGB transfer applied to 8-bit coverage after resizing. Read all templates as stored, without display color conversion."
   },
   "files": [
     {
@@ -25,68 +26,68 @@
     },
     {
       "path": "dynamic_templates/f.png",
-      "sha256": "744186ba879d7d45d931d92ad8872454591d74fc1af3c8b937ad60ff2379c6d3",
-      "bytes": 1167
+      "sha256": "23aa58ab9476192716160acecef626ee7a881d941c5195b7e82c694d5ba70330",
+      "bytes": 1156
     },
     {
       "path": "dynamic_templates/ff.png",
-      "sha256": "fb405927ba034c2392b470e07e8f361d6a06a606b28a76dc2bfc0e9ef367f8f0",
-      "bytes": 1956
+      "sha256": "aab1968b57e419c9e1ebe4523322dbd5db90a11dcc85106f97d9628092607894",
+      "bytes": 1957
     },
     {
       "path": "dynamic_templates/fff.png",
-      "sha256": "eeccf6652da27ce36b7a045a7b02aa304512772f1da393d6051df15bfdda9f7a",
-      "bytes": 2681
+      "sha256": "8a3f7acac4425c505e6447a153493129c46828a113da9f646216a32328ec9e1c",
+      "bytes": 2675
     },
     {
       "path": "dynamic_templates/fp_0.png",
-      "sha256": "6c2eb78f791227eaa42d8881777715ef5bb217574b428625899915f3fddd869f",
-      "bytes": 2062
+      "sha256": "c9659cfe9e291321623e153a4c54aaaac4bbd7d34eef41e553dbf9819a4f97c0",
+      "bytes": 2016
     },
     {
       "path": "dynamic_templates/fp_16.png",
-      "sha256": "cbf6ec613eb12c5ed0cf033fc3df65f91a2c03a127ce23626696e7225f31d2d8",
-      "bytes": 2035
+      "sha256": "ac02a9fa292e361dc0e7bd12abc01734ac69a563861e99e7d841ab8bac1fa8de",
+      "bytes": 2001
     },
     {
       "path": "dynamic_templates/fp_24.png",
-      "sha256": "e0b32ffb72d076b103bfbd1da53cc62d49eaa100a062a3b711c7c80ae786543d",
-      "bytes": 2042
+      "sha256": "e5078e0c85fe1dcf9efce63894e561cfd74279fb50c4ab47289046de9c3c7e1e",
+      "bytes": 1982
     },
     {
       "path": "dynamic_templates/fp_32.png",
-      "sha256": "ca2b65c3c8ef317f5b94ae2c97b2956f4cafb8f5ba25f65e7551177d61202244",
-      "bytes": 1967
+      "sha256": "1511084d025184b75f43d6a0140e41934570c09bbd5821cd0a3dd4a20783ce50",
+      "bytes": 1930
     },
     {
       "path": "dynamic_templates/m.png",
-      "sha256": "2a990d7bfd5ac7252bd0e54748851553fcd435f60e9f533848019cc576b7caaf",
-      "bytes": 2563
+      "sha256": "920bac0ac2c12fa9b59adec5db355b565b143edfb2164ac858676bcb9c41add5",
+      "bytes": 2459
     },
     {
       "path": "dynamic_templates/mf.png",
-      "sha256": "37668523771584eed46377daf9785a807a285187359ef8322a15718421debf98",
-      "bytes": 2148
+      "sha256": "5f3eb2d61ad92703cf967ec832274083d4b1a785c1819d6be9f3a91ce7009b8b",
+      "bytes": 2060
     },
     {
       "path": "dynamic_templates/mp.png",
-      "sha256": "c2786ccadf1a10263dce64ac5a7cd84e54018fb93dff376951fb21a5bc3e1460",
-      "bytes": 3030
+      "sha256": "e46572bf8b7f5321a37c7b22e23c93cc3af16cccaec4c4f9830abda0aa67cf13",
+      "bytes": 2796
     },
     {
       "path": "dynamic_templates/p.png",
-      "sha256": "37b83318b9723dbd6dcd8ee28e43f536f0914ba57d83f3de8c0aba33251789df",
-      "bytes": 1554
+      "sha256": "06654bdb6101ef1dd21242d1bbb9a57a97d2f382b49c483b99b501f93f2dc8ab",
+      "bytes": 1510
     },
     {
       "path": "dynamic_templates/pp.png",
-      "sha256": "3ca677ebfb34d115f0c64c593b4219bab57f8d13ac45bb215df2b7361039e2ac",
-      "bytes": 2729
+      "sha256": "21eb2e41c62cc46f3efb08039bb1ca08ef35bf966fd129313d2750cf41fd29bc",
+      "bytes": 2577
     },
     {
       "path": "dynamic_templates/ppp.png",
-      "sha256": "5c4e0cfe78c0c543fe91710769aa74fd1aff306b268680e987e39bf847295e87",
-      "bytes": 3884
+      "sha256": "c6ab441c7c96b232db120deefb1a74292ecdc114d0807c63b9ed02f34260a53d",
+      "bytes": 3815
     },
     {
       "path": "LELAND-OFL.txt",
