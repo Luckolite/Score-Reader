@@ -29,6 +29,85 @@ final class TempoChangeDetector {
 
     private TempoChangeDetector() {}
 
+    /**
+     * The printed reader carries positioned PDF numerals in the tablature channel.
+     * Offer them only to the equation verifier, never as general OCR or measure numbers.
+     * A fret, bar number or lyric without both the equals sign and beat glyph is not a rate.
+     */
+    static List<MeasureNumberReconciler.NumberToken> withPrintedDigits(
+            List<MeasureNumberReconciler.NumberToken> tokens,
+            List<PlayingTechniqueDetector.Word> words, List<TablatureDecoder.Word> positioned,
+            byte[] gray, int width, int height, List<MeasureRegion> measures) {
+        var original = withIsolatedDigits(tokens, words, gray, width, height);
+        if (positioned.isEmpty() || gray == null || gray.length != (long) width * height
+                || measures.isEmpty()) return original;
+        var digits = new ArrayList<PlayingTechniqueDetector.Word>();
+        for (var word : positioned) {
+            String text = word.text();
+            if (text.length() < 2 || text.length() > 3 || text.charAt(0) == '0'
+                    || !text.chars().allMatch(c -> c >= '0' && c <= '9')) continue;
+            if (digits.size() >= 512) return original;
+            digits.add(new PlayingTechniqueDetector.Word(
+                    text, word.left(), word.top(), word.right(), word.bottom()));
+        }
+        if (digits.isEmpty()) return original;
+        var verified = withIsolatedDigits(List.of(), digits, gray, width, height);
+        if (verified.isEmpty()) return original;
+        var result = new ArrayList<>(original);
+        for (var number : verified) {
+            // A PDF search can return overlapping substrings. Never override optical
+            // evidence, or pick one of several different values for the same box.
+            if (original.stream().anyMatch(old -> overlaps(old, number))
+                    || verified.stream().anyMatch(other ->
+                            other.value() != number.value() && overlaps(other, number))) continue;
+            result.add(withCaptionStart(number, gray, width, height, measures));
+        }
+        return List.copyOf(result);
+    }
+
+    private static boolean overlaps(MeasureNumberReconciler.NumberToken a,
+                                    MeasureNumberReconciler.NumberToken b) {
+        return a.left() < b.right() && b.left() < a.right()
+                && a.top() < b.bottom() && b.top() < a.bottom();
+    }
+
+    // A tempo heading before a metronome mark can push the beat glyph well into
+    // the first bar. Require a continuous run of text-sized ink back to its start.
+    private static MeasureNumberReconciler.NumberToken withCaptionStart(
+            MeasureNumberReconciler.NumberToken token, byte[] gray, int width, int height,
+            List<MeasureRegion> measures) {
+        int top = Math.round(token.top() * height), bottom = Math.round(token.bottom() * height);
+        int size = bottom - top, end = Math.round(token.annotationLeft() * width);
+        if (size < 8 || size > 128 || top < 0 || bottom > height) return token;
+        for (int i = 1; i < measures.size(); i++) {
+            var m = measures.get(i);
+            if (!m.startsSystemAfter(measures.get(i - 1)) || token.annotationLeft() > m.right()
+                    || token.annotationLeft() < m.left() + .22f * (m.right() - m.left())
+                    || Math.abs(m.top() * height - bottom) > size * 5) continue;
+            int start = Math.max(0, Math.round(m.left() * width));
+            if (end - start < 3 * size || end - start > 16 * size) continue;
+            int last = end, runs = 0, ink = 0;
+            for (int x = end - 1; x >= start; x--) {
+                int first = bottom, low = top;
+                for (int y = top; y < bottom; y++) {
+                    if ((gray[y * width + x] & 255) >= 165) continue;
+                    first = Math.min(first, y);
+                    low = y;
+                }
+                if (low - first < size / 3) continue;
+                if (last - x > size * 1.25f) break;
+                if (last - x > 1) runs++;
+                last = x;
+                ink++;
+            }
+            if (runs >= 3 && ink >= size && last - start <= 1.5f * size)
+                return new MeasureNumberReconciler.NumberToken(token.value(), token.left(), token.top(),
+                        token.right(), token.bottom(), m.left());
+        }
+        return token;
+    }
+
+
     /** OCR may drop the note and equals sign while retaining a separate BPM numeral. */
     static List<MeasureNumberReconciler.NumberToken> withIsolatedDigits(
             List<MeasureNumberReconciler.NumberToken> tokens,
