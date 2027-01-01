@@ -247,12 +247,7 @@ final class NativeDynamicGlyphs {
 
     private static float[] mask(BufferedImage image) {
         int w = image.getWidth(), h = image.getHeight();
-        int[] row = new int[w];
-        byte[] gray = new byte[w * h];
-        for (int y = 0, dest = 0; y < h; y++, dest += w) {
-            image.getRGB(0, y, w, 1, row, 0, w);
-            for (int x = 0; x < w; x++) gray[dest + x] = (byte) (row[x] >>> 16);
-        }
+        byte[] gray = NativeTemplateSamples.gray(image);
         return DynamicGlyphEvidence.mask(gray, w, 0, 0, w, h);
     }
 

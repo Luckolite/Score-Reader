@@ -25,11 +25,6 @@ final class NativeOrnamentGlyphs {
     }
 
     private void add(BufferedImage image, int kind, boolean accidental) {
-        int width = image.getWidth(), height = image.getHeight();
-        byte[] gray = new byte[width * height];
-        for (int y = 0; y < height; y++)
-            for (int x = 0; x < width; x++)
-                gray[y * width + x] = (byte) ((image.getRGB(x, y) >>> 16) & 255);
-        core.add(gray, width, height, kind, accidental);
+        core.add(NativeTemplateSamples.gray(image), image.getWidth(), image.getHeight(), kind, accidental);
     }
 }

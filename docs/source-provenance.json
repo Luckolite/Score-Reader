@@ -12218,10 +12218,10 @@
       "license": "Apache-2.0",
       "source_sha256": "d8ebfbd440b75fc1b75e196d6c97612d4dbf4dd7a82352243aab2f57a166d250",
       "source_normalized_sha256": "c82672c40fc38c6d1a21a4e23031ecdbdd5073c85c032740b468af1c7a91b4b1",
-      "standalone_sha256": "a76be79e4ecaaa7ee83d790ded3bf3c6748033574c95a1b1f83394d24b71b7ce",
-      "standalone_normalized_sha256": "ce65691c163760a3d261c16fb90e7e54630e1b7b0f82b751b93fdf0b820c8015",
-      "reviewed_app_commit": "403a8cfceacf1d275b0801b0100c0587a2a37351",
-      "current_source_review": "Android reads template images via Bitmap. All runtimes use the same original lettering and portable scoring."
+      "standalone_sha256": "656592a834ebacd278e4b5864c51f34317daf30530cfccf81dce4592ceb589da",
+      "standalone_normalized_sha256": "79ac492aadf1cf1c315ead713784454f2b50c6b439664dc4009cb3caef555b63",
+      "reviewed_app_commit": "3fb91626e47770d95c1b8fca271a96d96eb27251",
+      "current_source_review": "Android reads the same unscaled PNG samples with Bitmap. Portable text templates and scoring remain shared."
     },
     "PortableNoteOrnamentsTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/PortableNoteOrnamentsTest.java",
@@ -12233,6 +12233,17 @@
       "standalone_normalized_sha256": "dd1177df20c6af9892cff2c3329ccdc4e64d33d6431a5cfc2fa25a54304760ff",
       "reviewed_app_commit": "36a924521804a0a35050d860a0a296930cf1d0cf",
       "current_source_review": "Same synthetic trill-letter regressions beside the existing platform-specific tests."
+    },
+    "NativeTemplateSamples.java": {
+      "source_path": "tools/native-worker/NativeTemplateSamples.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NativeTemplateSamples.java",
+      "license": "Apache-2.0",
+      "source_sha256": "3fba0634c183a840258a8b4742f5fdb451c093316454b2586ef5ba6c05350e86",
+      "source_normalized_sha256": "3fba0634c183a840258a8b4742f5fdb451c093316454b2586ef5ba6c05350e86",
+      "standalone_sha256": "c7fdc0e5ad4bb9790e0820ebfd2aa162cd01e09821aa3ae8b62b45e45698f001",
+      "standalone_normalized_sha256": "c7fdc0e5ad4bb9790e0820ebfd2aa162cd01e09821aa3ae8b62b45e45698f001",
+      "reviewed_app_commit": "3fb91626e47770d95c1b8fca271a96d96eb27251",
+      "current_source_review": "Desktop and standalone use identical unconverted 8-bit grayscale PNG samples for ornament and dynamics matching. File and resource adapters resolve the licensed images."
     },
     "MeterGlyphMatcher.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterGlyphMatcher.java",
@@ -12566,16 +12577,16 @@
     },
     "NativeDynamicGlyphs.java": {
       "source_path": "tools/native-worker/NativeDynamicGlyphs.java",
-      "source_sha256": "a937e85205ae815d7116957cbcf7282d0b3cbb47a38769f5a1908bd8dbd7d6b3",
-      "reviewed_app_commit": "4d065eaf",
-      "source_normalized_sha256": "2864c9d94d3099f37f83c0ef5fccc6446380df10ba1e2f4e55ce64521583ec68",
+      "source_sha256": "763752f3abd94ecc8fa3c5d591c83ad9b25b513bceee217cfa601f03a9df497b",
+      "reviewed_app_commit": "3fb91626e47770d95c1b8fca271a96d96eb27251",
+      "source_normalized_sha256": "87025bad64f11e478df990bb9440d40d1f45f2d9f56ac5e6ee319f7c912bc5f9",
       "review_note": "Retain complete visually supported compound literals and reconcile qualified fp contributors. Existing standalone GlyphResources access, verified-literal handling and ordinary match thresholds are preserved.",
-      "standalone_sha256": "7495c81cf70c801f3f3d0f7d7e47dd1b558f37a87caa431eae872ab4adfd9132",
+      "standalone_sha256": "e6f0347a5ad7a0de50b3d7a4bf8e6cad8c668a93c4cdb5bc63f7e883d3683cf8",
       "reviewed_source_state": "committed",
       "license": "Apache-2.0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NativeDynamicGlyphs.java",
-      "standalone_normalized_sha256": "fc5a9c0d61e718fb4c888329a079c2619397327a3ecf67ded4b0514d15eadc22",
-      "current_source_review": "Shared dynamic classification and all 13 PNG masks match. Desktop loads its templates from packaged asset files, standalone from classpath glyph resources. The combined audit sources match after normalizing line endings and the Java namespace.",
+      "standalone_normalized_sha256": "a59e60d9ab27dad076e64e241cca9b814a01595d01ee3c215f7f9f25e8d31437",
+      "current_source_review": "Desktop and standalone use identical unconverted 8-bit grayscale PNG samples for ornament and dynamics matching. File and resource adapters resolve the licensed images.",
       "optimization_port_review": "Reuses the exact candidate mask across level and fp proofs. Worker retains its file-backed template settings and error behavior.",
       "dynamic_glyph_recovery_review": {
         "prior_review": {
@@ -12623,15 +12634,15 @@
     },
     "NativeOrnamentGlyphs.java": {
       "source_path": "tools/native-worker/NativeOrnamentGlyphs.java",
-      "source_sha256": "af6b10dd41cd0c639cd8ae3dea6f9d39e60a37f976bb933f4b9a10097405b961",
-      "reviewed_app_commit": "403a8cfceacf1d275b0801b0100c0587a2a37351",
-      "source_normalized_sha256": "8775482b2256636e0b87d5c88288c8bb9352d3f7a6a8fccd4210ec2f21e79132",
+      "source_sha256": "a1a0a869a0c91e991e059a50e2dc127dff361e7c426072c3a3296d57bcbd51a4",
+      "reviewed_app_commit": "3fb91626e47770d95c1b8fca271a96d96eb27251",
+      "source_normalized_sha256": "14a12f8955102effeb00f060214ef65ade35d79eaa6370ad2f588db23f3dfcc7",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/NativeOrnamentGlyphs.java",
-      "standalone_sha256": "a76be79e4ecaaa7ee83d790ded3bf3c6748033574c95a1b1f83394d24b71b7ce",
-      "standalone_normalized_sha256": "ce65691c163760a3d261c16fb90e7e54630e1b7b0f82b751b93fdf0b820c8015",
+      "standalone_sha256": "656592a834ebacd278e4b5864c51f34317daf30530cfccf81dce4592ceb589da",
+      "standalone_normalized_sha256": "79ac492aadf1cf1c315ead713784454f2b50c6b439664dc4009cb3caef555b63",
       "reviewed_source_state": "committed-app-source",
       "parallel_interpreter_review": "Same registration order and PNG bytes; Windows file IO and standalone classpath lookup retain their original fallbacks.",
-      "current_source_review": "Worker uses file templates and standalone uses packaged templates. Both append the same four portable trill masks."
+      "current_source_review": "Desktop and standalone use identical unconverted 8-bit grayscale PNG samples for ornament and dynamics matching. File and resource adapters resolve the licensed images."
     },
     "NativeSegmentation.java": {
       "source_path": "tools/native-worker/NativeSegmentation.java",
