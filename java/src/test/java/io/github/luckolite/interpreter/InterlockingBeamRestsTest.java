@@ -76,4 +76,70 @@ public class InterlockingBeamRestsTest {
         for (int i = 59; i <= 81; i++) Arrays.fill(gray, i*W+180, i*W+213, (byte) 255);
         assertSame(score, BeamedStaffRests.apply(score, gray, gray, W, H, STAFFS));
     }
+
+    private ScorePageInterpretation alternating(double first, boolean quarter) {
+        Arrays.fill(gray, (byte) 255);
+        var notes = List.of(note(42, 0, 0, 0), note(42, 1, 2, 0).withFollowingRest((float) first),
+                note(102, 1, 2, quarter ? 0 : 1).withFollowingRest(quarter ? 1 : 0),
+                note(162, 0, 0, 0), note(162, 1, 0, 0));
+        box(32, 272, 134, 279);
+        box(32, 284, 134, 292);
+        rest(72, 200);
+        rest(132, 200);
+        var rests = new ArrayList<ScoreRestEvent>();
+        rests.add(new ScoreRestEvent(0, 72f/W, 218f/H, .12f, 1, 2, first));
+        if (quarter) rests.add(new ScoreRestEvent(0, 132f/W, 218f/H, .12f, 1, 2, 1));
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes, 0,
+                List.of(), List.of(), List.of(new ScoreMeterChange(0, 2, 4)), rests);
+    }
+
+    @Test public void pairedSixteenthRestsResolveQuarterOrMissingTailAndBulbDot() {
+        for (boolean quarter : new boolean[]{true, false}) {
+            var score = alternating(quarter ? .25 : .5, quarter);
+            var read = BeamedStaffRests.apply(score, gray, gray, W, H, STAFFS);
+            assertEquals(2, read.rests().size());
+            for (var r : read.rests()) assertEquals(.25, r.durationBeats(), 0);
+            assertEquals(0, read.notes().get(2).augmentationDots());
+            for (int i : new int[]{1, 2}) assertEquals(.25, read.notes().get(i).followingRestBeats(), 0);
+            assertSame(read, BeamedStaffRests.apply(read, gray, gray, W, H, STAFFS));
+        }
+    }
+
+    @Test public void alternatingNeedsBothPostsExtendedRailsAndNoSeparateDot() {
+        var score = alternating(.5, false);
+        box(116, 216, 119, 220);
+        assertSame(score, BeamedStaffRests.apply(score, gray, gray, W, H, STAFFS));
+        score = alternating(.5, false);
+        for (int y = 272; y <= 279; y++) Arrays.fill(gray, y*W + 95, y*W + 135, (byte) 255);
+        assertSame(score, BeamedStaffRests.apply(score, gray, gray, W, H, STAFFS));
+        for (int x : new int[]{72, 132}) {
+            score = alternating(.25, true);
+            var damaged = gray.clone();
+            for (int y = 197; y <= 203; y++) Arrays.fill(damaged, y*W + x-7, y*W + x+1, (byte) 255);
+            assertSame(score, BeamedStaffRests.apply(score, damaged, gray, W, H, STAFFS));
+            assertSame(score, BeamedStaffRests.apply(score, gray, damaged, W, H, STAFFS));
+        }
+    }
+
+    @Test public void faintSourceRequiresPreparedContoursAndSharedTiming() {
+        var score = alternating(.25, false);
+        byte[] faint = gray.clone();
+        for (int i = 0; i < 272*W; i++) if (faint[i] == 0) faint[i] = (byte) 170;
+        var read = BeamedStaffRests.apply(score, gray, faint, W, H, STAFFS);
+        assertEquals(2, read.rests().size());
+        assertSame(score.rests().get(0), read.rests().get(0));
+        assertSame(score, BeamedStaffRests.apply(score, faint, faint, W, H, STAFFS));
+        var notes = new ArrayList<>(score.notes());
+        notes.set(3, note(174, 0, 0, 0));
+        var misaligned = score.withRestTiming(notes, score.rests());
+        assertSame(misaligned, BeamedStaffRests.apply(misaligned, gray, gray, W, H, STAFFS));
+    }
+
+    @Test public void retainConflictingRestAndNoteHints() {
+        var score = alternating(.5, false);
+        var misplaced = score.withRests(List.of(new ScoreRestEvent(0, 83f/W, 218f/H, .12f, 1, 2, .5)));
+        assertSame(misplaced, BeamedStaffRests.apply(misplaced, gray, gray, W, H, STAFFS));
+        var disputed = score.withRests(List.of(new ScoreRestEvent(0, 72f/W, 218f/H, .12f, 1, 2, .25)));
+        assertSame(disputed, BeamedStaffRests.apply(disputed, gray, gray, W, H, STAFFS));
+    }
 }

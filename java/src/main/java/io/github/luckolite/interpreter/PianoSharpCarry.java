@@ -459,7 +459,9 @@ final class PianoSharpCarry {
             if (run < minRun) return false;
         }
         // A single nearby stem can supply both ends on one side.
-        // A sharp needs independent ink on each side of the crossbars.
+        // Require both spines and ink above and below the crossbars.
+        // One end alone can belong to a sign on a neighboring chord tone.
+        int ends = 0;
         for (int side = -1; side <= 1; side += 2) {
             boolean spine = false;
             for (int end = -1; end <= 1; end += 2) {
@@ -470,10 +472,13 @@ final class PianoSharpCarry {
                     int paper = plane[at - side * wing] & 255;
                     if (dark < 156 && dark + 16 < paper) support++;
                 }
-                if (support >= 3) spine = true;
+                if (support >= 3) {
+                    spine = true;
+                    ends |= end < 0 ? 1 : 2;
+                }
             }
             if (!spine) return false;
         }
-        return true;
+        return ends == 3;
     }
 }

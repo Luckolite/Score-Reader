@@ -4673,7 +4673,9 @@ final class OmrScoreInterpreter {
                         && writtenChoice.glyph() instanceof Component seed && !writtenChoice.ambiguous()
                         && gray != annotationGray
                         && !rawNaturalAtSeed(annotationGray, width, height, seed, head, accidentalGap)
-                        && !(head.minX - seed.maxX > accidentalGap * .85f
+                        // Offset stems and an open counter in both images prove a natural
+                        // even when there is little space before the following head.
+                        && !(head.minX > seed.maxX
                                 && Math.abs(seed.centerY - head.centerY) < accidentalGap * .22f
                                 && StackedNaturalColumn.offsetNatural(labels, annotationGray, gray,
                                         width, height, seed.minX, seed.maxX, head.centerY, accidentalGap))
@@ -7067,6 +7069,12 @@ final class OmrScoreInterpreter {
         voicedNotes = adjustedVoices.notes();
         rests = adjustedVoices.rests();
 
+        var subdivisions = RawBeamedTwoBulbRests.interiorSixteenths(
+                voicedNotes, rests, measures, restStaffs, gray, annotationGray, width, height);
+        if (subdivisions != null) {
+            voicedNotes = subdivisions.notes();
+            rests = subdivisions.rests();
+        }
         voicedNotes = SustainedLedgerTie.restore(voicedNotes, rests, measures, restStaffs, keyChanges,
                 gray, annotationGray, width, height);
         var capturedAnalysis =
@@ -42503,8 +42511,55 @@ final class OmrScoreInterpreter {
                 ? ledger : Float.NaN;
     }
 
+    // Closely spaced attacks shorten ledger strokes to leave white between adjacent
+    // notes. Require two separate rules centered on a filled head and its own upstem.
+    private static boolean shortSecondLedgerInk(byte[] ink, int w, int h, float x, float y, float gap) {
+        if (gap < 10 || gap > 36 || x < 2 * gap || x + 2 * gap >= w || y < 2 * gap || y + gap >= h
+                || !FilledSparseBeamHead.completeInterior(ink, w, h, x, y, gap)) return false;
+        int cx = Math.round(x);
+        for (int i = 0; i < 2; i++) {
+            float line = y - i * gap;
+            boolean found = false;
+            for (int row = Math.round(line - gap * .15f); row <= line + gap * .15f; row++) {
+                if ((ink[row * w + cx] & 255) >= 175) continue;
+                int left = cx, right = cx;
+                while (cx - left < gap && (ink[row * w + left - 1] & 255) < 175) left--;
+                while (right - cx < gap && (ink[row * w + right + 1] & 255) < 175) right++;
+                if (right - left + 1 < 1.32f * gap || right - left + 1 > 1.85f * gap
+                        || Math.abs((left + right) * .5f - x) > gap * .12f
+                        || !ShadedLedgerRule.thin(ink, w, h, left, row, gap)
+                        || !ShadedLedgerRule.thin(ink, w, h, right, row, gap)) continue;
+                found = true;
+                break;
+            }
+            if (!found) return false;
+        }
+        return true;
+    }
+
+    private static boolean closeLedgerRun(byte[] gray, byte[] raw, int w, int h,
+            Component head, Staff owner, List<Component> heads) {
+        float g = owner.pitchGap, x = head.centerX, y = head.centerY;
+        if (Math.abs(y - owner.pitchBottom - 2 * g) > .18f * g
+                || !shortSecondLedgerInk(gray, w, h, x, y, g)
+                || !shortSecondLedgerInk(raw, w, h, x, y, g)) return false;
+        int[] a = attachedRawStem(gray, w, h, head, g, 2, 170);
+        int[] b = attachedRawStem(raw, w, h, head, g, 2, 170);
+        if (a == null || b == null || a[2] != -1 || b[2] != -1 || Math.abs(a[0] - b[0]) > .2f * g
+                || Math.max(a[1], b[1]) > owner.pitchBottom) return false;
+        for (var peer : heads) {
+            float dx = Math.abs(peer.centerX - x);
+            if (dx >= 1.25f * g && dx <= 2 * g && Math.abs(peer.centerY - y) <= .18f * g
+                    && shortSecondLedgerInk(raw, w, h, peer.centerX, peer.centerY, g)) return true;
+        }
+        return false;
+    }
+
     private static int reachingSoloLedger(byte[] gray, byte[] raw, int w, int h,
             Component head, Staff physical, Staff owner, List<Component> heads) {
+        if (physical.count == 1 && owner.count == 1 && gray != raw
+                && Math.abs(physical.pitchBottom - owner.pitchBottom) < .5f * owner.pitchGap
+                && closeLedgerRun(gray, raw, w, h, head, physical, heads)) return -4;
         if (physical.count != 1 || owner.count != 1
                 || physical.bottom >= head.centerY && physical.top <= head.centerY
                 || owner.top <= head.centerY || raw == null || gray == raw || !sameRaster(gray, raw)) return 0;
@@ -58314,6 +58369,27 @@ final class OmrScoreInterpreter {
                 && attachedRawStem(gray, width, height, head, gap) == null;
     }
 
+    // A bright wedge between stacked filled thirds can look like a hollow counter.
+    // The shaft must continue across both filled centers to the same beam.
+    private static boolean beamedFilledThird(byte[] labels, byte[] gray, byte[] raw, int w, int h,
+            Component head, List<Component> heads, float gap) {
+        if (labels == null || gray == null || gray == raw || gap < 10 || gap > 36
+                || !filledThirdCore(labels, gray, w, head, gap)
+                || !FilledSparseBeamHead.completeInterior(raw, w, h, head.centerX, head.centerY, gap)) return false;
+        int[] shaft = attachedRawStem(raw, w, h, head, gap, 2, 170);
+        if (shaft == null) return false;
+        for (var peer : heads) {
+            if (Math.abs(head.centerX - peer.centerX) > .16f * gap
+                    || Math.abs((head.centerY - peer.centerY) * shaft[2] - gap) > .17f * gap
+                    || !filledThirdCore(labels, gray, w, peer, gap)
+                    || !FilledSparseBeamHead.completeInterior(raw, w, h, peer.centerX, peer.centerY, gap)) continue;
+            int[] other = attachedRawStem(raw, w, h, peer, gap, 2, 170);
+            if (other != null && other[2] == shaft[2] && Math.abs(other[0] - shaft[0]) <= .15f * gap
+                    && Math.abs(other[1] - shaft[1]) <= .25f * gap) return true;
+        }
+        return false;
+    }
+
     private static PrintedValueDecision detectPrintedValue(
             byte[] labels,
             byte[] gray,
@@ -58362,6 +58438,11 @@ final class OmrScoreInterpreter {
                                 gap))) {
             open = false;
             facts.add("PALE_OR_COMPACT_FILLED_PRESERVATION_VETO");
+        }
+        if (open && stem && beamCount == 2
+                && beamedFilledThird(labels, gray, annotationGray, width, height, head, heads, gap)) {
+            open = false;
+            facts.add("STACKED_FILLED_THIRD_ON_SHARED_SHAFT");
         }
         boolean opaque = !open;
         if (open && gray != null && beamCount == 0) {

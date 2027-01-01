@@ -93,6 +93,28 @@ public final class PianoSharpCarryTest {
         }
     }
 
+    @Test public void bothSharpSpinesCannotStopOnTheSameSideOfTheNote() {
+        var pitch = head(0, 110, 6);
+        var repeat = head(0, 170, 6);
+        for (int side : new int[]{-1, 1}) {
+            var neighbor = head(0, 110, 6 + side * 2).withWrittenAccidental(side > 0 ? 0 : 1);
+            var original = score(List.of(pitch, neighbor, repeat));
+            sharp(82, 130);
+            byte[] clipped = ink.clone();
+            for (int row = 17; row <= 28; row++) {
+                int start = (130 + side * row) * W + 70;
+                Arrays.fill(clipped, start, start + 25, (byte)240);
+            }
+            var result = PianoSharpCarry.apply(original, new byte[ink.length], clipped, ink,
+                    W, H, mark -> fail("One-sided sharp must not be printed or carried"));
+            assertSame(original, result);
+            var intact = PianoSharpCarry.apply(original, new byte[ink.length], ink, ink.clone(),
+                    W, H, mark -> {});
+            assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, intact.notes().get(0).writtenAccidental());
+            assertEquals(ScoreNoteEvent.ACCIDENTAL_SHARP, intact.notes().get(2).writtenAccidental());
+        }
+    }
+
     @Test public void rejectsNearHeadStemWithAnEmptyOuterSpine() {
         sharp(93, 130);
         var original = score(List.of(head(0, 110, 6), head(0, 170, 6)));

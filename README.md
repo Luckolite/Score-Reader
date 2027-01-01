@@ -109,6 +109,8 @@ The benchmark used 24 unseen solo, piano and trio scores. Each score appeared as
 
 An exact match requires the correct staff, measure, onset, pitch and duration. The most common error was timing after a short rest.
 
+**Replay after fixes.** Score Reader matched all 3,822 notes with no extras on the same 72 images after corrections to rest timing, repeated notes, shared stems and accidentals. The table above records the first pass on unseen scores.
+
 [Benchmark details](benchmarks/corpus/BASELINE.md#latest-fresh-work-results) · [Scoring method and benchmark runner](benchmarks/corpus/README.md)
 
 ## Integration and model

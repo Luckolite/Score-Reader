@@ -40,7 +40,7 @@ final class BeamedStaffRests {
             var row = notes.subList(start, end);
             var silence = new ArrayList<ScoreRestEvent>();
             for (var r : score.rests()) if (r.measureIndex() == bar) silence.add(r);
-            var interlocked = InterlockingBeamRests.closingBeat(row, silence, meter.numerator(), region,
+            var interlocked = InterlockingBeamRests.resolve(row, silence, meter.numerator(), region,
                     gray, source, width, height, staffs);
             if (interlocked != null) {
                 if (edited == null) {

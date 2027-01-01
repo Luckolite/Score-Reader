@@ -515,4 +515,44 @@ public class RawBeamedTwoBulbRestTest {
         assertSame(prior, RawBeamedTwoBulbRests.recoverCompactBeamRests(
                 prior, notes, bars, List.of(), labels, ready, missing, w, h));
     }
+
+    private static Scene beamBreak() {
+        var s = new Scene();
+        s.notes.add(0, new ScoreNoteEvent(0, 123f / 440, -1, 0, 1, 145f / 300, false, 0, 2)
+                .withStemDirection(1));
+        s.notes.set(2, s.notes.get(2).withBeamDotsAndStem(1, 0, 1));
+        return s;
+    }
+
+    private static RawBeamedTwoBulbRests.Subdivisions interior(Scene s, byte[] source) {
+        var proposed = new ScoreRestEvent(0, 207f / 440, 134f / 300, 39f / 300, 0, 1, .5);
+        return RawBeamedTwoBulbRests.interiorSixteenths(
+                s.notes, List.of(proposed), s.bars, s.staffs, s.g, source, s.w, s.h);
+    }
+
+    @Test public void twoBulbsAtTheEndOfARegularSixteenthRunBelongToItsLastAttack() {
+        var s = beamBreak();
+        var fixed = interior(s, s.g.clone());
+        assertNotNull(fixed);
+        assertEquals(.25, fixed.notes().get(1).followingRestBeats(), 0);
+        assertEquals(.25, fixed.rests().get(0).durationBeats(), 0);
+        assertEquals(0, s.notes.get(1).followingRestBeats(), 0);
+        assertNull(RawBeamedTwoBulbRests.interiorSixteenths(
+                fixed.notes(), fixed.rests(), s.bars, s.staffs, s.g, s.g, s.w, s.h));
+    }
+
+    @Test public void isolatedRestsNeedOriginalInkAndAnUnambiguousPulse() {
+        var s = beamBreak();
+        byte[] blank = new byte[s.g.length];
+        Arrays.fill(blank, (byte) 255);
+        assertNull(interior(s, blank));
+        s.notes.remove(0);
+        assertNull(interior(s, s.g));
+        s = beamBreak();
+        s.notes.add(s.notes.get(1).withStemDirection(-1));
+        assertNull(interior(s, s.g));
+        s = beamBreak();
+        s.notes.set(2, s.notes.get(2).withStemDirection(-1));
+        assertNull(interior(s, s.g));
+    }
 }

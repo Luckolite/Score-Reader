@@ -150,7 +150,9 @@ final class RawBeamedTwoBulbRests {
                                 before.staffIndex(),
                                 before.staffCount(),
                                 .25);
-                if (!BeamedRestVoice.owns(rest, before, notes, bar, g, w, h, gap)) continue;
+                if (!BeamedRestVoice.owns(rest, before, notes, bar, g, w, h, gap)
+                        && !(after.beamCount() == 1 && subdivision(rest, before, after, notes, span, gap)))
+                    continue;
                 int duplicate = -1;
                 boolean blocked = false;
                 for (int i = 0; i < result.size(); i++) {
@@ -2572,5 +2574,145 @@ final class RawBeamedTwoBulbRests {
             score += 2f * shared / (a + b);
         }
         return score / 3;
+    }
+
+    record Subdivisions(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {}
+
+    // A rest at a beam break can sit outside the staff. Verify the two bulbs
+    // against the input raster before assigning the gap to the moving voice.
+    static Subdivisions interiorSixteenths(
+            List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests, List<MeasureRegion> measures,
+            List<SixteenthRestDetector.Staff> staffs, byte[] ink, byte[] source, int w, int h) {
+        if (ink == null || source == null || ink.length != (long) w * h || source.length != ink.length
+                || (long) rests.size() * (notes.size() + staffs.size()) > 500_000) return null;
+        ArrayList<ScoreNoteEvent> changed = null;
+        ArrayList<ScoreRestEvent> corrected = null;
+        for (int i = 0; i < rests.size(); i++) {
+            var r = rests.get(i);
+            if (r.kind() != ScoreRestEvent.Kind.LITERAL || r.measureIndex() < 0
+                    || r.measureIndex() >= measures.size() || r.staffCount() > 2
+                    || r.durationBeats() != .25 && r.durationBeats() != .5 && r.durationBeats() != 1) continue;
+            var bar = measures.get(r.measureIndex());
+            float span = (bar.right() - bar.left()) * w;
+            float x = bar.left() * w + r.positionInMeasure() * span, y = r.pageY() * h;
+            int left = -1, right = -1;
+            float a = Float.MAX_VALUE, b = Float.MAX_VALUE;
+            for (int k = 0; k < notes.size(); k++) {
+                var n = notes.get(k);
+                if (n.measureIndex() != r.measureIndex() || n.staffIndex() != r.staffIndex()
+                        || n.staffCount() != r.staffCount()) continue;
+                float dx = (n.positionInMeasure() - r.positionInMeasure()) * span;
+                if (dx < 0 && -dx < a) { a = -dx; left = k; }
+                if (dx >= 0 && dx < b) { b = dx; right = k; }
+            }
+            if (left < 0 || right < 0) continue;
+            var before = notes.get(left);
+            var after = notes.get(right);
+            if (before.followingRestBeats() != 0 && before.followingRestBeats() != r.durationBeats()
+                    || before.followingRestBeats() == .25) continue;
+            float gap = 0;
+            for (var s : staffs) {
+                if (s.index() != r.staffIndex() || s.count() != r.staffCount()) continue;
+                if (Math.abs(y - (s.top() + s.bottom()) * .5f) <= 5 * s.gap()
+                        && s.top() >= bar.top() * h && s.bottom() <= bar.bottom() * h) {
+                    gap = s.gap();
+                    break;
+                }
+            }
+            if (!subdivision(r, before, after, notes, span, gap)) continue;
+            int center = confirmedPost(ink, source, w, x, y, gap, 145);
+            // A printed accidental to the right can occupy the normal dot search.
+            float margin = after.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY ? .70f : 1.85f;
+            int stop = Math.round(x + Math.min(gap * 1.15f, b - margin * gap));
+            if (center < 0 || !undottedPost(ink, source, w, h, x, center, gap, stop)) continue;
+            if (changed == null) {
+                changed = new ArrayList<>(notes);
+                corrected = new ArrayList<>(rests);
+            }
+            changed.set(left, before.withoutAugmentationDots().withFollowingRest(.25f));
+            corrected.set(i, sixteenth(r));
+            if (r.staffCount() == 2)
+                alignLowerRest(changed, corrected, r.measureIndex(), span, gap, h);
+        }
+        return changed == null ? null : new Subdivisions(changed, corrected);
+    }
+
+    // A group of beamed sixteenths can end in a rest before a new beam.
+    // Require a third attack establishing a subdivision on one side of the gap.
+    private static boolean subdivision(ScoreRestEvent r, ScoreNoteEvent before, ScoreNoteEvent after,
+            List<ScoreNoteEvent> notes, float span, float gap) {
+        float a = (r.positionInMeasure() - before.positionInMeasure()) * span;
+        float b = (after.positionInMeasure() - r.positionInMeasure()) * span;
+        if (!(gap >= 10 && gap <= 32 && a >= 1.38f * gap && a <= 3.2f * gap
+                && b >= .80f * a && b <= (after.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                        ? 1.25f : 1.85f) * a) || before.beamCount() != 2
+                || after.beamCount() < 1 || after.beamCount() > 2 || before.crossStaffBeam()
+                || after.crossStaffBeam() || before.tupletDivisor() != 1 || after.tupletDivisor() != 1
+                || before.augmentationDots() > 1 || after.leadingRestBeats() != 0
+                || before.stemDirection() * after.stemDirection() < 0
+                || ScoreNoteTiming.grace(before) || ScoreNoteTiming.grace(after)) return false;
+        boolean aligned = false;
+        for (var n : notes) {
+            if (n == before || n == after || n.measureIndex() != r.measureIndex()
+                    || n.staffIndex() != r.staffIndex() || n.staffCount() != r.staffCount()) continue;
+            float left = (before.positionInMeasure() - n.positionInMeasure()) * span;
+            float right = (n.positionInMeasure() - after.positionInMeasure()) * span;
+            if (Math.abs(left) < .65f * gap || left < 0 && right < -.65f * gap) return false;
+            if (n.beamCount() != 2 || n.crossStaffBeam() || n.tupletDivisor() != 1
+                    || n.augmentationDots() != 0 || ScoreNoteTiming.grace(n)
+                    || n.stemDirection() * before.stemDirection() < 0) continue;
+            if (Math.abs(left - a) <= .24f * gap || after.beamCount() == 2
+                    && Math.abs(right - a) <= .24f * gap) aligned = true;
+        }
+        return aligned;
+    }
+
+    private static void alignLowerRest(List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests,
+            int m, float span, float gap, int height) {
+        // A high bass chord can pull its preceding eighth rest onto the treble
+        // staff. Require simultaneous upper quarters and a complete bass tail.
+        int index = -1;
+        for (int i = 0; i < rests.size(); i++) {
+            var r = rests.get(i);
+            if (r.measureIndex() != m || r.durationBeats() == .25 && r.staffIndex() == 0) continue;
+            if (index >= 0 || r.durationBeats() != .5 || r.isFullMeasure() || r.staffIndex() != 0) return;
+            index = i;
+        }
+        if (index < 0) return;
+        var rest = rests.get(index);
+        int upper = 0, lower = 0;
+        float attack = -1;
+        boolean held = false;
+        for (var n : notes) {
+            if (n.measureIndex() != m) continue;
+            if (n.staffCount() != 2 || n.crossStaffBeam() || n.tupletDivisor() != 1 || ScoreNoteTiming.grace(n))
+                return;
+            float dx = (n.positionInMeasure() - rest.positionInMeasure()) * span / gap;
+            if (n.staffIndex() == 0) {
+                if (dx < -.65f) continue;
+                if (Math.abs(dx) > .35f || n.unbeamedDurationBeats() != 1 || n.beamCount() != 0
+                        || n.augmentationDots() != 0 || (rest.pageY() - n.pageY()) * height < 2 * gap)
+                    return;
+                upper++;
+            } else if (dx < -1) {
+                if (n.beamCount() != 0 || n.unbeamedDurationBeats() != 2 || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0) return;
+                held = true;
+            } else {
+                if (dx < 2 || dx > 5 || n.beamCount() != 1 || n.augmentationDots() != 0
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || lower > 0 && Math.abs(dx - attack) > .35f) return;
+                attack = dx;
+                lower++;
+            }
+        }
+        if (!held || upper < 2 || lower < 2) return;
+        rests.set(index, new ScoreRestEvent(m, rest.positionInMeasure(), rest.pageY(),
+                rest.pageHeight(), 1, 2, .5));
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            if (n.measureIndex() == m && n.staffIndex() == 1 && n.positionInMeasure() > rest.positionInMeasure())
+                notes.set(i, n.withLeadingRest(.5f));
+        }
     }
 }

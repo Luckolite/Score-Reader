@@ -20,6 +20,12 @@ Of 55 missed matches, 48 involved timing, four were omitted notes and three diff
 - Input manifest SHA-256 `f288d2ac859a4dcb46c43aaa780f84a0457c332c4357060a86ffb603d98332bb`
 - Decoder SHA-256 `503f4ebc904662616b4bd449713623957e4f1e1cf951b29ab1490671838698aa`
 
+### Regression replay on the same images
+
+After fixes to short rests, repeated ledger notes, shared stems and accidental placement, all 72 images exported with 3,822 exact matches and no extra notes. Mean MusicDiff OMR-NED was 1.92%, so some written notation still differed. These images guided the fixes. Use the first pass above to assess performance on unseen scores.
+
+- Replay decoder SHA-256 `811211ad4d7e89641711db94c8e57af284a055973aab9bab2f9a1d90833a0751`
+
 ## Historical fresh-work results
 
 ### Fresh original scores at `68415f20`
