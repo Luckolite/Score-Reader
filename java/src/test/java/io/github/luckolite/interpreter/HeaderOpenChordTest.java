@@ -79,4 +79,36 @@ public class HeaderOpenChordTest {
         assertArrayEquals(l, labels);
         assertArrayEquals(g, gray);
     }
+
+    @Test
+    public void crossingThirdRequiresBothStemDirectionsInBothRasters() throws Exception {
+        Arrays.fill(gray, (byte) 255);
+        for (int i = 0; i < 2; i++) {
+            int cx = 94 + 6 * i, cy = 100 + 20 * i;
+            for (int y = cy - 10; y <= cy + 10; y++)
+                for (int x = cx - 13; x <= cx + 13; x++)
+                    if (Math.hypot((x - cx) / 13., (y - cy) / 10.) <= 1)
+                        gray[y * W + x] = 0;
+        }
+        for (int y = 100; y <= 166; y++) gray[y * W + 81] = 0;
+        for (int y = 54; y <= 120; y++) gray[y * W + 113] = 0;
+        var upper = component(81, 107, 90, 110, 400);
+        var lower = component(87, 113, 110, 130, 400);
+        var parent = component(81, 113, 90, 130, 800);
+        var staff = new OmrScoreInterpreter.Staff(40, 120, 20);
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("opposedStemMeterStack",
+                byte[].class, byte[].class, int.class, int.class, parent.getClass(), List.class,
+                List.class, Map.class);
+        method.setAccessible(true);
+        var owners = new HashMap<>();
+        var original = gray.clone();
+        assertTrue((boolean) method.invoke(null, gray, original, W, H, parent, List.of(upper, lower),
+                List.of(staff), owners));
+        assertEquals(lower, owners.get(upper));
+        owners.clear();
+        for (int y = 54; y <= 100; y++) original[y * W + 113] = (byte) 255;
+        assertFalse((boolean) method.invoke(null, gray, original, W, H, parent, List.of(upper, lower),
+                List.of(staff), owners));
+        assertTrue(owners.isEmpty());
+    }
 }

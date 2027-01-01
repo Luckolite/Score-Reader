@@ -114,6 +114,7 @@ final class OmrMeasurePostProcessor {
                     systems.remove(i);
         joinRuledEnsemble(systems, staffs, labels, gray, width, height);
         groupSpacedParts(systems, staffs, labels, gray, width, height);
+        joinBracketedParts(systems, gray, source, width, height);
         recoverRepeatedThreeStaffRows(systems, gray, source, width, height);
         joinClippedEnsemble(systems, staffs, labels, gray, width, height);
         connectedPairDividers(systems, labels, gray, source, width, height);
@@ -5846,6 +5847,86 @@ final class OmrMeasurePostProcessor {
         if (end != 0 || joined.size() < 2) return;
         systems.clear();
         systems.addAll(joined);
+    }
+
+    /**
+     * A single left rule can span several widely separated instrumental parts even when
+     * interior rules only connect pairs. Require the same physical stroke through every
+     * gutter and independent agreement on the bar grid before joining the parts.
+     */
+    static void joinBracketedParts(List<SystemRun> systems, byte[] gray, byte[] source,
+            int width, int height) {
+        if (systems.size() < 2 || gray == null || source == null
+                || gray.length != (long) width * height || source.length != gray.length) return;
+        for (int i = 0; i + 1 < systems.size(); i++) {
+            var upper = systems.get(i);
+            var lower = systems.get(i + 1);
+            var a = upper.lastStaff;
+            var b = lower.firstStaff;
+            float gap = Math.max(a.gap, b.gap);
+            int space = b.top - a.bottom;
+            int size = upper.members.size() + lower.members.size();
+            if (size < 3 || size > 24 || gap < 5 || space < gap * 10 || space > gap * 24
+                    || a.top < 0 || lower.bottom >= height || upper.top < 0
+                    || !sharedPartGrid(upper, lower, width, gap)) continue;
+            int left = Math.max(1, Math.min(a.left, b.left) - Math.round(3 * gap));
+            int right = Math.min(width - 2, Math.min(a.left, b.left) + Math.round(gap));
+            for (int x = left; x <= right; x++) {
+                if (!linksParts(gray, width, x, upper, lower, gap)
+                        || source != gray && !linksParts(source, width, x, upper, lower, gap)) continue;
+                upper.members.addAll(lower.members);
+                upper.lastStaff = lower.lastStaff;
+                upper.bottom = lower.bottom;
+                systems.remove(i + 1);
+                i--;
+                break;
+            }
+        }
+    }
+
+    private static boolean sharedPartGrid(SystemRun upper, SystemRun lower, int width, float gap) {
+        var first = upper.firstStaff;
+        var grid = upper.boundaries;
+        if (grid.size() < 5 || grid.size() > 48 || first.right - first.left < .6f * width) return false;
+        for (var group : List.of(upper, lower)) {
+            for (var row : group.members) {
+                if (Math.abs(row.gap - gap) > .12f * gap || Math.abs(row.left - first.left) > 3 * gap
+                        || Math.abs(row.right - first.right) > 3.5f * gap) return false;
+                // A key or time signature may contribute a header cut on just one staff.
+                int end = row.boundaries.size() - 2;
+                int matches = 0;
+                for (int j = grid.size() - 2; j > 0; j--) {
+                    int cut = grid.get(j);
+                    if (cut - first.left < gap * 10) break;
+                    if (end < 1 || Math.abs(cut - row.boundaries.get(end--)) > gap * .8f) return false;
+                    matches++;
+                }
+                if (matches < 3 || end > 0 && row.boundaries.get(end) - row.left >= gap * 10) return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean linksParts(byte[] gray, int width, int x,
+            SystemRun upper, SystemRun lower, float gap) {
+        if ((gray[(upper.bottom + lower.top) / 2 * width + x] & 255) >= 165) return false;
+        StaffRun prior = null;
+        for (var group : List.of(upper, lower)) {
+            for (var row : group.members) {
+                if (Math.abs(x - row.left) > 3 * gap) return false;
+                if (prior != null) {
+                    int start = prior.bottom + 2, end = row.top - 2;
+                    if (end - start < gap || end - start > gap * 24
+                            || !verticalRuleAt(gray, width, x, start, end, gap)) return false;
+                    int missing = 0;
+                    for (int y = start; y <= end; y++) {
+                        if ((gray[y * width + x] & 255) >= 165 && ++missing > gap * .3f) return false;
+                    }
+                }
+                prior = row;
+            }
+        }
+        return true;
     }
 
     /** Two established parts-over-piano systems can identify a detached lead on the same grid. */

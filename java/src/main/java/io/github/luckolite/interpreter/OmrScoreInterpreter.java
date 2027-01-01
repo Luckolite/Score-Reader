@@ -1776,7 +1776,8 @@ final class OmrScoreInterpreter {
                         PrintedNoteContrast.paperTexture(
                                 gray, width, height, head.minX, head.minY, head.maxX, head.maxY));
         List<Component> headerGlyphs = clefOrKeyComponents;
-        removeMeterFragments(notationHeads, staffs, measures, headerGlyphs, physicalSplitCache,
+        var crossingMeterHeads = new HashMap<Component, Component>();
+        removeMeterFragments(notationHeads, staffs, measures, headerGlyphs, crossingMeterHeads, physicalSplitCache,
                 labels, gray, annotationGray, width, height);
         var splitHeader = reservePrintedHeaders(notationHeads, rawHeadComponents, headerGlyphs,
                 symbolComponents, staffs, measures, labels, gray, annotationGray, width, height);
@@ -2664,6 +2665,21 @@ final class OmrScoreInterpreter {
 
         var bassLedgerRows = new IdentityHashMap<Component, NoteArticulationDetector.LedgerRows>();
         var paleBassOwners = new IdentityHashMap<Component, Staff>();
+        var symbolCrosses = new IdentityHashMap<Component, int[]>();
+        for (Staff staff : staffs) {
+            for (var cross : SymbolCrossHeads.find(labels, gray, width, height, staff.top, staff.gap)) {
+                int x = cross.x(), y = cross.y(), r = cross.radius();
+                if (heads.stream().anyMatch(h -> Math.abs(h.centerX - x) < r && Math.abs(h.centerY - y) < r))
+                    continue;
+                // Allow the blank from the centre to a corner, retaining the full stem length test.
+                Component seed = new Component(r * r * 2, x - r, x + r, y - r, y + r, x, y);
+                int[] stem = attachedRawStem(gray, width, height, seed, staff.gap,
+                        Math.round(staff.gap * .56f), 170, 9);
+                if (stem == null) continue;
+                symbolCrosses.put(seed, stem);
+                heads.add(seed);
+            }
+        }
         java.util.Set<CrossHeadIdentity> retainedCrossHeads = new java.util.HashSet<>();
         var closingLedgerSixths = java.util.Collections.newSetFromMap(new IdentityHashMap<Component, Boolean>());
         var ledgerQuarterTies = new IdentityHashMap<Component, Component>();
@@ -2802,15 +2818,16 @@ final class OmrScoreInterpreter {
                     || inclinedBeamHeadAlias(labels, gray, annotationGray, width, height, head, staff, heads))
                 continue;
 
-            Component crossHead =
-                    recoveredShadedChordHeads.contains(head)
+            int[] symbolStem = symbolCrosses.get(head);
+            Component crossHead = symbolStem != null ? head
+                    : recoveredShadedChordHeads.contains(head)
                             ? null
                             : unpitchedCrossHead(gray, width, height, head, staff);
             boolean unpitched = crossHead != null;
             int[] crossStem =
                     crossHead == null
                             ? null
-                            : unpitchedStem(gray, width, height, crossHead, staff.gap);
+                            : symbolStem != null ? symbolStem : unpitchedStem(gray, width, height, crossHead, staff.gap);
             if (unpitched) {
                 // Raw crossing diagonals establish the head, but a printed shaft must own it.
                 // A detached cross is not promoted into either a pitched or unpitched note.
@@ -2940,6 +2957,8 @@ final class OmrScoreInterpreter {
                     ? null : tiedBassLedgerQuarter(labels, gray, annotationGray, width, height,
                             head, physicalStaff, staff, staffs, heads);
             int crossedFlaggedStem = crossedFlaggedHeads.getOrDefault(head, 0);
+            LedgerGrace octaveGrace = unpitched ? null
+                    : slashedLedgerOctave(head, staff, heads, gray, annotationGray, width, height);
             Component bassGraceCompanion = unpitched || physicalStaff == null ? null
                     : compactBassGraceCompanion(gray, annotationGray, width, height, head,
                             physicalStaff, staff, heads);
@@ -3004,7 +3023,7 @@ final class OmrScoreInterpreter {
                     && !longLedgerSteps.containsKey(head)
                     && !narrowSteps.containsKey(head)
                     && !hollowSecondLedger(unlabelledHalfShafts, head, staff, gray, annotationGray, width, height)
-                    && openingLedgerStep == 0 && sharedUpperLedger == null && bassGraceCompanion == null && stackedLedgerStep == 0
+                    && openingLedgerStep == 0 && sharedUpperLedger == null && bassGraceCompanion == null && octaveGrace == null && stackedLedgerStep == 0
                     && !stoppedLedger
                     && highBass == null
                     && longLedgerTie == null
@@ -3178,7 +3197,7 @@ final class OmrScoreInterpreter {
             if (nonNoteAtRule(measures, measureIndex, measure, staff, head,
                     gray, annotationGray, width, height)) continue;
             float position =
-                    ((bassGraceCompanion == null ? ruledHalfChordColumns.getOrDefault(head, head.centerX) : bassGraceCompanion.centerX) / width - measure.left())
+                    ((octaveGrace != null ? octaveGrace.x : bassGraceCompanion == null ? ruledHalfChordColumns.getOrDefault(head, head.centerX) : bassGraceCompanion.centerX) / width - measure.left())
                             / Math.max(0.0001f, measure.right() - measure.left());
             float[] nominalPitch = recoveredHead != null ? recoveredHead.phase
                     : refitUnverifiedHeadPitch(labels, gray, annotationGray, width, height, staff, head, unpitched);
@@ -5084,6 +5103,11 @@ final class OmrScoreInterpreter {
                 event = event.withArticulations(event.articulations() | NoteOrnament.GRACE_SLASH);
             }
             if (bassGraceCompanion != null) event = asEngravedGrace(event, 1);
+            if (octaveGrace != null) {
+                event = asEngravedGrace(event, octaveGrace.flags).withStemDirection(1)
+                        .withVisualSize(ScoreNoteEvent.VisualSize.CUE);
+                event = event.withArticulations(event.articulations() | NoteOrnament.GRACE_SLASH);
+            }
             if (paleOpeningUpperStep == 12) {
                 event = asEngravedGrace(event, 1).withStemDirection(1);
                 paleOpeningGraceHeads.add(head);
@@ -6875,6 +6899,16 @@ final class OmrScoreInterpreter {
             if ((upBeams == 0) != (downBeams == 0)) {
                 int[] beamed = upBeams > 0 ? up : down;
                 int[] rawBeamed = upBeams > 0 ? rawUp : rawDown;
+                // The lower head's upstem crosses the upper note without
+                // touching it. Keep only the upper note's own bare downstem.
+                var lower = crossingMeterHeads.get(h);
+                if (lower != null && upBeams > 0 && downBeams == 0
+                        && joined.stream().anyMatch(peer -> peer.head.equals(lower))
+                        && !sharedBeamTouchesHead(gray, width, height, h, frame, gap, up)
+                        && !sharedBeamTouchesHead(voiceSource, width, height, h, frame, gap, rawUp)) {
+                    voicedNotes.set(i, n.withBeamDotsAndStem(0, 0, -1, 1));
+                    continue;
+                }
                 // A rule can connect a filled head to the shaft of a neighboring chord.
                 // Only exclude that borrowed beam when neither raster shows head contact.
                 if (!rescuedInclinedUpstem && !sharedBeamTouchesHead(gray, width, height, h, frame, gap, beamed)
@@ -8961,6 +8995,7 @@ final class OmrScoreInterpreter {
         var result = new ArrayList<>(notes);
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
+            if (note.kind() == ScoreNoteEvent.Kind.UNPITCHED) continue;
             int evidence = 0;
             if (note.measureIndex() != 0 && note.measureIndex() != measureCount - 1) continue;
             boolean first = true, last = true, chord = false;
@@ -13236,6 +13271,13 @@ final class OmrScoreInterpreter {
                     if (head.centerX >= mark.left && head.centerX <= mark.right
                             && head.minX >= mark.left - gap * .35f && head.maxX <= mark.right + gap * .35f
                             && Math.abs(head.centerY - middle) <= gap * 1.3f
+                            // A stack of whole notes can outline a C across neighboring staves.
+                            // Its individual closed ovals outrank the shared bounding box.
+                            && !(WholeHeadPocketEvidence.proved(gray, width, height,
+                                            head.minX, head.minY, head.maxX, head.maxY, gap)
+                                    && (source == null || source == gray
+                                            || WholeHeadPocketEvidence.proved(source, width, height,
+                                                    head.minX, head.minY, head.maxX, head.maxY, gap)))
                             && !stemLeavesCommonTimeStaff(gray, width, height, head, mark.staff)
                             && (source == gray || !stemLeavesCommonTimeStaff(
                                     source, width, height, head, mark.staff))) rejected.add(head);
@@ -14673,6 +14715,7 @@ final class OmrScoreInterpreter {
 
     private static void removeMeterFragments(List<Component> notationHeads, List<Staff> staffs,
             List<MeasureRegion> measures, List<Component> headerGlyphs,
+            Map<Component, Component> crossingMeterHeads,
             java.util.Map<Component, List<Component>> physicalSplitCache, byte[] labels, byte[] gray,
             byte[] annotationGray, int width, int height) {
         notationHeads.removeIf(
@@ -14684,7 +14727,7 @@ final class OmrScoreInterpreter {
                         isHeaderMeterDigit(
                                 labels, gray, width, height, head, staffs, headerGlyphs)
                                 && !opposedStemMeterStack(gray, annotationGray, width, height,
-                                        head, physicalSplitCache.get(head), staffs)
+                                        head, physicalSplitCache.get(head), staffs, crossingMeterHeads)
                                 && !flaggedSecond(labels, gray, annotationGray, width, height, head, staffs));
         notationHeads.removeIf(head -> inlineEightMeterFragment(gray, width, height, head, staffs));
         notationHeads.removeAll(tallOpeningFourFragments(gray, width, height, notationHeads, staffs, measures));
@@ -14979,7 +15022,7 @@ final class OmrScoreInterpreter {
 
     /** A pair of touching heads with opposed shafts can resemble stacked meter digits. */
     private static boolean opposedStemMeterStack(byte[] gray, byte[] raw, int width, int height,
-            Component blob, List<Component> parts, List<Staff> staffs) {
+            Component blob, List<Component> parts, List<Staff> staffs, Map<Component, Component> crossingMeterHeads) {
         if (gray == raw || !sameRaster(gray, raw) || parts == null || parts.size() != 2) return false;
         Staff staff = nearestHeadStaff(staffs, blob.centerY);
         if (staff == null) return false;
@@ -14992,8 +15035,15 @@ final class OmrScoreInterpreter {
                 || !printedFilledOval(gray, width, upper, gap) || !printedFilledOval(raw, width, upper, gap)
                 || !printedFilledOval(gray, width, lower, gap) || !printedFilledOval(raw, width, lower, gap))
             return false;
-        return matchingOpposedMeterShaft(gray, raw, width, height, upper, gap, -1)
-                && matchingOpposedMeterShaft(gray, raw, width, height, lower, gap, 1);
+        if (matchingOpposedMeterShaft(gray, raw, width, height, upper, gap, -1)
+                && matchingOpposedMeterShaft(gray, raw, width, height, lower, gap, 1)) return true;
+        // In crossing voices the upper note owns a left downstem and
+        // the displaced lower note owns the right upstem.
+        if (lower.centerX - upper.centerX < gap * .15f
+                || !matchingOpposedMeterShaft(gray, raw, width, height, upper, gap, 1)
+                || !matchingOpposedMeterShaft(gray, raw, width, height, lower, gap, -1)) return false;
+        crossingMeterHeads.put(upper, lower);
+        return true;
     }
 
     private static boolean matchingOpposedMeterShaft(byte[] gray, byte[] raw, int width, int height,
@@ -31677,6 +31727,8 @@ final class OmrScoreInterpreter {
                 continue;
             }
             List<Component> regular = splitRegularStack(labels, width, component, staff, lineage);
+            if (regular.isEmpty() && staff != null && componentHeight >= staff.gap * 2.9f)
+                regular = splitOffsetThirds(labels, gray, width, height, component, staff.gap, lineage);
             if (regular.isEmpty() && staff != null && componentHeight > staff.gap * 3.2f)
                 regular = splitDenseThirds(labels, gray, width, height, component, staff.gap, lineage);
             if (regular.isEmpty()) regular = splitTouchingMixedVoices(labels, gray, width, height, component, staff);
@@ -32989,6 +33041,38 @@ final class OmrScoreInterpreter {
                 return parts;
         }
         return List.of();
+    }
+
+    // Two voices can form three touching thirds. The first open head
+    // and the last filled head belong to different horizontal positions.
+    private static List<Component> splitOffsetThirds(byte[] labels, byte[] gray, int width, int height,
+            Component head, float gap, ExactComponentMembers.Split lineage) {
+        int h = head.maxY - head.minY + 1, w = head.maxX - head.minX + 1;
+        if (gray == null || gap < 8 || h < 2.9f * gap || h > 3.35f * gap
+                || w < 1.7f * gap || w > 2.1f * gap || head.area < .55f * w * h) return List.of();
+        var parts = new ArrayList<Component>(3);
+        for (int i = 0; i < 3; i++) {
+            int top = head.minY + i * h / 3, end = head.minY + (i + 1) * h / 3 - 1;
+            var part = componentSlice(labels, width, head, top, end, lineage);
+            if (part == null || !plausibleHead(part, gap) || part.area < .75f * gap * gap
+                    || Math.abs(part.centerY - (top + end) * .5f) > gap * .18f) return List.of();
+            parts.add(part);
+        }
+        var upper = parts.get(0);
+        var middle = parts.get(1);
+        var lower = parts.get(2);
+        float dx = lower.centerX - upper.centerX;
+        if (dx < gap * .3f || dx > gap * .7f
+                || !ArtificialHarmonics.enclosedCounter(gray, width, height,
+                        upper.centerX, upper.centerY, gap * .86f, gap * .36f)
+                || !filledThirdCore(labels, gray, width, lower, gap)) return List.of();
+        boolean open = ArtificialHarmonics.enclosedCounter(gray, width, height,
+                middle.centerX, middle.centerY, gap * .86f, gap * .36f);
+        if (Math.abs(middle.centerX - (open ? upper : lower).centerX) > gap * .2f
+                || !open && !filledThirdCore(labels, gray, width, middle, gap)
+                || attachedStemReach(labels, width, height, open ? lower : middle, gap, true) < gap * 1.5f) return List.of();
+        if (lineage != null) lineage.commit(parts);
+        return parts;
     }
 
     private static List<Component> splitDenseThirds(byte[] labels, byte[] gray, int width, int height,
@@ -42182,6 +42266,46 @@ final class OmrScoreInterpreter {
     }
 
     /** Retain a full-size chord member in the space below two pale lower ledger rules. */
+    private record LedgerGrace(float x, int flags) {}
+
+    // A shared miniature shaft may span an octave entirely below the staff.
+    // Both semantic heads, the slash and the principal attack must agree before
+    // admitting either remote head as a grace note.
+    private static LedgerGrace slashedLedgerOctave(Component head, Staff owner, List<Component> heads,
+            byte[] gray, byte[] raw, int w, int h) {
+        if (owner == null || !sameRaster(gray, raw)) return null;
+        float gap = owner.pitchGap;
+        if (gap < 8 || gap > 26 || head.centerY < owner.pitchBottom + 1.4f * gap
+                || head.centerY > owner.pitchBottom + 7 * gap || !miniatureOctaveHead(head, gap)) return null;
+        Component partner = null;
+        for (var peer : heads) {
+            if (Math.abs(head.centerX - peer.centerX) > .18f * gap
+                    || Math.abs(Math.abs(head.centerY - peer.centerY) / gap - 3.5f) > .2f
+                    || !miniatureOctaveHead(peer, gap)) continue;
+            if (partner != null) return null;
+            partner = peer;
+        }
+        if (partner == null) return null;
+        var upper = head.centerY < partner.centerY ? head : partner;
+        var lower = upper == head ? partner : head;
+        if (upper.centerY < owner.pitchBottom + 1.4f * gap || lower.centerY > owner.pitchBottom + 7 * gap)
+            return null;
+        for (var attack : heads) {
+            float dx = (attack.centerX - upper.centerX) / gap;
+            if (dx < 1.3f || dx > 3.3f || attack.area < gap * gap
+                    || Math.abs(attack.centerY - owner.pitchBottom) > .65f * gap) continue;
+            int flags = SlashedGraceFlagInk.octaveFlags(gray, raw, w, h, upper.centerX,
+                    upper.centerY, lower.centerY, gap);
+            if (flags > 0) return new LedgerGrace(upper.centerX, flags);
+        }
+        return null;
+    }
+
+    private static boolean miniatureOctaveHead(Component head, float gap) {
+        return head.area >= .25f * gap * gap && head.area <= .78f * gap * gap
+                && head.maxX - head.minX <= 1.06f * gap && head.maxY - head.minY <= .88f * gap;
+    }
+
     private static Component compactBassGraceCompanion(byte[] gray, byte[] raw, int width,
             int height, Component head, Staff physical, Staff owner, List<Component> heads) {
         float gap = physical.pitchGap, bottom = physical.pitchBottom;

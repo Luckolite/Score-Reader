@@ -249,6 +249,22 @@ final class TempoEquationInk {
             for (int[] band : bands)
                 if (band != main) {
                     int clearance = Math.max(main[0] - band[1] - 1, band[0] - main[1] - 1);
+                    // A lower ornament can run through the bottom of an OCR
+                    // box. For this clipped fringe use the distance between
+                    // ink-row centers, only when the stroke continues outside.
+                    if (span >= 12 && band[0] > main[1] && clearance < span * .3f
+                            && clearance + 1 >= span * .3f && band[1] == Math.round(token.bottom() * height)
+                            && band[1] + 1 < height) {
+                        for (int x = Math.max(0, Math.round(token.left() * width));
+                                x <= Math.min(width - 1, Math.round(token.right() * width));
+                                x++) {
+                            int offset = band[1] * width + x;
+                            if ((gray[offset] & 255) <= 125 && (gray[offset + width] & 255) <= 125) {
+                                clearance++;
+                                break;
+                            }
+                        }
+                    }
                     if (band[1] - band[0] + 1 > span * .3f || clearance < span * .3f)
                         separate = false;
                 }

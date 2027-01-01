@@ -424,4 +424,17 @@ public class SlashedGraceFlagInkTest {
                     SlashedGraceFlagInk.ledgerGrace(principal, bar, erased, source, width, height));
         }
     }
+
+    @Test
+    public void ledgerOctaveRequiresTheSharedShaftAndSlashedFlagsOnBothPlanes() {
+        line(100, 45, 100, 120, 0, 20);
+        for (int y = 45; y < 65; y += 5) line(100, y, 107, y + 14, 0, 20);
+        byte[] unslashed = gray.clone();
+        line(94, 59, 106, 47, 0, 20);
+        assertEquals(4, SlashedGraceFlagInk.octaveFlags(gray, gray.clone(), W, H, 96, 85, 120, 10));
+        assertEquals(0, SlashedGraceFlagInk.octaveFlags(gray, unslashed, W, H, 96, 85, 120, 10));
+        assertEquals(0, SlashedGraceFlagInk.octaveFlags(unslashed, gray, W, H, 96, 85, 120, 10));
+        line(100, 96, 100, 100, 0, 255);
+        assertEquals(0, SlashedGraceFlagInk.octaveFlags(gray, gray.clone(), W, H, 96, 85, 120, 10));
+    }
 }

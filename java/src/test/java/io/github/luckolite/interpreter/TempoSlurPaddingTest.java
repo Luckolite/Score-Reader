@@ -71,6 +71,22 @@ public class TempoSlurPaddingTest {
                 gray, W, H);
     }
 
+    private float clippedBottom(int y) {
+        var box = new MeasureNumberReconciler.NumberToken(60, 148f / W, 86f / H, 168f / W, y / (float) H);
+        return TempoEquationInk.printedDigitBounds(box, gray, W, H).bottom() * H;
+    }
+
+    @Test
+    public void clippedOrnamentNeedsClearanceAndContinuedInk() {
+        stroke(117, 119);
+        assertEquals(120, clippedBottom(119), .0001);
+        stroke(120, 128);
+        assertEquals(111, clippedBottom(119), .0001);
+        assertEquals(127, clippedBottom(126), .0001);
+        stroke(116, 116);
+        assertEquals(120, clippedBottom(119), .0001);
+    }
+
     @Test
     public void thinUpperStrokeIsExcludedToo() {
         stroke(70, 72);

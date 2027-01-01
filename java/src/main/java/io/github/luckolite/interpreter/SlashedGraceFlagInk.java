@@ -430,4 +430,41 @@ final class SlashedGraceFlagInk {
         }
         return false;
     }
+
+    // Read distinct flag roots on a slashed miniature octave. The shaft runs
+    // to the lower head. Its tip is measured relative to the upper head.
+    static int octaveFlags(byte[] gray, byte[] raw, int w, int h, float x, float top, float bottom, float gap) {
+        if (gray == null || raw == null || gray.length != (long) w * h || raw.length != gray.length
+                || !(gap >= 8 && gap <= 26 && x >= 3 * gap && x < w - 3 * gap
+                        && top >= 6 * gap && bottom < h - gap && bottom > top)) return 0;
+        for (int axis = Math.round(x + .3f * gap); axis <= x + .56f * gap; axis++) {
+            int y = Math.round(bottom) - 1;
+            while (y > top - 5 * gap && (gray[y * w + axis] & 255) < 170
+                    && (raw[y * w + axis] & 255) < 170) y--;
+            int tip = y + 1;
+            if (top - tip < 3.35f * gap || top - tip > 4.6f * gap
+                    || !crossesUpstem(gray, w, h, axis, tip, top, gap)
+                    || !crossesUpstem(raw, w, h, axis, tip, top, gap)) continue;
+            int inner = axis + Math.round(.48f * gap), outer = inner + Math.max(1, Math.round(.10f * gap));
+            int a = separatedFlags(gray, w, inner, tip, gap), b = separatedFlags(raw, w, inner, tip, gap);
+            if (a >= 2 && a <= 4 && a == b && a == separatedFlags(gray, w, outer, tip, gap)
+                    && a == separatedFlags(raw, w, outer, tip, gap)) return a;
+        }
+        return 0;
+    }
+
+    private static int separatedFlags(byte[] gray, int w, int x, int tip, float gap) {
+        int count = 0, last = 0;
+        boolean previous = false;
+        for (int y = tip + Math.round(.8f * gap); y <= tip + 2.75f * gap; y++) {
+            boolean ink = (gray[y * w + x] & 255) < 125;
+            if (!previous && ink) {
+                if (count > 0 && (y - last < .34f * gap || y - last > .74f * gap)) return 0;
+                count++;
+                last = y;
+            }
+            previous = ink;
+        }
+        return count;
+    }
 }

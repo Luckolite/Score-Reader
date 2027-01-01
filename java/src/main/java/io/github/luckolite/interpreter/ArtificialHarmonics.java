@@ -169,8 +169,22 @@ final class ArtificialHarmonics {
         return rails != null && Math.abs(rails[0] - staffBottom) <= gap * .30f
                 && enclosedCounter(gray, width, height, x, y, gap * .82f, gap * .32f)
                 && !diamond(gray, width, height, x, y, gap, true)
+                && !roundWholeTouch(gray, width, height, tx, ty, gap)
                 && (diamond(gray, width, height, tx, ty, gap, true)
                         || diamond(gray, width, height, tx, ty, gap * 1.06f, true));
+    }
+
+    // On a small staff a hollow oval can satisfy the diamond's tolerant
+    // side probes. Its shoulders stay wide both above and below the center.
+    private static boolean roundWholeTouch(byte[] gray, int width, int height, float x, float y, float gap) {
+        int left = Math.round(x - gap * .56f), right = Math.round(x + gap * .56f);
+        for (int sign = -1; sign <= 1; sign += 2) {
+            int row = Math.round(y + sign * gap * .23f);
+            if (!dark(gray, width, height, left, row) || !dark(gray, width, height, right, row)
+                    || dark(gray, width, height, Math.round(x - gap), row)
+                    || dark(gray, width, height, Math.round(x + gap), row)) return false;
+        }
+        return true;
     }
 
     private static boolean provedMajorThird(

@@ -79,4 +79,37 @@ public final class HeaderInkOwnershipTest {
         for (int yy = y; yy < y + h; yy++)
             Arrays.fill(gray, yy * width + x, yy * width + x + w, (byte) 0);
     }
+
+    @Test
+    public void independentlyClosedOvalsAreNotesEvenWhenAlignedAcrossStaves() throws Exception {
+        int width = 280, height = 340;
+        byte[] gray = new byte[width * height];
+        Arrays.fill(gray, (byte) 255);
+        var first = construct("Staff", 50f, 86f, 9f);
+        var second = construct("Staff", 210f, 246f, 9f);
+        var count = first.getClass().getDeclaredField("count");
+        count.setAccessible(true);
+        count.setInt(first, 2);
+        count.setInt(second, 2);
+        var heads = new java.util.ArrayList<>();
+        for (int top : new int[] {50, 210}) {
+            for (int y = top; y <= top + 36; y += 9) rect(gray, width, 20, y, 230, 1);
+            for (int cy : new int[] {top + 9, top + 23}) {
+                for (int y = -5; y <= 5; y++)
+                    for (int x = -8; x <= 8; x++) {
+                        double outer = Math.pow(x / 8d, 2) + Math.pow(y / 5d, 2);
+                        double inner = Math.pow((x - y * .4) / 2.79, 2) + Math.pow(y / 3.24, 2);
+                        if (outer <= 1 && inner >= 1) gray[(cy + y) * width + 120 + x] = 0;
+                    }
+                heads.add(construct("Component", 120, 112, 128, cy - 5, cy + 5, 120f, (float) cy));
+            }
+        }
+        var bars = List.of(new MeasureRegion(110f / width, .9f, 30f / height, 315f / height));
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("alignedCommonTimeHeads",
+                byte[].class, byte[].class, int.class, int.class, List.class, List.class, List.class);
+        method.setAccessible(true);
+        var rejected = (List<?>) method.invoke(null, gray, gray.clone(), width, height, heads,
+                List.of(first, second), bars);
+        assertTrue(rejected.isEmpty());
+    }
 }

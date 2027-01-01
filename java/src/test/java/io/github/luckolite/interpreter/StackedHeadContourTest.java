@@ -149,4 +149,33 @@ public class StackedHeadContourTest {
         assertEquals(120, (float)center.invoke(heads.get(0)), 1);
         assertEquals(136, (float)center.invoke(heads.get(1)), 1);
     }
+
+    private void offsetStack(int hollow) {
+        for (int i = 0; i < 3; i++) {
+            int cx = i < hollow ? 194 : 202, cy = 100 + i * 16;
+            for (int y = cy - 8; y <= cy + 8; y++)
+                for (int x = cx - 11; x <= cx + 11; x++) {
+                    double radial = Math.hypot((x - cx) / 11., (y - cy) / 8.8);
+                    if (radial > 1) continue;
+                    labels[y * W + x] = 2;
+                    if (i >= hollow || radial >= .59) gray[y * W + x] = 0;
+                }
+        }
+        for (int y = 56; y <= 132; y++) {
+            gray[y * W + 213] = 0;
+            if (labels[y * W + 213] != 2) labels[y * W + 213] = 1;
+        }
+    }
+
+    @Test
+    public void offsetFilledDyadBelowOpenVoice() {
+        offsetStack(1);
+        assertTriad();
+    }
+
+    @Test
+    public void offsetOpenDyadAboveFilledVoice() {
+        offsetStack(2);
+        assertTriad();
+    }
 }

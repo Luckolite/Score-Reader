@@ -71,4 +71,29 @@ public final class StemlessWholeFourthTest {
             }
         return gray;
     }
+
+    @Test
+    public void smallRoundWholeHeadsInFourthsRemainTwoNotes() {
+        byte[] ink = new byte[WIDTH * HEIGHT];
+        Arrays.fill(ink, (byte) 255);
+        int gap = 10;
+        for (int line = 0; line < 5; line++) {
+            int row = BOTTOM - line * gap;
+            Arrays.fill(ink, row * WIDTH + 20, row * WIDTH + WIDTH - 20, (byte) 0);
+        }
+        for (int cy : new int[] {BOTTOM, BOTTOM - 15})
+            for (int dy = -5; dy <= 5; dy++)
+                for (int dx = -8; dx <= 8; dx++) {
+                    double outside = Math.hypot(dx / 8.5, dy / 5.5);
+                    double inside = Math.hypot((dx - dy * .3) / 2., dy / 4.8);
+                    if (outside <= 1 && inside >= 1) ink[(cy + dy) * WIDTH + X + dx] = 0;
+                }
+        var notes = List.of(note(0, BOTTOM, ScoreNoteEvent.ACCIDENTAL_FROM_KEY),
+                note(3, BOTTOM - 15, ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
+        var score = new ScorePageInterpretation(
+                List.of(new MeasureRegion(0, 1, .1f, .8f)), notes, 1,
+                List.of(new ScoreKeyChange(0, 0)), List.of());
+        assertEquals(notes, ArtificialHarmonics.applyStemlessWholeFourths(
+                score, ink, ink.clone(), WIDTH, HEIGHT).notes());
+    }
 }
