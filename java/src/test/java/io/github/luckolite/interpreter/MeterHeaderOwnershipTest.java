@@ -203,4 +203,30 @@ public final class MeterHeaderOwnershipTest {
         assertArrayEquals(labels, page.labels);
         assertArrayEquals(gray, page.gray);
     }
+
+    @Test
+    public void offsetBraceTipRequiresAnExteriorJoiningRule() {
+        int width = 140, height = 180;
+        var crop = new MeterChangeDetector.Crop(37, 88, 53, 132, 90, 10);
+        byte[] labels = new byte[width * height];
+        byte[] gray = new byte[labels.length];
+        java.util.Arrays.fill(gray, (byte) 255);
+        for (int y = 50; y <= 142; y++) {
+            int left = 40 + (int) Math.round(3 * Math.sin(y * .09));
+            for (int x = left; x < left + 7; x++) {
+                labels[y * width + x] = OmrMeasurePostProcessor.SYMBOL;
+                gray[y * width + x] = 0;
+            }
+        }
+        assertFalse(MeterHeaderInkGuard.owns(crop, labels, gray, width, height));
+        for (int y = 50; y <= 142; y++) {
+            labels[y * width + 56] = OmrMeasurePostProcessor.STEM_OR_REST;
+            gray[y * width + 56] = 0;
+        }
+        assertTrue(MeterHeaderInkGuard.owns(crop, labels, gray, width, height));
+        for (int y = 90; y <= 130; y += 10) {
+            for (int x = 0; x < 37; x++) labels[y * width + x] = OmrMeasurePostProcessor.STAFF;
+        }
+        assertFalse(MeterHeaderInkGuard.owns(crop, labels, gray, width, height));
+    }
 }

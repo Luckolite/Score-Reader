@@ -12197,15 +12197,15 @@
     },
     "MeterHeaderInkGuard.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterHeaderInkGuard.java",
-      "source_sha256": "fdf101c871bc19502a133f3ca65b81550c06b24816c40a59b283e78708d647c1",
-      "source_normalized_sha256": "fdf101c871bc19502a133f3ca65b81550c06b24816c40a59b283e78708d647c1",
-      "reviewed_app_commit": "4d8681e22504b9351fab152882dba08e13dc53da",
+      "source_sha256": "f2e5882e253920d37fbd0aab9e4dd4e3f79a8d8e8616dcd34049734af63ddbfa",
+      "source_normalized_sha256": "526c4c1cf36a3cd6b0bfda56d4a8bd8a1013191c8cce3c5a9eb6001c262b76b5",
+      "reviewed_app_commit": "1796cf0468d14d3e4a0c1e1f590c6ccd3778e12b",
       "reviewed_source_state": "Reviewed isolated 880 successor preserving accepted 879; exact file hashes pin uncommitted source beyond base commit.",
       "review_note": "Global independent printed-number consensus, complete note/natural/clef/brace meter ownership, whole forte rest exclusion and page-bounded finite beam proof. Full executable token parity after package/diagnostic adapters; MusicalOcr retains caller-owned inference. Original generated Apache-2.0 controls and licensed Bravura OFL glyphs. No score, device data, weights or new production dependency. Reject source-proven C-clef body aliases as meter only when no distinct neighboring glyph exists. Retain genuine meters including 1/8 and adjacent C-clef controls.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterHeaderInkGuard.java",
-      "standalone_sha256": "73e81b4289e91aaeed52f4fe2769daa4a6fd9a5319a63390677a2dce3c62454b",
-      "standalone_normalized_sha256": "73e81b4289e91aaeed52f4fe2769daa4a6fd9a5319a63390677a2dce3c62454b",
-      "current_source_review": "Reviewed current source and standalone counterpart for the cumulative source-bound beam, notation, key, articulation and bounded context batch. Original procedural regressions only; physical source observations and model facts do not establish complete musical authority."
+      "standalone_sha256": "b708b5e1a5a872a1bf01c3f4cc963919a1ee9ab0f75b7df7a7452644d3ce341b",
+      "standalone_normalized_sha256": "35341f04ef988508bbdb5e851d8d0da5c326d59d405a64ebe2f2ad954dd9c1b6",
+      "current_source_review": "The app and standalone exclude complete brace segments outside a joining rule before numeral matching. Controls retain separate digits and staff ink on the left."
     },
     "MeterOcrEvidence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterOcrEvidence.java",

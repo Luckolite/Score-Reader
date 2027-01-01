@@ -115,6 +115,32 @@ final class MeterHeaderInkGuard {
         return explain(crop, labels, gray, width, height) != null;
     }
 
+    // On a skewed scan a brace tip can extend past the projected outer line.
+    // Require a joining rule on its right and no staff running in from the left.
+    private static boolean outsideSystemRule(
+            MeterChangeDetector.Crop crop, byte[] labels, byte[] gray, int width,
+            int x0, int x1, int y0, int y1) {
+        float gap = crop.gap();
+        int first = crop.firstLine(), last = Math.round(first + 4 * gap);
+        if (y0 > first || y1 < last || Math.min(first - y0, y1 - last) > gap * 1.5f
+                || x1 > crop.right() || x0 < gap) return false;
+        int left = x0 - Math.round(gap);
+        for (int y = first; y <= last; y++) {
+            if (labels[y * width + left] == OmrMeasurePostProcessor.STAFF) return false;
+        }
+        int limit = Math.min(width - 1, x1 + Math.round(gap));
+        for (int x = x1 + 1; x <= limit; x++) {
+            int ink = 0;
+            for (int y = y0; y <= y1; y++) {
+                int index = y * width + x;
+                if (labels[index] == OmrMeasurePostProcessor.STEM_OR_REST
+                        && (gray[index] & 255) < 205) ink++;
+            }
+            if (ink >= (y1 - y0 + 1) * .8f) return true;
+        }
+        return false;
+    }
+
     private static Explanation explain(
             MeterChangeDetector.Crop crop, byte[] labels, byte[] gray, int width, int height) {
         if (crop == null
@@ -202,7 +228,8 @@ final class MeterHeaderInkGuard {
                                 && glyphHeight <= gap * 20
                                 && (Math.abs(y0 - crop.firstLine()) <= gap * .4f
                                         || Math.abs(y1 - (crop.firstLine() + gap * 4))
-                                                <= gap * .4f);
+                                                <= gap * .4f
+                                        || outsideSystemRule(crop, labels, gray, width, x0, x1, y0, y1));
                 if (clef || brace) {
                     var memberList = new java.util.ArrayList<Integer>();
                     for (int memberPixel : members) memberList.add(memberPixel);
