@@ -47,4 +47,40 @@ public class RawNumeralComponentOrderTest {
         assertEquals(1, components[0]);
         assertEquals(4, ticks[0]);
     }
+    @Test
+    public void batchedThresholdMasksKeepIndependentBitsAcrossWordAndRowBoundaries() {
+        int width = 350, height = 200;
+        byte[] page = new byte[width * height];
+        var random = new java.util.Random(48);
+        for (int trial = 0; trial < 96; trial++) {
+            if (trial % 3 == 0) Arrays.fill(page, (byte) 255);
+            else if (trial % 3 == 1) random.nextBytes(page);
+            else {
+                Arrays.fill(page, (byte) 255);
+                for (int i = 0; i < 1000; i++) page[random.nextInt(page.length)] = (byte) random.nextInt(256);
+            }
+            int[] widths = {1, 7, 63, 64, 65, 127, 128, 341};
+            int w = widths[trial % widths.length], h = 1 + random.nextInt(196);
+            int left = random.nextInt(width - w + 1), top = random.nextInt(height - h + 1);
+            int[][] options = {{165}, {255, 0}, {130, 165, 130}, {185, 115, 165, 145}};
+            int[] levels = options[trial % options.length];
+            var batch = RawNumeralComponents.batchLongWindow(
+                    page, width, height, left, top, left + w - 1, top + h - 1, levels);
+            for (int level : levels) {
+                var expected = new java.util.BitSet(w * h);
+                for (int y = 0; y < h; y++) {
+                    for (int x = 0; x < w; x++) {
+                        if ((page[(top + y) * width + left + x] & 255) <= level)
+                            expected.set(y * w + x);
+                    }
+                }
+                var actual = batch.takeNext();
+                if (expected.isEmpty()) assertNull(actual);
+                else {
+                    assertEquals(expected, actual);
+                    actual.clear(); // Duplicate levels must not share mutable masks.
+                }
+            }
+        }
+    }
 }

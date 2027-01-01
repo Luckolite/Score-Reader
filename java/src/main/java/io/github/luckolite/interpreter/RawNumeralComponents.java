@@ -111,23 +111,54 @@ final class RawNumeralComponents {
             maxThreshold = Math.max(maxThreshold, level);
         }
         int cells = w * h;
-        BitSet[] pending = new BitSet[levels.length];
-        for (int y = top, index = 0; y <= bottom; y++) {
+        // Accumulate one packed word at a time. Most windows contain long stretches
+        // of white paper, and each level keeps its original independent bit mask.
+        int words = (cells + 63) >>> 6;
+        long[][] masks = new long[levels.length][];
+        int level0 = levels[0], level1 = levels.length > 1 ? levels[1] : -1;
+        int level2 = levels.length > 2 ? levels[2] : -1, level3 = levels.length > 3 ? levels[3] : -1;
+        long bits0 = 0, bits1 = 0, bits2 = 0, bits3 = 0;
+        int index = 0;
+        for (int y = top; y <= bottom; y++) {
             int source = y * width + left;
             for (int x = left; x <= right; x++, source++, index++) {
                 int tone = gray[source] & 255;
-                if (tone > maxThreshold) continue;
-                for (int i = 0; i < levels.length; i++) {
-                    if (tone > levels[i]) continue;
-                    BitSet bits = pending[i];
-                    if (bits == null) pending[i] = bits = new BitSet(cells);
-                    bits.set(index);
+                if (tone <= maxThreshold) {
+                    long bit = 1L << index;
+                    if (tone <= level0) bits0 |= bit;
+                    if (tone <= level1) bits1 |= bit;
+                    if (tone <= level2) bits2 |= bit;
+                    if (tone <= level3) bits3 |= bit;
+                }
+                if ((index & 63) == 63) {
+                    int word = index >>> 6;
+                    storeWord(masks, 0, words, word, bits0);
+                    storeWord(masks, 1, words, word, bits1);
+                    storeWord(masks, 2, words, word, bits2);
+                    storeWord(masks, 3, words, word, bits3);
+                    bits0 = bits1 = bits2 = bits3 = 0;
                 }
             }
         }
+        if ((index & 63) != 0) {
+            int word = index >>> 6;
+            storeWord(masks, 0, words, word, bits0);
+            storeWord(masks, 1, words, word, bits1);
+            storeWord(masks, 2, words, word, bits2);
+            storeWord(masks, 3, words, word, bits3);
+        }
+        BitSet[] pending = new BitSet[levels.length];
+        for (int i = 0; i < masks.length; i++)
+            if (masks[i] != null) pending[i] = BitSet.valueOf(masks[i]);
         return new LongWindowBatch(pending, width, height, left, top, right, bottom, w, cells);
     }
 
+    private static void storeWord(long[][] masks, int level, int words, int word, long bits) {
+        if (bits == 0) return;
+        long[] mask = masks[level];
+        if (mask == null) masks[level] = mask = new long[words];
+        mask[word] = bits;
+    }
     static final class LongWindowBatch {
         private final BitSet[] pending;
         private final int width, height, left, top, right, bottom, w, cells;

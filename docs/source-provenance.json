@@ -15702,10 +15702,10 @@
     },
     "RawNumeralComponents.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawNumeralComponents.java",
-      "source_sha256": "09e875465c1e89a8ba4a434cc257b458c71b4192674f4918cac7c45d7ac5c3c8",
-      "source_normalized_sha256": "09e875465c1e89a8ba4a434cc257b458c71b4192674f4918cac7c45d7ac5c3c8",
+      "source_sha256": "843b9dd1cdb22df0731bcaf570d9c5f5fc9c1f077e6287a9bf6b699f1eb80212",
+      "source_normalized_sha256": "c3fba1e2d0d2efde381230f2660510778187040dd14f146d9b270bfb2a7ef4a0",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/RawNumeralComponents.java",
-      "standalone_sha256": "5b7dc1b291b3d6a13c8315d7c5d2ae663deca7ab12b29be8bac9e45e0255cd0f",
+      "standalone_sha256": "1925141c396ddb0ff487e4ccbfb9c65ba811c8b9ed6cc814e8704151e4c2e456",
       "license": "Apache-2.0",
       "review_note": "Shared source130 helper with namespace-only executable token adaptation, explicit native decoder selection and source-free original regressions. No model, private score, device, signing or app-history data.",
       "november_24_flesch_app_review": {
@@ -15723,10 +15723,14 @@
       "reviewed_app_commit": "7b028efb4e0fc9abf8abe8220c068a6f5614949c",
       "shared_traversal_review": "Exact connected-component traversal, including pixel order and budget callbacks, after namespace adaptation. The app retains its existing 0Ã¢â‚¬â€œ255 threshold validation. Both runtimes matched 768 small cases and eight long graphs, and all six timed crop shapes were faster. 37 focused standalone tests passed.",
       "shared_numeral_scan_review": "Namespace-equivalent ordered breadth-first scan. The paired policy keeps its threshold validation and inline budget callbacks. The standalone policy retains selective budget charging and its original queue growth.",
-      "standalone_normalized_sha256": "5b7dc1b291b3d6a13c8315d7c5d2ae663deca7ab12b29be8bac9e45e0255cd0f",
+      "standalone_normalized_sha256": "a8a7116136458c69df549c661da6385d37233b6298acc42570c48ce844f7ac61",
       "phrase_span_review": "Shares batched mask consumption and eight-connected horizontal-span traversal. Preserves seed order, phrase bounds, per-column totals, and unbatched behavior. Existing platform differences outside the reviewed region are preserved.",
       "single_threshold_phrase_review": "Reuses the same bounded mask and span path for one valid threshold.",
-      "layout_sync_review": "Both implementations use a bounded captureWindow for uncharged octave and fingering reads, preserving the requested threshold on both sides of the 16,384-cell boundary and abstaining above 650,000 cells. The explicit budgeted capture API remains unchanged."
+      "layout_sync_review": "Both implementations use a bounded captureWindow for uncharged octave and fingering reads, preserving the requested threshold on both sides of the 16,384-cell boundary and abstaining above 650,000 cells. The explicit budgeted capture API remains unchanged.",
+      "universal_speed_review": {
+        "app_commit": "99f0d02e93fc3d67ec56a0c96ca08edd6ec5a02b",
+        "scope": "Packed threshold-mask words preserve all independent masks, input equality, threshold order, component traversal and charges. 2000 exact controls, 96 regression windows, four byte-identical complete score exports; reversed JVM and Android ART stage comparisons pass."
+      }
     },
     "RawPrimaryBeamAbsence.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/RawPrimaryBeamAbsence.java",
