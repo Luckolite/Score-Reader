@@ -25,7 +25,11 @@ final class PortableOrnamentGlyphs {
                 new Asset("sharp", 3, true));
     }
 
-    private record Template(int kind, float aspect, float[] mask) {}
+    private record Template(int kind, float aspect, float[] mask, boolean letters) {
+        Template(int kind, float aspect, float[] mask) {
+            this(kind, aspect, mask, false);
+        }
+    }
 
     record Match(int kind, float score, float margin) {
         boolean accepted() {
@@ -101,7 +105,8 @@ final class PortableOrnamentGlyphs {
                         if (x * x + y * y <= radius * (radius + 1))
                             gray[(h - 1 - radius + y) * w + w - 1 - radius + x] = 0;
             }
-            add(gray, w, h, NoteOrnament.TRILL, false);
+            templates(false).add(new Template(NoteOrnament.TRILL, w / (float) h,
+                    recognitionMask(gray, w, 0, 0, w, h), true));
         }
     }
 
@@ -272,7 +277,7 @@ final class PortableOrnamentGlyphs {
             // Aspect variants of one template share their original mask.
             if (t.mask != scoredMask) {
                 scoredMask = t.mask;
-                maskScore = overlapScore(candidate, scoredMask);
+                maskScore = templateScore(candidate, t);
             }
             if (scores == null) scores = new HashMap<>();
             scores.merge(t.kind, maskScore - (float) ratio * .20f, Math::max);
@@ -300,8 +305,24 @@ final class PortableOrnamentGlyphs {
             candidate = recognitionMask(gray, width, bounds.left, bounds.top, bounds.right, bounds.bottom);
             if (query != null) query.pixels = candidate;
         }
-        float score = overlapScore(candidate, template.mask) - (float) ratio * .20f;
+        float score = templateScore(candidate, template) - (float) ratio * .20f;
         return score > 0 ? new Match(template.kind, score, score) : NO_MATCH;
+    }
+
+    private static float templateScore(float[] candidate, Template template) {
+        // The short r in italic tr leaves paper above its shoulder and below the
+        // terminal, even with a trailing period. A tall second stem or a closed
+        // bowl can overlap the strokes well but fills one of those spaces.
+        // Only the text templates have this constraint, never engraved signs.
+        if (template.letters) {
+            float upper = 0, lower = 0;
+            for (int y = 0; y < 6; y++)
+                for (int x = 30; x < W; x++) upper += candidate[y * W + x];
+            for (int y = 22; y < 28; y++)
+                for (int x = 36; x < W; x++) lower += candidate[y * W + x];
+            if (upper > 6 * (W - 30) * .25f || lower > 6 * (W - 36) * .25f) return 0;
+        }
+        return overlapScore(candidate, template.mask);
     }
 
     private static float overlapScore(float[] candidate, float[] reference) {

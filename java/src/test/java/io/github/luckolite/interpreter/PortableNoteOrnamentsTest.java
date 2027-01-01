@@ -225,6 +225,17 @@ public final class PortableNoteOrnamentsTest {
             var match = bank.match(ink, width, bounds);
             assertEquals(NoteOrnament.TRILL, match.kind());
             assertTrue(match.toString(), match.accepted());
+
+            // Retain almost all of the same strokes but fill the gap under
+            // the second letter's terminal, or extend it into an ascender.
+            if (width == 24) {
+                for (int top : new int[] {0, 10}) {
+                    byte[] joined = ink.clone();
+                    for (int y = top; y < top + 6; y++)
+                        Arrays.fill(joined, y * width + 18, y * width + 23, (byte) 25);
+                    assertFalse(bank.match(joined, width, bounds).accepted());
+                }
+            }
             Arrays.fill(ink, (byte) 250);
             assertFalse(bank.match(ink, width, bounds).accepted());
         }
