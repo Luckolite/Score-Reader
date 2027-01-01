@@ -10355,6 +10355,8 @@ final class OmrMeasurePostProcessor {
         List<Integer> candidates =
                 new ArrayList<>(upper.boundaries.size() + lower.boundaries.size());
         boolean alignedBars = sharedInteriorBarlines(upper.lastStaff, lower, gap);
+        boolean alignedOpening = alignedBars || !requireMultipleInteriorRules
+                && sharedGridBeyondMeter(upper.lastStaff, lower, labels, gray, source, width, height, gap);
         if (requireMultipleInteriorRules) {
             List<Integer> boundaries = upper.lastStaff.boundaries;
             candidates.addAll(boundaries.subList(1, boundaries.size() - 1));
@@ -10381,7 +10383,7 @@ final class OmrMeasurePostProcessor {
                 if (bottom - top > gap * 10
                         && !tallConnectorOwned(x, upper.lastStaff, lower, gap)) continue;
                 // An opening clef can obscure nearby rules. The other bars still align.
-                boolean opening = !requireMultipleInteriorRules && alignedBars
+                boolean opening = !requireMultipleInteriorRules && alignedOpening
                         && Math.abs(x - upper.lastStaff.left) <= gap * 1.65f
                         && Math.abs(x - lower.left) <= gap * 1.65f;
                 int localTop = top, localBottom = bottom;
@@ -10392,6 +10394,9 @@ final class OmrMeasurePostProcessor {
                     localBottom = Math.min(height - 1, Math.round(low[0] - 4 * low[1] - gap * .12f));
                 }
                 if (localBottom - localTop < Math.max(3, Math.round(gap * .45f))) continue;
+                // Only grant the extra tolerance if the raw gutter also contains the rule.
+                if (opening && !alignedBars && source != gray
+                        && !verticalRuleAt(source, width, x, localTop, localBottom, gap)) opening = false;
                 if (verticalRuleAt(gray, width, x, localTop, localBottom, gap)
                         && (horizontalStaffBeside(
                                         gray,
@@ -10671,6 +10676,41 @@ final class OmrMeasurePostProcessor {
                 && Math.abs(upper.left - lower.left) <= gap * 2.5f
                 && Math.abs(upper.right - lower.right) <= gap * 2.5f
                 && Math.min(upper.boundaries.size(), lower.boundaries.size()) >= 4;
+    }
+
+    // A vertical stroke of the time signature can split only one staff. The
+    // remaining grid can still support an obscured opening rule. Do not change
+    // the cuts or treat the meter itself as a connection across the gutter.
+    private static boolean sharedGridBeyondMeter(StaffRun a, StaffRun b, byte[] labels,
+            byte[] gray, byte[] source, int width, int height, float gap) {
+        if (labels == null || gray == null || source == null || source.length != gray.length
+                || Math.abs(a.left - b.left) > 2.5f * gap || Math.abs(a.gap - b.gap) > .15f * gap)
+            return false;
+        boolean extraOnFirst = a.boundaries.size() > b.boundaries.size();
+        var longer = extraOnFirst ? a.boundaries : b.boundaries;
+        var shorter = extraOnFirst ? b.boundaries : a.boundaries;
+        if (shorter.size() < 4 || longer.size() != shorter.size() + 1
+                || !sameInteriorAndClosingColumns(longer.subList(1, longer.size()), shorter, gap)) return false;
+        int cut = longer.get(1);
+        return meterAtOpeningCut(a, labels, gray, source, width, height, cut)
+                && meterAtOpeningCut(b, labels, gray, source, width, height, cut);
+    }
+
+    private static boolean meterAtOpeningCut(StaffRun staff, byte[] labels, byte[] gray, byte[] source,
+            int width, int height, int cut) {
+        float gap = staff.gap;
+        int radius = Math.round(gap * .8f);
+        if (cut - staff.left < 3.5f * gap || cut - staff.left > 10 * gap
+                || countLabel(labels, width, height, CLEF_OR_KEY, staff.left, cut - radius,
+                        staff.top, staff.bottom) < gap * gap
+                || countLabel(labels, width, height, SYMBOL, cut - radius, cut + radius,
+                        staff.top, staff.bottom) < gap * gap
+                || countLabel(labels, width, height, NOTEHEAD, staff.left, cut + radius,
+                        staff.top, staff.bottom) != 0
+                || countLabel(labels, width, height, STEM_OR_REST, cut - radius, cut + radius,
+                        staff.top, staff.bottom) != 0) return false;
+        return stackedOpenFours(gray, width, height, cut, staff.top, gap)
+                && (gray == source || stackedOpenFours(source, width, height, cut, staff.top, gap));
     }
 
     private static boolean sharedInteriorBarlines(StaffRun upper, StaffRun lower, float gap) {

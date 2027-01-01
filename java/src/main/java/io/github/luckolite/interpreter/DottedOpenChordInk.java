@@ -264,6 +264,71 @@ final class DottedOpenChordInk {
                 && n.tupletDivisor() == 1 && !n.crossStaffBeam() && !ScoreNoteTiming.grace(n);
     }
 
+    // A flag touching the upper dot of a dotted dyad can look like a
+    // quarter rest. Require two already dotted eighths on the same shaft
+    // and the two separate space dots in both rasters.
+    static boolean dottedFlagOwnsRest(ScoreRestEvent rest, List<ScoreNoteEvent> notes,
+            MeasureRegion bar, byte[] prepared, byte[] source, int w, int h) {
+        float rx = (bar.left() + rest.positionInMeasure() * (bar.right() - bar.left())) * w;
+        float ry = rest.pageY() * h;
+        ScoreNoteEvent a = null, b = null;
+        for (var n : notes) {
+            if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != rest.staffIndex()
+                    || n.staffCount() != rest.staffCount()) continue;
+            float dx = rx - x(bar, n, w);
+            if (dx <= 0 || dx >= .7f * rest.pageHeight() * h) continue;
+            if (!regular(n) || n.beamCount() != 1 || n.augmentationDots() != 1
+                    || n.stemDirection() < 0 || b != null) return false;
+            if (a == null) a = n;
+            else b = n;
+        }
+        if (b == null) return false;
+        float top = Math.min(a.pageY(), b.pageY()) * h, bottom = Math.max(a.pageY(), b.pageY()) * h;
+        int steps = Math.abs(a.staffStep() - b.staffStep());
+        if (steps < 2 || steps > 8) return false;
+        float gap = 2 * (bottom - top) / steps;
+        float px = x(bar, a, w);
+        if (!(gap >= 10 && gap <= 32 && Math.abs(px - x(bar, b, w)) < .18f * gap
+                && rx - px >= .9f * gap && rx - px <= 1.55f * gap
+                && Math.abs(ry - top) < .8f * gap
+                && rest.pageHeight() * h >= 2 * gap && rest.pageHeight() * h <= 3 * gap)) return false;
+        int shaft = stem(source, w, h, px, top - 1.5f * gap, bottom, gap, 1, 175);
+        int clean = stem(prepared, w, h, px, top - 1.5f * gap, bottom, gap, 1);
+        return shaft >= 0 && clean >= 0 && Math.abs(clean - shaft) < .2f * gap
+                && (a.staffStep() & 1) == 0 && (b.staffStep() & 1) == 0
+                && joinedFlagDots(prepared, source, w, h, px, top, bottom, gap);
+    }
+
+    // The upper dot can meet the returning flag on its right. Check its
+    // vertical extent directly above an isolated lower dot in both images.
+    private static boolean joinedFlagDots(byte[] prepared, byte[] source, int w, int h, float x,
+            float top, float bottom, float gap) {
+        for (int dx = Math.round(gap); dx <= 1.4f * gap; dx++) {
+            float px = x + dx;
+            if (spaceDot(prepared, w, h, px, bottom - .5f * gap, gap)
+                    && spaceDot(source, w, h, px, bottom - .5f * gap, gap)
+                    && verticalDot(prepared, w, h, px, top - .5f * gap, gap)
+                    && verticalDot(source, w, h, px, top - .5f * gap, gap)) return true;
+        }
+        return false;
+    }
+
+    private static boolean verticalDot(byte[] ink, int w, int h, float x, float y, float gap) {
+        int left = Math.round(x - .1f * gap), right = Math.round(x + .1f * gap);
+        int top = Math.round(y - .36f * gap), bottom = Math.round(y + .36f * gap);
+        if (left < 0 || right >= w || top < 0 || bottom >= h) return false;
+        int good = 0;
+        for (int col = left; col <= right; col++) {
+            int start = top, end = bottom;
+            while (start <= end && (ink[start*w+col] & 255) >= 160) start++;
+            while (end >= start && (ink[end*w+col] & 255) >= 160) end--;
+            if (start > top && end < bottom && end - start + 1 >= .22f * gap
+                    && end - start + 1 <= .50f * gap && Math.abs((start + end) * .5f - y) <= .14f * gap
+                    && (ink[Math.round(y) * w + col] & 255) < 160) good++;
+        }
+        return good >= .15f * gap;
+    }
+
     private static boolean separateDots(byte[] prepared, byte[] source, int w, int h, float x, float py, float qy,
             ScoreNoteEvent n, ScoreNoteEvent other, float gap) {
         for (int side = -1; side <= 1; side += 2) {
@@ -569,13 +634,18 @@ final class DottedOpenChordInk {
     }
 
     static int stem(byte[] gray, int width, int height, float x, float top, float bottom, float gap, int dir) {
+        return stem(gray, width, height, x, top, bottom, gap, dir, 155);
+    }
+
+    private static int stem(byte[] gray, int width, int height, float x, float top, float bottom,
+            float gap, int dir, int cutoff) {
         int a = Math.round(top), b = Math.round(bottom), best = -1, strongest = 0;
         if (a < 0 || b >= height || b <= a) return -1;
         for (int d = Math.round(gap * .25f); d <= Math.round(gap * .95f); d++) {
             int col = Math.round(x) + d * dir;
             if (col < 1 || col + 1 >= width) continue;
             int hits = 0;
-            for (int y = a; y <= b; y++) if ((gray[y * width + col] & 255) < 155) hits++;
+            for (int y = a; y <= b; y++) if ((gray[y * width + col] & 255) < cutoff) hits++;
             if (hits > strongest) { strongest = hits; best = col; }
         }
         return strongest >= .72f * (b - a + 1) ? best : -1;

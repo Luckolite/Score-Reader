@@ -2341,6 +2341,13 @@ final class PairedStaffHeader {
         return List.copyOf(changes);
     }
 
+    static boolean pairedFiveFour(byte[] labels, byte[] gray, int w, int h,
+            MeterChangeDetector.Crop a, MeterChangeDetector.Crop b) {
+        int left = Math.max(a.left(), b.left());
+        return quarterPair(labels, gray, w, h, a, b, left, 0) == 5
+                && quarterPair(labels, gray, w, h, a, b, left, .16f) == 5;
+    }
+
     // Thresholding thick rules displaces the top edge of a printed digit by up
     // to half a rule. Keep only readings with two matching independent copies.
     private static int quarterPair(byte[] labels, byte[] gray, int w, int h,

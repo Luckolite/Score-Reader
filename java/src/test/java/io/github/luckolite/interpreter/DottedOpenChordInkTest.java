@@ -41,6 +41,40 @@ public class DottedOpenChordInkTest {
         return gray;
     }
 
+    @Test public void theFlagAndBothAugmentationDotsMustBelongToTheSameChord() {
+        var bar = new MeasureRegion(0, 1, 0, 1);
+        var upper = new ScoreNoteEvent(0, .25f, 6, 0, 2, 90f/H, false, 1, 1);
+        var lower = new ScoreNoteEvent(0, .25f, 4, 0, 2, 110f/H, false, 1, 1);
+        var notes = List.of(upper, lower);
+        var rest = new ScoreRestEvent(0, .31f, 80f/H, 50f/H, 0, 2, 1);
+        var rests = List.of(rest);
+        byte[] raw = new byte[W * H];
+        Arrays.fill(raw, (byte)255);
+        for (int y = 35; y <= 110; y++) raw[y*W+111] = 0;
+        dot(raw, 124, 80);
+        byte[] missing = raw.clone();
+        dot(raw, 124, 100);
+        assertTrue(BeamedHeadQuarterRests.removeBeamedShaftAliases(rests, notes, List.of(bar),
+                raw, raw.clone(), W, H).isEmpty());
+        assertSame(rests, BeamedHeadQuarterRests.removeBeamedShaftAliases(rests, notes, List.of(bar),
+                raw, missing, W, H));
+        assertSame(rests, BeamedHeadQuarterRests.removeBeamedShaftAliases(rests,
+                List.of(upper, lower.withBeamDotsAndStem(1, 0, 1)), List.of(bar), raw, raw.clone(), W, H));
+        byte[] joined = raw.clone();
+        for (int y = 75; y <= 85; y++) Arrays.fill(joined, y*W+126, y*W+134, (byte)20);
+        byte[] faded = joined.clone();
+        for (int y = 35; y <= 110; y++) faded[y*W+111] = (byte)169;
+        assertTrue(BeamedHeadQuarterRests.removeBeamedShaftAliases(rests, notes, List.of(bar),
+                joined, faded, W, H).isEmpty());
+        for (int y = 75; y <= 85; y++) Arrays.fill(faded, y*W+119, y*W+126, (byte)255);
+        assertSame(rests, BeamedHeadQuarterRests.removeBeamedShaftAliases(rests, notes, List.of(bar),
+                joined, faded, W, H));
+        byte[] noStem = raw.clone();
+        for (int y = 35; y <= 110; y++) noStem[y*W+111] = (byte)255;
+        assertSame(rests, BeamedHeadQuarterRests.removeBeamedShaftAliases(rests, notes, List.of(bar),
+                noStem, raw, W, H));
+    }
+
     private static void dot(byte[] gray,int x,int y){
         for(int dy=-3;dy<=3;dy++)for(int dx=-3;dx<=3;dx++)if(dx*dx+dy*dy<=10)gray[(y+dy)*W+x+dx]=0;
     }

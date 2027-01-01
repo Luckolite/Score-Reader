@@ -1539,7 +1539,42 @@ final class GrandStaffPulseClock {
     }
 
 
-    // When every staff accounts for the whole bar, keep engraved spacing from
+    // In a three-part score a terminal beat of silence may not have
+    // survived on one staff. Its last attack must finish exactly where
+    // another complete part begins a full beat of printed rests. Keep
+    // every written duration and require independent attacks throughout.
+    private static boolean endsAtRest(Lane shortPart, Lane[] lanes, int beats) {
+        int size = shortPart.attacks.size();
+        if (!shortPart.valid || size < 5 || shortPart.span != beats - 1
+                || shortPart.attacks.get(size - 1).rest >= 0
+                || shortPart.attacks.get(size - 1).length != 1) return false;
+        for (var other : lanes) {
+            if (!other.fills(beats)) continue;
+            double time = 0, at = 0;
+            int matches = 0, index = 0;
+            boolean rest = false;
+            for (var attack : other.attacks) {
+                if (time >= shortPart.span) {
+                    if (attack.rest < 0) {
+                        rest = false;
+                        break;
+                    }
+                    if (time == shortPart.span) rest = true;
+                } else if (attack.rest < 0) {
+                    while (index < size && at < time) at += shortPart.attacks.get(index++).length;
+                    if (at == time && index < size) {
+                        var a = shortPart.attacks.get(index);
+                        if (a.rest < 0 && Math.abs(a.x - attack.x) <= .018f) matches++;
+                    }
+                }
+                time += attack.length;
+            }
+            if (rest && matches >= 4) return true;
+        }
+        return false;
+    }
+
+    // With the bar accounted for, keep engraved spacing from
     // stretching a short rest. Require independently aligned time columns.
     static void alignedRestColumns(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
             int beats, Map<ScoreNoteEvent, Placement> out) {
@@ -1578,9 +1613,22 @@ final class GrandStaffPulseClock {
         }
         float[] left = new float[4 * beats], right = new float[4 * beats];
         int[] hands = new int[left.length];
+        int sustained = 0;
+        boolean trailingSilence = false;
+        boolean openingRest = false;
         for (int hand = 0; hand < count; hand++) {
             var lane = lanes[hand];
-            if (!lane.fills(beats) || lane.attacks.get(0).x > .2f) return;
+            // A full-bar hold has no later onset. Only the other two
+            // parts can supply the second independent time column.
+            if (count == 3 && !trailingSilence && endsAtRest(lane, lanes, beats)) {
+                trailingSilence = true;
+            } else if (!lane.fills(beats)) {
+                if (count != 3 || sustained != 0 || !lane.valid || lane.span != beats
+                        || lane.attacks.size() != 1 || lane.attacks.get(0).rest >= 0) return;
+                sustained = 1 << hand;
+            }
+            if (lane.attacks.get(0).x > .2f) return;
+            openingRest |= lane.attacks.get(0).rest >= 0 && lane.attacks.get(0).length <= .5;
             int tick = 0;
             double silence = 0, following = 0;
             for (var a : lane.attacks) {
@@ -1604,19 +1652,23 @@ final class GrandStaffPulseClock {
                 float end = a.owners.isEmpty() ? a.x : row.get(a.owners.get(a.owners.size() - 1)).positionInMeasure();
                 left[tick] = hands[tick] == 0 ? a.x : Math.min(left[tick], a.x);
                 right[tick] = Math.max(right[tick], end);
-                // A leading rest is centered on a different glyph than the held
-                // chord. Allow a little more drift only for that first column.
-                if (right[tick] - left[tick] > .018f && !(tick == 0 && count == 2
-                        && right[tick] - left[tick] <= .020f
-                        && (underHold(lanes[0], lanes[1]) || underHold(lanes[1], lanes[0])))) return;
+                if (tick != 0 && right[tick] - left[tick] > .018f) return;
                 hands[tick] |= 1 << hand;
                 tick += (int) (4 * a.length);
             }
             if (following > silence || silence == beats) return;
         }
-        // A different written onset must advance in print too. Each staff
-        // needs a shared column beyond the opening downbeat.
-        int all = (1 << count) - 1, anchored = 0;
+        // Only a leading rest opposite a held part gets extra clearance.
+        // Check after visiting every part so staff order cannot decide it.
+        boolean heldPair = count == 2 && (underHold(lanes[0], lanes[1]) || underHold(lanes[1], lanes[0]));
+        float openingLimit = .018f;
+        if (heldPair || openingRest && sustained != 0) openingLimit = .020f;
+        // On angled pages the rest and outer noteheads may straddle the
+        // first column. Only four later shared attacks justify the extra drift.
+        if (openingRest && trailingSilence && sustained == 0) openingLimit = .025f;
+        if (right[0] - left[0] > openingLimit) return;
+        // Every moving part needs a shared column beyond the opening downbeat.
+        int all = (1 << count) - 1, anchored = sustained;
         float previous = -1;
         for (int i = 0; i < left.length; i++) {
             if (hands[i] == 0) continue;
@@ -1624,8 +1676,7 @@ final class GrandStaffPulseClock {
             previous = right[i];
             if (i > 0 && Integer.bitCount(hands[i]) > 1) anchored |= hands[i];
         }
-        if (anchored != all && !(count == 2 && (underHold(lanes[0], lanes[1])
-                || underHold(lanes[1], lanes[0])))) return;
+        if (anchored != all && !heldPair) return;
         for (var lane : lanes) {
             double time = 0;
             for (var a : lane.attacks) {

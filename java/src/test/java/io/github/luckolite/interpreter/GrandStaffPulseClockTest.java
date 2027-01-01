@@ -644,6 +644,34 @@ public class GrandStaffPulseClockTest {
             assertFalse(GrandStaffPulseClock.resolve(score).containsKey(score.notes().get(1)));
     }
 
+    @Test public void heldPartNeedsIndependentAgreementFromBothMovingParts() {
+        var row = new ArrayList<ScoreNoteEvent>();
+        for (int slot = 1; slot <= 7; slot++)
+            row.add(new ScoreNoteEvent(0, .10f + .10f * slot, 3, 1, 3, .5f, false, 0, 2).withStemDirection(1));
+        for (float pos : new float[]{.10f, .50f})
+            row.add(new ScoreNoteEvent(0, pos, 3, 0, 3, .2f, false, 0, 0, 0, 1).withStemDirection(-1));
+        var held = new ScoreNoteEvent(0, .119f, 4, 2, 3, .8f, false, 0, 0, 0, 2).withStemDirection(-1);
+        row.add(held);
+        var rests = List.of(new ScoreRestEvent(0, .11f, .5f, .08f, 1, 3, .25));
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        GrandStaffPulseClock.alignedRestColumns(row, rests, 2, plan);
+        assertEquals(row.size(), plan.size());
+        assertEquals(.25, plan.get(row.get(0)).onset(), 0);
+        plan.clear();
+        var exchanged = List.of(new ScoreRestEvent(0, .119f, .5f, .08f, 1, 3, .25));
+        row.set(9, held.withPositionInMeasure(.11f));
+        GrandStaffPulseClock.alignedRestColumns(row, exchanged, 2, plan);
+        assertEquals(row.size(), plan.size());
+        plan.clear();
+        row.set(9, held.withPositionInMeasure(.121f));
+        GrandStaffPulseClock.alignedRestColumns(row, rests, 2, plan);
+        assertTrue(plan.isEmpty());
+        row.set(9, held);
+        row.set(8, row.get(8).withPositionInMeasure(.53f));
+        GrandStaffPulseClock.alignedRestColumns(row, rests, 2, plan);
+        assertTrue(plan.isEmpty());
+    }
+
     @Test public void sharedColumnCannotDriftAcrossThreePartsOrIntoTheNextAttack() {
         var score = restingParts(3, .43f, 1);
         for (boolean drift : new boolean[]{true, false}) {
@@ -674,5 +702,40 @@ public class GrandStaffPulseClockTest {
         for (int i = 0; i < 5; i++) assertEquals((i + 1) * .5, plan.get(notes.get(i)).onset(), 0);
         assertFalse(GrandStaffPulseClock.resolve(score(notes, 7, 8, opening)).containsKey(notes.get(0)));
         assertFalse(GrandStaffPulseClock.resolve(score(notes, 6, 8)).containsKey(notes.get(0)));
+    }
+
+    @Test public void alignedPartsRequireSharedAttacksAndAnIndependentTerminalRest() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int hand = 0; hand < 3; hand++) {
+            for (int i = 0; i < 5; i++) {
+                int beam = i < 4 ? 1 : 0;
+                notes.add(new ScoreNoteEvent(0, .05f + i * .14f, 3, hand, 3,
+                        .2f + .3f * hand, false, 0, beam, 0, beam == 0 ? 1 : 0).withStemDirection(1));
+            }
+            if (hand != 0) {
+                rests.add(new ScoreRestEvent(0, .8f, .2f + .3f * hand, .05f, hand, 3, .5));
+                rests.add(new ScoreRestEvent(0, .9f, .2f + .3f * hand, .05f, hand, 3, .5));
+            }
+        }
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        GrandStaffPulseClock.alignedRestColumns(notes, rests, 4, plan);
+        assertEquals(notes.size(), plan.size());
+        plan.clear();
+        GrandStaffPulseClock.alignedRestColumns(notes, rests.subList(0, 2), 4, plan);
+        assertTrue(plan.isEmpty());
+        var shifted = new ArrayList<>(notes);
+        shifted.remove(0);
+        var slanted = new ArrayList<>(rests);
+        slanted.add(new ScoreRestEvent(0, .028f, .2f, .05f, 0, 3, .5));
+        GrandStaffPulseClock.alignedRestColumns(shifted, slanted, 4, plan);
+        assertEquals(shifted.size(), plan.size());
+        plan.clear();
+        slanted.set(slanted.size() - 1, new ScoreRestEvent(0, .022f, .2f, .05f, 0, 3, .5));
+        GrandStaffPulseClock.alignedRestColumns(shifted, slanted, 4, plan);
+        assertTrue(plan.isEmpty());
+        notes.set(3, notes.get(3).withPositionInMeasure(.5f));
+        GrandStaffPulseClock.alignedRestColumns(notes, rests, 4, plan);
+        assertTrue(plan.isEmpty());
     }
 }

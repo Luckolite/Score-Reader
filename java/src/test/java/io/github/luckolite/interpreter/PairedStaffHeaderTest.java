@@ -54,6 +54,11 @@ public class PairedStaffHeaderTest {
     }
 
     private void header(boolean key, boolean conflicting) {
+        header(key, THREE, conflicting ? TWO : THREE);
+    }
+
+    private void header(boolean key, int[] above, int[] below) {
+        Arrays.fill(labels, (byte) 0);
         Arrays.fill(gray, (byte) 255);
         for (int top : new int[] {40, 140}) {
             stamp(47, top - 1, BASS, 3);
@@ -63,7 +68,7 @@ public class PairedStaffHeaderTest {
                 stamp(105, top + 17, FLAT, 3);
             }
             int x = key ? 123 : 87;
-            stamp(x, top, conflicting && top > 100 ? TWO : THREE, 5);
+            stamp(x, top, top > 100 ? below : above, 5);
             stamp(x, top + 20, FOUR, 5);
             for (int y = top; y <= top + 40; y += 10) {
                 Arrays.fill(gray, W * y + 40, W * (y + 1), (byte) 0);
@@ -980,6 +985,30 @@ public class PairedStaffHeaderTest {
         assertTrue(OmrMeasurePostProcessor.straddlingHead(labels, gray, gray.clone(), W, H, 100, 50, 110, 15));
         assertFalse(OmrMeasurePostProcessor.straddlingHead(labels, gray, blank, W, H, 100, 50, 110, 15));
         assertFalse(OmrMeasurePostProcessor.straddlingHead(labels, gray, gray.clone(), W, H, 109, 50, 110, 15));
+    }
+
+    @Test public void counterVetoNeedsTwoCompleteFivesOverFours() {
+        int[] five = {
+                0x1c3c, 0x3ffc, 0x1ffc, 0x1ffc, 0x7fc, 0x4, 0x6, 0x7e6,
+                0x1ffe, 0x3f0e, 0x3e06, 0x7e00, 0x7c3c, 0x7c7e, 0x7c7e, 0x7c7e,
+                0x7e7e, 0x3e3e, 0x3f1c, 0xff8, 0x3e0,
+        };
+        header(false, THREE, THREE);
+        assertEquals(List.of(new ScoreMeterChange(0, 3, 4)), rasterHeader());
+        header(false, five, five);
+        assertTrue(rasterHeader().isEmpty());
+        var a = new MeterChangeDetector.Crop(86, 39, 107, 81, 40, 10);
+        var b = new MeterChangeDetector.Crop(85, 139, 108, 181, 140, 10);
+        assertTrue(PairedStaffHeader.pairedFiveFour(labels, gray, W, H, a, b));
+        Arrays.fill(gray, 160 * W, gray.length, (byte) 255);
+        assertFalse(PairedStaffHeader.pairedFiveFour(labels, gray, W, H, a, b));
+        header(false, five, THREE);
+        assertFalse(PairedStaffHeader.pairedFiveFour(labels, gray, W, H, a, b));
+    }
+
+    private List<ScoreMeterChange> rasterHeader() {
+        return MeterChangeDetector.rasterCandidates(labels, gray, W, H, List.of(bar(104)),
+                List.of(event(0, 0, .15f, 0), event(0, 1, .15f, 0)), true, null, null);
     }
 
     @Test public void registeredMarginCopiesMustAgreeBeforeTheAttack() {

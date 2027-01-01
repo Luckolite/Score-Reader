@@ -946,8 +946,9 @@ final class BeamedHeadQuarterRests {
             return rests;
         var rivalBars = new java.util.HashMap<Integer, List<ScoreRestEvent>>();
         for (var rest : rests)
-            if (rest.durationBeats() == .5 && rest.staffCount() == 1
-                    && rest.kind() == ScoreRestEvent.Kind.LITERAL)
+            if (rest.kind() == ScoreRestEvent.Kind.LITERAL
+                    && (rest.durationBeats() == .5 && rest.staffCount() == 1
+                    || rest.durationBeats() == 1 && rest.staffCount() == 2))
                 rivalBars.computeIfAbsent(rest.measureIndex(), unused -> new ArrayList<>()).add(rest);
         if (rivalBars.isEmpty()) return rests;
         var byBar = new java.util.HashMap<Integer, List<ScoreNoteEvent>>();
@@ -957,6 +958,10 @@ final class BeamedHeadQuarterRests {
         var kept = new ArrayList<ScoreRestEvent>(rests.size());
         for (var rest : rests) {
             int m = rest.measureIndex();
+            if (rest.staffCount() == 2 && rest.kind() == ScoreRestEvent.Kind.LITERAL
+                    && rest.durationBeats() == 1 && m >= 0 && m < bars.size() && byBar.containsKey(m)
+                    && DottedOpenChordInk.dottedFlagOwnsRest(rest, byBar.get(m), bars.get(m),
+                            prepared, original, width, height)) continue;
             if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != 1
                     || rest.staffCount() != 1 || !rivalBars.containsKey(m) || !byBar.containsKey(m)
                     || !beamedShaftOwnsQuarter(rest, rivalBars.get(m), byBar.get(m), bars.get(m),

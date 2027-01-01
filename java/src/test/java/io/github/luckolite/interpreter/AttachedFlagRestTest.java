@@ -201,4 +201,17 @@ public final class AttachedFlagRestTest {
             assertEquals("variant "+i,i==0?0:1,kept.size());
         }
     }
+
+    @Test public void faintShaftNeedsPreparedFlagAndVisibleOriginalHead() {
+        int gap = 16, width = gap * 10;
+        var ink = draw(gap, true, true, true);
+        var raw = ink.clone();
+        for (int y = 4 * gap; y < 7 * gap; y++)
+            for (int x = 4 * gap; x < 5 * gap; x++)
+                if ((raw[y * width + x] & 255) < 100) raw[y * width + x] = (byte) 184;
+        assertEquals(1, retained(gap, ink, raw, 1, 0));
+        raw[Math.round(.67f * width) * width + Math.round(.34f * width)] = 55;
+        assertEquals(0, retained(gap, ink, raw, 1, 0));
+        assertEquals(1, retained(gap, draw(gap, false, true, true), raw, 1, 0));
+    }
 }

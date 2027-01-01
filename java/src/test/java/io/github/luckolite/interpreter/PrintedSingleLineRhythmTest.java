@@ -479,4 +479,22 @@ public final class PrintedSingleLineRhythmTest {
         fill(ink, 106, 121, 135, 141);
         assertSame(page, apply(page, ink));
     }
+
+    @Test public void displacedRestMayShareABarWithAHalfOrDottedQuarter() {
+        var up = note(145, 1).withStemDirection(1);
+        var bar = page(List.of(up, note(230, 0).withBeamAndStem(0, 1, 2)));
+        var ink = blank();
+        hook(ink, 60, 162);
+        assertSame(bar, apply(bar, ink));
+        fill(ink, 60, 155, 98, 106);
+        assertEquals(.5, apply(bar, ink).notes().get(0).leadingRestBeats(), 0);
+        var dotted = page(List.of(note(40, 1).withStemDirection(1), up,
+                note(242, 0).withBeamDotsAndStem(0, 1, 1, 1)));
+        ink = blank();
+        hook(ink, 194, 142);
+        fill(ink, 155, 194, 77, 85);
+        assertEquals(.5, apply(dotted, ink).notes().get(1).followingRestBeats(), 0);
+        fill(ink, 164, 188, 76, 86);
+        assertSame(dotted, PrintedSingleLineRhythm.apply(dotted, ink, blank(), WIDTH, HEIGHT));
+    }
 }

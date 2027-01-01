@@ -214,12 +214,16 @@ final class PrintedSingleLineRhythm {
         if (!(span <= 40 * gap && gap >= 10 && gap <= 28 && left >= 0 && left + span <= width
                 && bottom >= 4 * gap && bottom <= height)) return false;
         var first = row.get(0);
+        boolean eighthSlot = deficit == .5 || retained != null;
         float prior = left;
         for (var note : row) {
             if (note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
                     || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
-                    || note.tiedFromPrevious() || note.articulations() != 0 || note.augmentationDots() != 0
+                    || note.tiedFromPrevious() || note.articulations() != 0
+                    || note.augmentationDots() != 0 && !(eighthSlot
+                            && note.augmentationDots() == 1 && note.beamCount() <= 1)
                     || note.beamCount() == 0 && note.unbeamedDurationBeats() != 1
+                            && !(eighthSlot && note.unbeamedDurationBeats() == 2)
                     || !(x(note) - prior >= gap * .8f && x(note) < left + span)) return false;
             prior = x(note);
         }
@@ -265,10 +269,14 @@ final class PrintedSingleLineRhythm {
                 for (int x = Math.round(from + gap); x < to - gap; x++) {
                     if (retained != null && Math.abs(left + span * retained.positionInMeasure() - x) > .45f * gap)
                         continue;
-                    for (int step = 1; step <= 2; step++) {
+                    for (int step = 1; step <= 3; step++) {
                         float cy = mid + sign * step * gap;
                         if (retained != null && Math.abs(retained.pageY() * height - cy) > .5f * gap) continue;
-                        if (!restBeam.hook(x, cy, false) || !restBeam.beamEnd(x, mid, x(note), note.stemDirection(), false)) continue;
+                        // With a hook outside the staff, the beam can cross the middle rule.
+                        // Keep the full endpoint and continuous rail proof in both images.
+                        float limit = step == 3 ? mid + .55f * gap * sign : mid;
+                        if (!restBeam.hook(x, cy, false) || !restBeam.beamEnd(x, limit, x(note), sign, false))
+                            continue;
                         if (found != null && (slot != i
                                 || Math.abs(left + span * found.positionInMeasure() - x) > .45f * gap
                                 || Math.abs(found.pageY() * height - cy) > .35f * gap)) return false;

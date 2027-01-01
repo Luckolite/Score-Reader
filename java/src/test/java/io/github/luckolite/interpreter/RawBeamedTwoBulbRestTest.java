@@ -153,6 +153,36 @@ public class RawBeamedTwoBulbRestTest {
     }
 
     @Test
+    public void aFaintStemRequiresTwoAttachedRailsAndAnUncontestedVoice() {
+        var scene = new Scene(1, -8, true);
+        scene.box(156, 199, 242, 204);
+        var staffs = List.of(new SixteenthRestDetector.Staff(80, 136, 14, 1, 2));
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[] {165, 250})
+            notes.add(new ScoreNoteEvent(0, x / 440f, -1, 1, 2, 145f / 300, false, x == 165 ? 1 : 0, 2));
+        var input = List.of(new ScoreRestEvent(0, 207f / 440, 127f / 300, 39f / 300, 1, 2, 1));
+        byte[] original = scene.g.clone();
+        for (int y = 153; y < 199; y++)
+            Arrays.fill(original, y * scene.w + 156, y * scene.w + 158, (byte) 171);
+        var recovered = RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                input, notes, scene.bars, staffs, scene.g, original, scene.w, scene.h);
+        assertEquals(.25, recovered.get(0).durationBeats(), 0);
+        byte[] missing = original.clone();
+        for (int y = 153; y < 199; y++)
+            Arrays.fill(missing, y * scene.w + 156, y * scene.w + 158, (byte) 255);
+        assertSame(input, RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                input, notes, scene.bars, staffs, scene.g, missing, scene.w, scene.h));
+        byte[] single = original.clone();
+        for (int y = 199; y <= 204; y++)
+            Arrays.fill(single, y * scene.w + 158, y * scene.w + 241, (byte) 255);
+        assertSame(input, RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                input, notes, scene.bars, staffs, scene.g, single, scene.w, scene.h));
+        notes.add(new ScoreNoteEvent(0, 165f / 440, 1, 1, 2, 131f / 300, false, 0, 2));
+        assertSame(input, RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                input, notes, scene.bars, staffs, scene.g, original, scene.w, scene.h));
+    }
+
+    @Test
     public void interiorProposalNeedsTwoBulbsAndAnOwnedBeamInBothImages() {
         var s = new Scene(1, -8, true);
         var staff = new SixteenthRestDetector.Staff(80, 136, 14, 1, 2);

@@ -1065,9 +1065,16 @@ final class PrintedEighthRestRecovery {
             boolean deep = rest.staffCount()==1 && gap>=8.5f && gap<=24
                     && dy<=1.62f*gap && gray!=raw && n.tupletDivisor()==1 && !n.tiedFromPrevious()
                     && !n.compactOpening() && n.visualSize()==ScoreNoteEvent.VisualSize.FULL;
+            // A faint original may lose the thin stem and returning tip.
+            // Keep the dark shoulder and require the prepared flag, raw
+            // head and matching raw contour at the same coordinates.
             for (int x = Math.round(rx - dx + .43f * gap); x <= rx - dx + .75f * gap; x++)
                 if (attachedFlag(gray, w, h, x, Math.round(ry), gap, dy)
-                        && (gray == raw || attachedFlag(raw, w, h, x, Math.round(ry), gap, dy))) {
+                        && (gray == raw || attachedFlag(raw, w, h, x, Math.round(ry), gap, dy)
+                        || gap >= 10 && n.tupletDivisor() == 1 && !n.tiedFromPrevious()
+                            && n.visualSize() == ScoreNoteEvent.VisualSize.FULL
+                            && headInk(raw, w, h, rx - dx, ry + dy, gap)
+                            && attachedFlag(raw, w, h, x, Math.round(ry), gap, dy, 190))) {
                     // A broken shoulder can pass this test even with the owner entirely absent.
                     // Keep faint heads eligible. Only blank paper vetoes an existing match.
                     if (!deep || gap < 10 || headInk(gray,w,h,rx-dx,ry+dy,gap)
@@ -1194,6 +1201,10 @@ final class PrintedEighthRestRecovery {
     // A solid shaft and joined shoulder above an open aperture. The outer stroke
     // must bend back towards the shaft below the widest part of the flag.
     static boolean attachedFlag(byte[] ink, int w, int h, int x, int y, float gap, float dy) {
+        return attachedFlag(ink, w, h, x, y, gap, dy, 170);
+    }
+
+    private static boolean attachedFlag(byte[] ink, int w, int h, int x, int y, float gap, float dy, int shaftLimit) {
         int start = y - Math.round(1.38f * gap), end = y + Math.round(dy - .15f * gap);
         if (x < 0 || x + Math.ceil(1.25 * gap) >= w || start < 0 || end >= h) return false;
         // Preserve a final return sample when the bend falls between pixel rows.
@@ -1201,7 +1212,7 @@ final class PrintedEighthRestRecovery {
         int shaft = 0, joins = 0, open = 0, returns = 0;
         for (int row = start; row <= end; row++) {
             int at = row * w + x;
-            if ((ink[at] & 255) > 170) continue;
+            if ((ink[at] & 255) > shaftLimit) continue;
             shaft++;
             float phase = (row - y) / gap;
             if (phase < -.85f) {
@@ -1210,7 +1221,7 @@ final class PrintedEighthRestRecovery {
                 if (i > .48f * gap) joins++;
             } else if (phase >= -.55f && phase <= lastReturn) {
                 int i = Math.round(.22f * gap);
-                while (i <= 1.2f * gap && (ink[at + i] & 255) > 175) i++;
+                while (i <= 1.2f * gap && (ink[at + i] & 255) > Math.max(175, shaftLimit)) i++;
                 if (phase < .15f && i >= .57f * gap && i <= 1.15f * gap) open++;
                 if (phase >= .42f && i >= .32f * gap && i <= .75f * gap) returns++;
             }

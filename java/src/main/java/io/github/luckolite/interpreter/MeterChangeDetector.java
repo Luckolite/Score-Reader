@@ -118,6 +118,10 @@ public final class MeterChangeDetector {
                 boolean three = firstCopy.threeFour() || secondCopy.threeFour();
                 if ((!two && !three) || !samePrintedMeterPair(gray, width, height, a, b)) continue;
                 if (two && three) return 0;
+                // A staff rule crossing the waist of a five can mimic the two bowls of a three.
+                // Check the first matched pair once. Leave the actual reading to the font matcher.
+                if (reading == 0 && three && PairedStaffHeader.pairedFiveFour(labels, gray, width, height, a, b))
+                    return 0;
                 int readingForPair = two ? 2 : 3;
                 if (reading != 0 && reading != readingForPair) return 0;
                 reading = readingForPair;
