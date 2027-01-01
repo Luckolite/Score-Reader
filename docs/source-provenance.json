@@ -2039,10 +2039,10 @@
       "source_path": "app/src/main/java/com/musicsheets/app/sync/ProcessedCache.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "082eac3ef49c0f2d04d627166ebeb05a467e168ed62fda68b9bc424c2cc08053",
-      "source_normalized_sha256": "082eac3ef49c0f2d04d627166ebeb05a467e168ed62fda68b9bc424c2cc08053",
-      "reviewed_app_commit": "4d8681e22504b9351fab152882dba08e13dc53da",
-      "review_note": "Restricted Android local-only Java guide entries cannot be listed, transferred or received on the portable cache. Existing canonical and audio cache identities are preserved."
+      "source_sha256": "87836d750269edbca8d212804cab0bfb039237ae31d98ecb759901e7134807a6",
+      "source_normalized_sha256": "87836d750269edbca8d212804cab0bfb039237ae31d98ecb759901e7134807a6",
+      "reviewed_app_commit": "4959396ae7c0c5a48b64fa218ec199caf74baa4d",
+      "review_note": "Android-only portable cache transfer now validates streamed staging against its open descriptor, maintains revision-checked manifest metadata, and prioritizes bounded batches. Restricted local-only Java guide entries remain excluded from staging, publish, manifest and outbound selection. Standalone has no device sync transport."
     },
     "PageInterpretationEdit.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PageInterpretationEdit.java",
