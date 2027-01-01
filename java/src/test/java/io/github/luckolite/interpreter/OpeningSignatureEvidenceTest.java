@@ -119,7 +119,13 @@ public class OpeningSignatureEvidenceTest {
             ink(74,y+22,14,15,SYMBOL);
         }
         assertTrue(OpeningSignatureEvidence.unkeyedIntro(bars,labels,gray,W,H,rows));
+        var page = new ScorePageInterpretation(bars, List.of())
+                .withMeterChanges(List.of(new ScoreMeterChange(1, 4, 4)));
+        var resolved = OpeningSignatureEvidence.apply(page, labels, gray, W, H, rows);
+        assertEquals(List.of(new ScoreKeyChange(0, 0)), resolved.keyChanges());
+        assertEquals(page.meterChanges(), resolved.meterChanges());
         ink(84,8,4,29,CLEF_OR_KEY);
+        assertSame(page, OpeningSignatureEvidence.apply(page, labels, gray, W, H, rows));
         assertFalse(OpeningSignatureEvidence.unkeyedIntro(bars,labels,gray,W,H,rows));
     }
 }

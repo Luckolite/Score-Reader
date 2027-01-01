@@ -2299,16 +2299,32 @@ final class PairedStaffHeader {
                 float g = a.gap();
                 if (!(g >= 7 && g <= 36) || a.firstLine() < bar.top() * h
                         || a.firstLine() > bar.top() * h + 3.5f * g
-                        || a.right() > edge || edge - a.right() > 3 * g
+                        || edge - a.right() > 3 * g
                         || a.right() - a.left() < 1.3f * g || a.right() - a.left() > 3 * g) continue;
+                boolean inside = a.right() > edge;
+                if (inside && (i == 0 || a.left() < edge || a.left() - edge > g
+                        || a.right() > bar.right() * w)) continue;
                 for (var b : crops) {
                     if (Math.abs(g - b.gap()) > g * .2f || b.firstLine() - a.firstLine() < g * 6
                             || b.firstLine() + 4 * b.gap() > bar.bottom() * h
                             || bar.bottom() * h - b.firstLine() > 7.5f * g
-                            || b.right() > edge || Math.abs(a.right() - b.right()) > .65f * g
+                            || (b.right() > edge) != inside || Math.abs(a.right() - b.right()) > .65f * g
                             || Math.abs(a.left() - b.left()) > .85f * g
                             || b.right() - b.left() < 1.3f * g || b.right() - b.left() > 3 * g) continue;
                     if (--budget < 0) return readings;
+                    if (inside) {
+                        if (b.left() < edge || b.left() - edge > g || b.right() > bar.right() * w
+                                || !MeterChangeDetector.precedesNotes(a, labels, gray, w, h, i, bars, notes)
+                                || !MeterChangeDetector.precedesNotes(b, labels, gray, w, h, i, bars, notes))
+                            continue;
+                        int upper = insetQuarter(a, labels, gray, w, h);
+                        if (upper != 0 && upper == insetQuarter(b, labels, gray, w, h)) {
+                            var change = new ScoreMeterChange(i, upper, 4);
+                            if (changes.stream().noneMatch(c -> c.measureIndex() == change.measureIndex()))
+                                changes.add(change);
+                        }
+                        continue;
+                    }
                     int x = Math.max(a.left(), b.left());
                     int n = quarterPair(labels, gray, w, h, a, b, x, 0);
                     int inset = quarterPair(labels, gray, w, h, a, b, x, .16f);
@@ -2320,7 +2336,7 @@ final class PairedStaffHeader {
                 }
             }
         }
-        if (!confirmed) return readings;
+        if (!confirmed) return changes.size() == readings.size() ? readings : List.copyOf(changes);
         // A section can restart in common time after a heavy double rule. The C and
         // its counter must be present and aligned on both staves of the new section.
         var rows = OmrScoreInterpreter.techniqueStaffs(labels, gray, w, h, bars);
@@ -2339,6 +2355,30 @@ final class PairedStaffHeader {
             }
         }
         return List.copyOf(changes);
+    }
+
+    // When the measure cut lies just after the clef, the meter can be inside
+    // the region. Register each copy to its own printed rules. Keep the same
+    // digit margins on both staves and reject competing subpixel alignments.
+    private static int insetQuarter(MeterChangeDetector.Crop crop, byte[] labels, byte[] gray, int w, int h) {
+        float[] rules = PrintedDirectionStaff.printedRules(gray, w, h, crop.left(),
+                crop.firstLine() + 4 * crop.gap(), crop.gap());
+        if (rules == null) return 0;
+        float gap = rules[1], top = rules[0] - 4 * gap;
+        if (Math.abs(top - crop.firstLine()) > .6f * gap || Math.abs(gap - crop.gap()) > .12f * gap)
+            return 0;
+        int value = 0;
+        for (int dx = 0; dx <= Math.round(.25f * gap); dx++) {
+            var strip = new Strip(labels, gray, w, h, crop.left() - dx - Math.round(gap * 3), top, gap);
+            if (!digitBody(strip)) continue;
+            Digit numerator = strip.digit(30, TOP + 10, false), denominator = strip.digit(30, TOP + 30, true);
+            if (Math.min(numerator.score, denominator.score) < .60f
+                    || Math.min(numerator.margin, denominator.margin) < .02f) continue;
+            if (denominator.value != 4 || numerator.value < 2 || numerator.value > 6
+                    || value != 0 && value != numerator.value) return 0;
+            value = numerator.value;
+        }
+        return value;
     }
 
     static boolean pairedFiveFour(byte[] labels, byte[] gray, int w, int h,
@@ -3179,5 +3219,139 @@ final class PairedStaffHeader {
             found = meter;
         }
         return found;
+    }
+    // On a coarse scan the bowls touch their neighbours. Compare the whole
+    // signature to the engraving, retaining greyscale and removing the local
+    // staff background instead of counting connected components.
+    static int compactFlats(byte[] labels, byte[] gray, int w, int h, int edge,
+            PlayingTechniqueDetector.Staff upper, PlayingTechniqueDetector.Staff lower) {
+        if (upper.count() != 2 || upper.index() != 0 || lower.count() != 2 || lower.index() != 1
+                || upper.bottom() >= lower.top()) return 0;
+        float a = upper.gap(), b = lower.gap();
+        if (!(Math.min(a,b) >= 7 && Math.max(a,b) <= 18 && Math.max(a,b) <= 1.45f*Math.min(a,b))) return 0;
+        var first = CompactRun.rules(gray, w, h, edge, upper);
+        var second = CompactRun.rules(gray, w, h, edge, lower);
+        if (first == null || second == null || Math.abs(first[1]-second[1]) > first[1]*.13f) return 0;
+        float gap = (first[1]+second[1])*.5f;
+        int[][] u = CompactRun.ink(labels, gray, w, h, edge, gap, first[0], first[1]);
+        int[][] v = CompactRun.ink(labels, gray, w, h, edge, gap, second[0]+second[1], second[1]);
+        if (u == null || v == null) return 0;
+        float best = 0, next = 0;
+        int winner = 0;
+        for (int n = 1; n <= 7; n++) {
+            float value = 0;
+            for (var template : CompactRun.FLAT_RUNS[n-1]) {
+                for (int x = 5; x <= 47 && x+template.width <= 61; x++) {
+                    float one = template.fit(u, x);
+                    if (one < .5f) continue;
+                    float two = template.fit(v, x);
+                    if (two >= .5f) value = Math.max(value, .5f*(one+two));
+                }
+            }
+            if (value > best) { next = best; best = value; winner = n; }
+            else next = Math.max(next, value);
+        }
+        return winner >= 2 && best >= .61f && best-next >= .03f ? winner : 0;
+    }
+
+    private static final class CompactRun {
+        private static final CompactRun[][] FLAT_RUNS = new CompactRun[7][3];
+        static {
+            for (int n = 0; n < 7; n++) for (int d = 0; d < 3; d++)
+                FLAT_RUNS[n][d] = new CompactRun(n+1, d+6);
+        }
+
+        private final int width;
+        private final float[] mask;
+
+        CompactRun(int count, int step) {
+            // Blur and sample the same Bravura glyphs at five pixels per space.
+            width = 8 + ((count-1)*step+1)/2;
+            mask = new float[width*33];
+            float sum = 0, square = 0;
+            for (int i = 0; i < count; i++) {
+                int left = 3+i*step, top = 19+5*FLATS[i]+FLAT.top;
+                for (int y = 0; y < FLAT.rows.length; y++) for (int x = 0; x < FLAT.width; x++) {
+                    if ((FLAT.rows[y] & 1 << x) == 0) continue;
+                    int cx = x+left, cy = y+top;
+                    for (int r = (cy-3)/2; r <= (cy+4)/2; r++)
+                        for (int c = (cx-3)/2; c <= (cx+4)/2; c++) {
+                            int dx = 2*c-cx, dy = 2*r-cy;
+                            mask[r*width+c] += Math.max(0, 18-dx*dx-dy*dy);
+                        }
+                }
+            }
+            for (float v : mask) { sum += v; square += v*v; }
+            float scale = (float)Math.sqrt(square-sum*sum/mask.length);
+            for (int i = 0; i < mask.length; i++) mask[i] = (mask[i]-sum/mask.length)/scale;
+        }
+
+        float fit(int[][] pixels, int x) {
+            float best = 0;
+            for (int y = 0; y <= 4; y++) {
+                int sum = 0, square = 0, k = 0;
+                float dot = 0;
+                for (int r = y; r < y+33; r++) {
+                    int[] row = pixels[r];
+                    for (int c = x; c < x+width; c++) {
+                        int v = row[c];
+                        sum += v;
+                        square += v*v;
+                        dot += mask[k++]*v;
+                    }
+                }
+                float variance = square-(float)sum*sum/mask.length;
+                if (variance >= 144*mask.length) best = Math.max(best, dot/(float)Math.sqrt(variance));
+            }
+            return best;
+        }
+
+        static int[][] ink(byte[] labels, byte[] gray, int w, int h, int edge,
+                float gap, float top, float space) {
+            if (edge < 10*gap || edge+3*gap >= w || top < 2.4f*space || top+5*space >= h) return null;
+            int[][] ink = new int[37][64];
+            int clef = 0;
+            int[] row = new int[64];
+            for (int y = 0; y < ink.length; y++) {
+                int offset = Math.round(top+(y-11.5f)*space/5)*w;
+                for (int x = 0; x < row.length; x++) {
+                    int p = offset+Math.round(edge+(x-50)*gap/5);
+                    if (labels[p] == OmrMeasurePostProcessor.CLEF_OR_KEY) clef++;
+                    row[x] = ink[y][x] = gray[p]&255;
+                }
+                java.util.Arrays.sort(row);
+                for (int x = 0; x < row.length; x++) ink[y][x] = Math.max(0,row[41]-ink[y][x]);
+            }
+            return clef >= 20 ? ink : null;
+        }
+
+        static float[] rules(byte[] gray, int w, int h, int edge, PlayingTechniqueDetector.Staff staff) {
+            float g = staff.gap();
+            int left = Math.round(edge-g), right = Math.round(edge+11*g);
+            int first = Math.round(staff.top()-2*g), end = Math.round(staff.bottom()+2*g);
+            if (first < 0 || end >= h || left < 0 || right >= w) return null;
+            int[] profile = new int[end-first+1];
+            for (int y = first; y <= end; y++) {
+                int sum = 0;
+                for (int x = left; x < right; x++) sum += 255-(gray[y*w+x]&255);
+                profile[y-first] = sum/(right-left);
+            }
+            float best = 5, top = 0, space = 0;
+            for (int y = Math.round(.5f*g); y <= 3.5f*g; y++)
+                for (int span = Math.round(2.6f*g); span < 5.5f*g && y+span < profile.length; span++) {
+                    int dark = 0, light = 0, weak = 255, peak = 0;
+                    for (int k = 0; k <= 8; k++) {
+                        int v = profile[y+Math.round(k*span/8f)];
+                        if (k%2 == 0) { dark += v; weak = Math.min(weak,v); }
+                        else { light += v; peak = Math.max(peak,v); }
+                    }
+                    float q = dark/5f-light/4f+.25f*(weak-peak)
+                            -.6f*(Math.abs(first+y-staff.top())+Math.abs(first+y+span-staff.bottom()));
+                    if (q > best) { best = q; top = first+y; space = span/4f; }
+                }
+            if (space > 0 && Math.abs(top-staff.top()) > g*.6f && Math.abs(top+4*space-staff.bottom()) > g*.6f)
+                return new float[]{staff.top(),g};
+            return space == 0 ? null : new float[]{top,space};
+        }
     }
 }

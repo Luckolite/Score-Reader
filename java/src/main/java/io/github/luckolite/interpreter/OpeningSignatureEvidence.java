@@ -17,8 +17,15 @@ final class OpeningSignatureEvidence {
                 || score.measures().isEmpty() || staffs == null) return score;
         if (score.meterChanges().isEmpty() || score.meterChanges().get(0).measureIndex() != 0)
             score = pairedTime(score, labels, gray, w, h, staffs);
+        if (score.keyChanges().isEmpty() || score.keyChanges().get(0).measureIndex() > 0) {
+            var compact = compactHeaders(score, labels, gray, w, h, staffs);
+            if (compact != score) return compact;
+        }
         if (score.keyChanges().isEmpty()) {
-            if (score.meterChanges().isEmpty() && unkeyedIntro(score.measures(), labels, gray, w, h, staffs))
+            // A confirmed meter on the second system is compatible with a free
+            // introduction. It must not suppress independent empty-key evidence.
+            if ((score.meterChanges().isEmpty() || score.meterChanges().get(0).measureIndex() == 1)
+                    && unkeyedIntro(score.measures(), labels, gray, w, h, staffs))
                 return score.withKeyChanges(List.of(new ScoreKeyChange(0, 0)));
             return score;
         }
@@ -54,6 +61,63 @@ final class OpeningSignatureEvidence {
         var keys = new ArrayList<>(score.keyChanges());
         keys.set(0, new ScoreKeyChange(0, delayed ? -count : 0));
         return score.withKeyChanges(keys);
+    }
+
+    // A pair of blurry flat runs is not sufficient on its own. Require the
+    // same key in the next system, with independently aligned staff rules.
+    private static ScorePageInterpretation compactHeaders(ScorePageInterpretation score, byte[] labels,
+            byte[] gray, int w, int h, List<Staff> staffs) {
+        if (staffs.size() < 4 || staffs.size() > 64) return score;
+        var bars = score.measures();
+        var keys = new ArrayList<>(score.keyChanges());
+        int staff = 0, previous = 0, previousStart = -1, current = 0;
+        for (int i = 0; i < bars.size(); i++) {
+            var bar = bars.get(i);
+            if (i > 0 && bar.top() <= bars.get(i-1).bottom()) continue;
+            int from = staff;
+            while (staff < staffs.size() && staffs.get(staff).top() < bar.bottom()*h) staff++;
+            int n = staff-from != 2 || staffs.get(from).top() < bar.top()*h ? 0
+                    : PairedStaffHeader.compactFlats(labels, gray, w, h, Math.round(bar.left()*w),
+                            staffs.get(from), staffs.get(from+1));
+            if (current == 0 && (n == 0 || i > 0 && n != previous)) return score;
+            if (n != 0 && n == previous) {
+                if (current != n) {
+                    int at = 0;
+                    while (at < keys.size() && keys.get(at).measureIndex() < previousStart) at++;
+                    if (at == keys.size() || keys.get(at).measureIndex() > previousStart)
+                        keys.add(at, new ScoreKeyChange(previousStart, -n));
+                    current = n;
+                }
+                // A local accidental between identical printed runs may have
+                // supplied the only key vote. Keep a real paired inline change.
+                int start = previousStart, end = i;
+                if (n >= 3 && score.keyChanges().size() == 1) {
+                    var vote = score.keyChanges().get(0);
+                    if (vote.measureIndex() > start && vote.measureIndex() < end && vote.fifths() == -1
+                            && unilateral(labels, w, h, Math.round(bars.get(vote.measureIndex()).left()*w),
+                                    staffs.get(from-2), staffs.get(from-1))) keys.remove(vote);
+                }
+            }
+            previousStart = i;
+            previous = n;
+        }
+        return current == 0 ? score : score.withKeyChanges(keys);
+    }
+
+    private static boolean unilateral(byte[] labels, int w, int h, int edge, Staff upper, Staff lower) {
+        int marked = 0, blank = 0;
+        for (var row : List.of(upper, lower)) {
+            float g = row.gap();
+            int left = Math.round(edge-1.5f*g), right = Math.round(edge+1.8f*g);
+            if (left < 0 || right >= w || row.top() < g || row.bottom()+g >= h) return false;
+            int votes = 0;
+            for (int y = Math.round(row.top()-.5f*g); y <= row.bottom()+.5f*g; y++)
+                for (int x = left; x <= right; x++)
+                    if (labels[y*w+x] == CLEF_OR_KEY) votes++;
+            if (votes >= g*g) marked++;
+            if (votes < .35f*g*g) blank++;
+        }
+        return marked == 1 && blank == 1;
     }
 
     // A full-width free introduction may defer its time signature until

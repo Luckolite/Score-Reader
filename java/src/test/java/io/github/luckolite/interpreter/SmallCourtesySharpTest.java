@@ -132,4 +132,29 @@ public class SmallCourtesySharpTest {
         System.out.println("Passed " + passed + " original controls; failed " + failed);
         if (failed > 0) throw new AssertionError("Failed " + failed);
     }
+
+    static Page noisyTail() {
+        var p = page(0);
+        box(p, 306, 96, 2, 5, 3, 0);
+        box(p, 300, 105, 1, 2, 3, 0);
+        for (int line = 0; line < 3; line++)
+            box(p, 310, 150 - line * 16 + 1, 40, 3, 4, 0);
+        return p;
+    }
+
+    @org.junit.Test
+    public void closingRulesOwnKeyFragmentsButCannotHideMusic() throws Exception {
+        org.junit.Assert.assertTrue(detect(noisyTail()));
+        for (int label : new int[] {1, 2, 3, 0}) {
+            var p = noisyTail();
+            box(p, 336, 122, 10, 6, label, 0);
+            org.junit.Assert.assertFalse(detect(p));
+        }
+        var shortPickup = noisyTail();
+        box(shortPickup, 341, 98, 3, 3, 2, 0);
+        org.junit.Assert.assertFalse(detect(shortPickup));
+        var onRail = noisyTail();
+        box(onRail, 338, 116, 7, 3, 1, 0);
+        org.junit.Assert.assertFalse(detect(onRail));
+    }
 }

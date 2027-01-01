@@ -92,6 +92,7 @@ public final class NativeDecoderStages {
         }
         byte[] recovered = PageHeadConsensus.recover(labels, source, width, height, systems.typicalGap());
         recovered = PrintedChordGrids.suppress(recovered, source, width, height, systems);
+        recovered = PhotographicSurround.suppress(recovered, source, width, height, systems);
         if (recovered != labels) {
             labels = recovered;
             systems = OmrMeasurePostProcessor.detectSystems(labels, layoutGray, source, width, height, origins);

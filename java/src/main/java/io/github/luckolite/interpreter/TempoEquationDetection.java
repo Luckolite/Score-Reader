@@ -214,6 +214,107 @@ final class TempoEquationDetection {
 
     // A reduced beat glyph may be no taller than the adjacent rate. Only accept a complete
     // equation inside one OCR box, with independent evidence for each digit and both rules.
+    // An underline can join a tempo pulse to the rest of an OCR caption.
+    // Require visual digit groups and a proved beat before offering any rate.
+    private static final java.util.regex.Pattern CAPTION_PULSE =
+            java.util.regex.Pattern.compile("^[Jj♩♪]\\s*=\\s*([1-9][0-9]{1,2})\\s+\\p{L}[^0-9=]*$");
+    private static final java.util.regex.Pattern DASH_PULSE =
+            java.util.regex.Pattern.compile(
+                    "^\\p{L}[^0-9()=]{0,60}\\(\\s*[dJj♩]\\s*[-–—]\\s*([1-9][0-9]{1,2})\\.?\\s*\\)$");
+
+    private static CompactPulse captionPulse(
+            PlayingTechniqueDetector.Word word, byte[] gray, int w, int h) {
+        String text = word.text().strip();
+        if (text.length() > 256 || text.length() < 5) return null;
+        boolean dash = text.indexOf('=') < 0;
+        var match = (dash ? DASH_PULSE : CAPTION_PULSE).matcher(text);
+        if (!match.matches()
+                || !(word.left() >= 0
+                        && word.right() <= 1
+                        && word.top() >= 0
+                        && word.bottom() <= 1
+                        && word.right() > word.left()
+                        && word.bottom() > word.top())) return null;
+        int rate = Integer.parseInt(match.group(1)), count = match.group(1).length();
+        int left = Math.round(word.left() * w),
+                right = Math.min(w - 1, Math.round(word.right() * w));
+        int top = Math.round(word.top() * h),
+                bottom = Math.min(h - 1, Math.round(word.bottom() * h));
+        int span = bottom - top + 1;
+        if (rate < 30
+                || rate > 400
+                || span < 12
+                || right <= left
+                || (long) span * (right - left + 1) > 500000) return null;
+        // Skip the lower margin where a pencil stroke can bridge the digits.
+        int low = bottom - span / 5;
+        var parts = new ArrayList<int[]>();
+        int[] current = null;
+        for (int x = left; x <= right; x++) {
+            int lo = low, hi = top;
+            for (int y = top; y <= low; y++)
+                if ((gray[y * w + x] & 255) <= 150) {
+                    lo = Math.min(lo, y);
+                    hi = y;
+                }
+            if (lo >= hi || parts.isEmpty() && hi - lo < span / 8) continue;
+            if (current == null || x - current[2] > 2) {
+                if (!dash && parts.size() == count + 2) break;
+                current = new int[] {x, lo, x, hi};
+                parts.add(current);
+                if (parts.size() > 80) return null;
+            } else {
+                current[1] = Math.min(current[1], lo);
+                current[2] = x;
+                current[3] = Math.max(current[3], hi);
+            }
+        }
+        int first = dash ? parts.size() - count - 1 : 2;
+        if (first < (dash ? 3 : 2) || first + count > parts.size()) return null;
+        int[] beat = parts.get(first - 2), sign = parts.get(first - 1), number = parts.get(first);
+        int size = number[3] - number[1] + 1, length = sign[2] - sign[0] + 1;
+        if (size < span * .27f
+                || size > span * .68f
+                || length < size * .45f
+                || length > size * 1.3f
+                || sign[0] - beat[2] > size
+                || number[0] - sign[2] > size
+                || sign[1] <= number[1]
+                || sign[3] >= number[3]
+                || beat[1] >= number[1] - size * .25f
+                || Math.abs(beat[3] - number[3]) > size * .25f) return null;
+        for (int i = first; i < first + count; i++) {
+            var digit = parts.get(i);
+            if (Math.abs(digit[1] - number[1]) > size * .18f
+                    || Math.abs(digit[3] - number[3]) > size * .18f
+                    || digit[2] - digit[0] >= size
+                    || digit[0] - parts.get(i - 1)[2] > size * .8f) return null;
+        }
+        var token =
+                new MeasureNumberReconciler.NumberToken(
+                        rate,
+                        number[0] / (float) w,
+                        number[1] / (float) h,
+                        parts.get(first + count - 1)[2] / (float) w,
+                        number[3] / (float) h,
+                        word.left());
+        int eq = sign[0];
+        if (dash) {
+            int thick = sign[3] - sign[1] + 1;
+            if (thick > size * .3f || length < .7f * size || sign[1] < number[1] + size * .35f)
+                return null;
+            int ink = 0;
+            for (int y = sign[1]; y <= sign[3]; y++)
+                for (int x = eq; x <= sign[2]; x++) if ((gray[y * w + x] & 255) <= 155) ink++;
+            if (ink < length * thick * .55f) return null;
+        } else {
+            eq = TempoEquationInk.equalsSignLeft(token, gray, w, h);
+            if (eq < 0 || Math.abs(eq - sign[0]) > .3f * size) return null;
+        }
+        double unit = TempoEquationInk.printedBeatUnit(token, gray, w, h, eq);
+        return Double.isFinite(unit) ? new CompactPulse(token, eq, unit) : null;
+    }
+
     static CompactPulse compactPulse(PlayingTechniqueDetector.Word word, byte[] gray, int w, int h) {
         var text = word.text().strip();
         if (!text.startsWith("=") || text.length() > 12) return null;
@@ -896,8 +997,11 @@ final class TempoEquationDetection {
         var geometry = new TempoDirectionGeometry(gray, width, height, measures);
         var compactUnits = new java.util.HashMap<MeasureNumberReconciler.NumberToken, Double>();
         for (var word : words) {
-            if (word == null || word.text() == null || word.text().indexOf('=') < 0) continue;
+            if (word == null
+                    || word.text() == null
+                    || (word.text().indexOf('=') < 0 && word.text().indexOf('(') < 0)) continue;
             var pulse = compactPulse(word, gray, width, height);
+            if (pulse == null) pulse = captionPulse(word, gray, width, height);
             if (pulse == null) continue;
             boolean complete = false;
             for (var t : all) {

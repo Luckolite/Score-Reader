@@ -115,6 +115,21 @@ public class PairedStaffHeaderTest {
                 0, false, 0, 0, 1, 1, ScoreNoteEvent.Kind.PITCHED, ScoreNoteEvent.VisualSize.FULL);
     }
 
+    @Test public void localRulesRegisterBothInsetCopiesOnTheFollowingSystem() {
+        header(true, FOUR, FOUR);
+        var crops = List.of(new MeterChangeDetector.Crop(123, 33, 141, 80, 36, 10),
+                new MeterChangeDetector.Crop(123, 139, 141, 186, 142, 10));
+        var bars = List.of(new MeasureRegion(.12f, .9f, .01f, .07f), bar(118));
+        var notes = List.of(event(1, 0, .2f, 0), event(1, 1, .3f, 0));
+        assertEquals(List.of(new ScoreMeterChange(1, 4, 4)),
+                PairedStaffHeader.pairedHeaders(List.of(), crops, labels, gray, W, H, bars, notes));
+        header(true, THREE, FOUR);
+        assertTrue(PairedStaffHeader.pairedHeaders(List.of(), crops, labels, gray, W, H, bars, notes).isEmpty());
+        header(true, FOUR, FOUR);
+        Arrays.fill(gray, W * 133, W * 186, (byte) 255);
+        assertTrue(PairedStaffHeader.pairedHeaders(List.of(), crops, labels, gray, W, H, bars, notes).isEmpty());
+    }
+
     @Test public void conflictingKeysAndLaterClefsRemainAuthoritative() {
         header(true, false);
         var m = bar(124);
@@ -1126,5 +1141,37 @@ public class PairedStaffHeaderTest {
         Arrays.fill(gray, 140 * W, 160 * W, (byte) 255);
         stamp(87, 140, THREE, 5);
         assertNull(PairedStaffHeader.pairedEdgeMeter(labels, gray, source, W, H, measures, staffs));
+    }
+
+    @Test public void softTouchingFlatsNeedTwoStaffCopiesAndAnotherSystem() {
+        Arrays.fill(gray, (byte)255);
+        int[] positions = {4, 1, 5, 2, 6};
+        for (int top : new int[]{40,140}) {
+            for (int i = 0; i < positions.length; i++)
+                stamp(106+i*7, top-18+5*positions[i]+(top == 40 ? 0 : 10), FLAT, 3);
+            for (int line = top; line <= top+40; line += 10)
+                Arrays.fill(gray, W*line+40, W*(line+1), (byte)0);
+        }
+        byte[] softened = gray.clone();
+        for (int y = 10; y < H-10; y++) for (int x = 90; x < 160; x++) {
+            int total = 0;
+            for (int k = -2; k <= 2; k++) for (int j = -2; j <= 2; j++)
+                total += gray[(y+k)*W+x+j]&255;
+            softened[y*W+x] = (byte)(total/25);
+        }
+        byte[] ink = new byte[2*W*H], mask = new byte[2*W*H];
+        var rows = new ArrayList<PlayingTechniqueDetector.Staff>();
+        for (int i = 0; i < 2; i++) {
+            System.arraycopy(softened,0,ink,i*W*H,W*H);
+            System.arraycopy(labels,0,mask,i*W*H,W*H);
+            rows.add(new PlayingTechniqueDetector.Staff(40+i*H,80+i*H,10,0,2));
+            rows.add(new PlayingTechniqueDetector.Staff(140+i*H,180+i*H,10,1,2));
+        }
+        var source = new ScorePageInterpretation(List.of(new MeasureRegion(.31f,.9f,.03f,.45f),
+                new MeasureRegion(.31f,.9f,.53f,.95f)),List.of());
+        assertEquals(List.of(new ScoreKeyChange(0,-5)),
+                OpeningSignatureEvidence.apply(source,mask,ink,W,2*H,rows).keyChanges());
+        Arrays.fill(ink, (H+110)*W, ink.length, (byte)255);
+        assertSame(source,OpeningSignatureEvidence.apply(source,mask,ink,W,2*H,rows));
     }
 }

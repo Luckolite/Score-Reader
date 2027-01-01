@@ -25030,6 +25030,7 @@ final class OmrScoreInterpreter {
                             labels, gray, width, height, candidates, clef, staff, boundary, right);
                 List<SignatureGlyph> glyphs = new ArrayList<>();
                 Map<AccidentalCandidate, Float> recognized = new HashMap<>();
+                float repeatLeft = right;
                 for (AccidentalCandidate candidate : candidates) {
                     Component glyph = candidate.component;
                     if (glyph.centerX < left - staff.gap * .12f
@@ -25041,6 +25042,11 @@ final class OmrScoreInterpreter {
                     if (glyph.maxX - glyph.minX + 1 <= Math.round(staff.gap * .65f)
                             && fullStaffRule(gray, width, height, Math.round(glyph.centerX), staff))
                         continue;
+                    if (headerRepeatRule(gray, width, height, Math.round(glyph.centerX),
+                            glyph.maxX - glyph.minX + 1, glyph.maxY - glyph.minY + 1, staff)) {
+                        repeatLeft = Math.min(repeatLeft, glyph.minX);
+                        continue;
+                    }
                     int accidental =
                             isNaturalGlyph(labels, width, height, candidate, staff.gap)
                                     ? ScoreNoteEvent.ACCIDENTAL_NATURAL
@@ -25298,7 +25304,9 @@ final class OmrScoreInterpreter {
                             labels, gray, width, height, candidates, staff, clef,
                             run, recognized, rawHeader, corroboratedSharps, firstHead);
                 }
-                float flatSearchRight = right;
+                // The independent split-flat recovery scans source columns. Keep
+                // it from reclaiming a proved repeat after the signature.
+                float flatSearchRight = repeatLeft > run.get(run.size() - 1).x ? repeatLeft : right;
                 if (firstInRow && clef != null && !singleBarCancellation && repeatedSharpSource != null
                         && repeatedSharpSource != gray && run.size() >= 3
                         && run.stream().allMatch(glyph -> glyph.accidental == ScoreNoteEvent.ACCIDENTAL_FLAT)) {
@@ -30805,6 +30813,22 @@ final class OmrScoreInterpreter {
             previous = next;
         }
         return groups;
+    }
+
+    static boolean headerRepeatRule(byte[] gray, int width, int height, int x,
+            int glyphWidth, int glyphHeight, Staff staff) {
+        // A tilted or broad stroke may also be a real accidental. Require the printed
+        // repeat's paired dots and unequal rules before excluding it.
+        if (gray == null || glyphWidth > staff.gap || glyphHeight < staff.gap * 2.5f)
+            return false;
+        // Avoid a staff-wide dot search for glyphs without a solid central stroke.
+        int center = Math.round((staff.top + staff.bottom) * .5f);
+        int radius = Math.round(staff.gap);
+        if (center < radius || center + radius >= height) return false;
+        for (int y = center - radius; y <= center + radius; y++)
+            if ((gray[y * width + x] & 255) > 205) return false;
+        return PrintedRepeatGlyphs.provedColumns(
+                gray, width, height, staff.top, staff.bottom, staff.gap).get(x);
     }
 
     private static boolean fullStaffRule(byte[] gray, int width, int height, int x, Staff staff) {

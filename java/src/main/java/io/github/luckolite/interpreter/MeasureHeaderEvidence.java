@@ -258,13 +258,38 @@ final class MeasureHeaderEvidence {
         float tailBottom = near[0] + 3.5f * gap * bottomSlope,
                 tailGap = near[1] + 3.5f * gap * gapSlope;
         int top = Math.round(tailBottom - 4 * tailGap), bottom = Math.round(tailBottom);
+        var bars = new ArrayList<Integer>();
+        boolean prior = false;
+        int first = -1, last = -1;
+        for (int x = Math.max(0, Math.round(left - gap * 1.3f));
+                x <= Math.min(width - 1, Math.round(left + gap * .9f));
+                x++) {
+            int ink = 0;
+            for (int y = Math.max(0, top); y <= Math.min(height - 1, bottom); y++)
+                if ((gray[y * width + x] & 255) < 165) ink++;
+            boolean bar = ink >= (bottom - top + 1) * .9f;
+            if (bar) {
+                bars.add(x);
+                if (!prior) {
+                    if (first < 0) first = x;
+                    else if (last >= 0) return false;
+                    last = first == x ? -1 : x;
+                }
+            }
+            prior = bar;
+        }
+        if (first < 0 || last < 0 || last - first < gap * .2f || last - first > gap * 1.3f)
+            return false;
+        // The closing rules can themselves carry fragments labelled as key ink.
+        // Read the key beyond them, retaining the entire tail for the music checks.
+        int keyLeft = Math.max(left, bars.get(bars.size() - 1) + 1);
         var sharp =
                 OmrScoreInterpreter.verifiedSmallCourtesySharp(
                         labels,
                         gray,
                         width,
                         height,
-                        left,
+                        keyLeft,
                         right,
                         Math.max(0, headTop),
                         Math.min(height - 1, headBottom),
@@ -293,35 +318,13 @@ final class MeasureHeaderEvidence {
                             isolated,
                             width,
                             height,
-                            left,
+                            keyLeft,
                             right,
                             Math.max(0, headTop),
                             Math.min(height - 1, headBottom),
                             accepted[1]);
         }
         if (sharp == null) return false;
-        var bars = new ArrayList<Integer>();
-        boolean prior = false;
-        int first = -1, last = -1;
-        for (int x = Math.max(0, Math.round(left - gap * 1.3f));
-                x <= Math.min(width - 1, Math.round(left + gap * .9f));
-                x++) {
-            int ink = 0;
-            for (int y = Math.max(0, top); y <= Math.min(height - 1, bottom); y++)
-                if ((gray[y * width + x] & 255) < 165) ink++;
-            boolean bar = ink >= (bottom - top + 1) * .9f;
-            if (bar) {
-                bars.add(x);
-                if (!prior) {
-                    if (first < 0) first = x;
-                    else if (last >= 0) return false;
-                    last = first == x ? -1 : x;
-                }
-            }
-            prior = bar;
-        }
-        if (first < 0 || last < 0 || last - first < gap * .2f || last - first > gap * 1.3f)
-            return false;
         int unknown = 0, pad = Math.max(1, Math.round(gap * .2f));
         for (int y = Math.max(0, headTop); y <= Math.min(height - 1, headBottom); y++)
             for (int x = Math.max(0, left); x <= Math.min(width - 1, right); x++) {
@@ -337,17 +340,34 @@ final class MeasureHeaderEvidence {
                         && y >= sharp[2] - pad
                         && y <= sharp[3] + pad) continue;
                 boolean owned = false;
-                for (int line = 0; line < 5; line++)
-                    if (Math.abs(
-                                    y
-                                            - (tailBottom
-                                                    + (x - left) * bottomSlope
-                                                    - line * (tailGap + (x - left) * gapSlope)))
-                            <= Math.max(2, gap * .18f)) owned = true;
+                for (int line = 0; line < 5; line++) {
+                    float rail = tailBottom + (x - left) * bottomSlope
+                            - line * (tailGap + (x - left) * gapSlope);
+                    float dy = Math.abs(y - rail);
+                    if (dy <= Math.max(2, gap * .18f)
+                            || dy <= gap * .35f && thinRail(gray, width, height, x, y, gap)) {
+                        owned = true;
+                        break;
+                    }
+                }
                 for (int bx : bars)
                     if (Math.abs(x - bx) <= 1 && y >= top - pad && y <= bottom + pad) owned = true;
                 if (!owned && ++unknown > gap * gap * .12f) return false;
             }
         return true;
+    }
+
+    // Extrapolation from the preceding measure can drift at the end of a staff.
+    // Only accept the edge of a long, thin horizontal stroke beyond the usual band.
+    private static boolean thinRail(byte[] gray, int width, int height, int x, int y, float gap) {
+        int probe = Math.max(2, Math.round(gap * .32f));
+        if (y < probe || y + probe >= height
+                || (gray[(y - probe) * width + x] & 255) < 180
+                || (gray[(y + probe) * width + x] & 255) < 180) return false;
+        int reach = Math.round(gap * 1.5f);
+        int start = x, end = x;
+        while (start > 0 && x - start < reach && (gray[y * width + start - 1] & 255) < 180) start--;
+        while (end < width - 1 && end - start < reach && (gray[y * width + end + 1] & 255) < 180) end++;
+        return end - start >= reach;
     }
 }

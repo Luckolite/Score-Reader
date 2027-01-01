@@ -3,11 +3,13 @@
 """Shared image and PDF document recognition for the Python API and CLI."""
 import hashlib
 import io
+import json
 import locale
 import math
 import struct
 import subprocess
 import tempfile
+import zlib
 from contextlib import ExitStack, contextmanager, suppress
 from functools import partial
 from concurrent.futures import ThreadPoolExecutor
@@ -184,6 +186,62 @@ def _same_signature_owners(page, candidate):
         if before.get('midi') != after.get('midi') and not _signature_pitch_change(page, candidate, before, after):
             return False
     return True
+
+
+def _predecessor_cache(engine, digest, width, instrument):
+    """Keep only proof inputs for one PDF on this interpreter, never page rasters."""
+    from .reader import Interpreter
+    from .ocr import LocalOcr
+
+    if (type(engine) is not Interpreter or getattr(engine, 'structure_observer', None) is not None
+            or getattr(engine, '_model_path', None) is not None
+            or type(getattr(engine, 'ocr', None)) is not LocalOcr
+            or getattr(engine.ocr.words, '__func__', None) is not LocalOcr.words
+            or any(getattr(getattr(engine, name, None), '__func__', None) is not getattr(Interpreter, name)
+                   for name in ('_prepare_page', '_decode_page', 'predict', '_ocr_words'))):
+        return None
+    try:
+        jar = engine.jar.stat()
+    except OSError:
+        return None
+    identity = (digest, width, instrument, engine._page_layout, engine._retry_uncertain,
+                engine.model_sha256, engine.ocr.engine, engine.jar, jar.st_size, jar.st_mtime_ns)
+    if getattr(engine, '_predecessor_identity', None) != identity:
+        engine._predecessor_pages = {}
+        engine._predecessor_identity = identity
+    return engine._predecessor_pages
+
+
+def _save_predecessor(cache, number, page):
+    """Keep edge lanes, printed bar boundaries and declaration provenance only."""
+    score = page['score']
+    bars = score['measures']
+    if len(bars) > 512 or len(score['notes']) + len(score.get('rests', ())) > 8192:
+        return
+    kept = {k: score[k] for k in ('firstMeasureNumber', 'openingPickup', 'measures', 'keyChanges',
+                                   'meterChanges', 'tempoChanges', 'playbackDirections', 'clockContextSource')
+            if k in score}
+    # Bounded optical evidence validates the original note and rest counts.
+    fields = ('measureIndex', 'staffCount', 'staffIndex', 'clefBottomDiatonic', 'kind')
+    kept['notes'] = [{k: n[k] for k in fields if k in n}
+                     if n.get('measureIndex') in (0, len(bars) - 1) else {'measureIndex': -1}
+                     for n in score['notes']]
+    kept['rests'] = [None] * len(score.get('rests', ()))
+    data = {k: page[k] for k in ('sourcePage', 'measureBeats', 'printedMeasureContinuations',
+                                 'printedBarlineStyles', 'inferredOpeningMeter') if k in page}
+    # Most continuation pages have no printed declaration. Only a page with
+    # a meter needs the full optical clock for bounded_meter_readings.
+    if not kept.get('meterChanges'):
+        clock = kept.pop('clockContextSource', {})
+        if kept.get('keyChanges') and clock.get('origin'):
+            kept['clockContextSource'] = {'origin': clock['origin']}
+    encoded = zlib.compress(json.dumps(dict(data, score=kept), separators=(',', ':')).encode(), 1)
+    if len(encoded) > 131072:
+        return
+    if len(cache) >= 64 and number not in cache:
+        del cache[next(iter(cache))]
+    cache[number] = encoded
+
 
 
 def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=120,
@@ -491,11 +549,15 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
 
                 def decode_with_predecessor(prepared, index, number):
                     nonlocal key, meter, initial_key
+                    # A single selection has no later request to disrupt if an omitted
+                    # page fails. Reuse its document JVM for the neutral backwards walk.
+                    warm = selected_count == 1 and isinstance(decode, partial)
                     try:
                         page = decode(prepared, meter, key, number - 1, instrument)
                     except _DecoderPipeError:
                         if selected_count != 1:
                             raise
+                        warm = False
                         page = engine._decode_page(prepared, meter, key, number - 1, instrument,
                                                    run_decoder=isolated_retry)
                     score = page['score']
@@ -507,16 +569,25 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                     inherited_key, inherited_meter = key, meter
                     key_source = meter_source = None
                     following = page
+                    cache = _predecessor_cache(engine, source_sha, width, instrument)
                     for earlier_number in range(number - 1, 0, -1):
-                        try:
-                            prior = render(earlier_number, None, lambda image, supplied, **extra:
-                                           engine._prepare_page(image, width, supplied, **extra))
-                            previous = engine._decode_page(prior, _DEFAULT_METER, 0, earlier_number - 1,
-                                                           instrument, run_decoder=isolated_retry)
-                            del prior
-                            bind_page(previous, earlier_number, source_count)
-                        except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
-                            break
+                        if cache is not None and earlier_number in cache:
+                            previous = json.loads(zlib.decompress(cache[earlier_number]))
+                        else:
+                            try:
+                                prior = render(earlier_number, None, lambda image, supplied, **extra:
+                                               engine._prepare_page(image, width, supplied, **extra))
+                                if warm:
+                                    previous = decode(prior, _DEFAULT_METER, 0, earlier_number - 1, instrument)
+                                else:
+                                    previous = engine._decode_page(prior, _DEFAULT_METER, 0, earlier_number - 1,
+                                                                   instrument, run_decoder=isolated_retry)
+                                del prior
+                                bind_page(previous, earlier_number, source_count)
+                            except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired):
+                                break
+                            if cache is not None:
+                                _save_predecessor(cache, earlier_number, previous)
                         evidence = omitted_page_evidence(previous, following)
                         if evidence is None:
                             break
