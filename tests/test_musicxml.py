@@ -57,7 +57,9 @@ class MusicXmlTests(unittest.TestCase):
         self.assertEqual(4*DIVISIONS,cursor)
 
     def test_cross_bar_sustain_is_split_and_tied(self):
-        root = self.export([note(60,3,2)])
+        with patch('sheet_music_recognition.tie_owners.releasing_links') as release_index:
+            root = self.export([note(60,3,2)])
+        release_index.assert_not_called()
         self.assertEqual(['start','stop'], [n.attrib['type'] for n in root.findall('.//tie')])
         self.assertEqual(['start','stop'], [n.attrib['type'] for n in root.findall('.//tied')])
 

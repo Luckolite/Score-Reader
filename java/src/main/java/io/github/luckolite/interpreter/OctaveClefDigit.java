@@ -178,8 +178,14 @@ final class OctaveClefDigit {
     static int holes(byte[] gray, int stride, int left, int top, int w, int h) {
         if (w < 3 || h < 3) return 0;
         int size = w * h;
-        boolean[] seen = new boolean[size];
-        int[] queue = new int[size];
+        return holes(gray, stride, left, top, w, h, new boolean[size], new int[size]);
+    }
+
+    /** The caller supplies a cleared visit map and a queue with one slot per pixel. */
+    static int holes(byte[] gray, int stride, int left, int top, int w, int h,
+            boolean[] seen, int[] queue) {
+        if (w < 3 || h < 3) return 0;
+        int size = w * h;
         int holes = 0;
         for (int origin = 0; origin < size; origin++) {
             if (seen[origin]

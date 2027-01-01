@@ -194,4 +194,17 @@ public class TransportedBeamShaftTest {
                 TransportedBeamShaft.detect(
                         d.gray, W, H, 82, 98, 184, 196, 90, 190, Float.NaN, d.track));
     }
+
+    @Test public void dimContinuationNeedsExactlyTwentyFourLevelsOfContrast() {
+        for (int paper : new int[] {175, 176}) {
+            Drawing d = page(paper, 0, 1);
+            Arrays.fill(d.gray(), (byte) paper);
+            // The fully visible first segment proves direction in both cases.
+            for (int y = 145; y <= 190; y++)
+                ink(d, 98, y, y >= 163 ? 90 : 152);
+            int[] end = detected(d, 90, 190);
+            if (paper == 175) assertNull(end);
+            else assertArrayEquals(new int[] {97, 145, -1}, end);
+        }
+    }
 }

@@ -101,6 +101,20 @@ public class SparseOvalDividerTest {
         byte[] clipped = paper.clone();
         Arrays.fill(clipped, 32 * w + 59, 32 * w + 71, (byte) 255);
         assertFalse((boolean) proof.invoke(null, labels, paper, clipped, w, h, head, 12f));
+        // Fading may leave the source just above the prepared ink cutoff.
+        byte[] faded = paper.clone();
+        Arrays.fill(faded, 32 * w, 33 * w, (byte) 205);
+        Arrays.fill(faded, 44 * w, 45 * w, (byte) 190);
+        assertFalse((boolean) proof.invoke(null, labels, paper, faded, w, h, head, 12f));
+        labels[33 * w + 50] = labels[44 * w + 50] = OmrMeasurePostProcessor.STAFF;
+        assertTrue((boolean) proof.invoke(null, labels, paper, faded, w, h, head, 12f));
+        byte[] shaded = faded.clone();
+        shaded[38 * w + 50] = (byte) 214;
+        assertFalse((boolean) proof.invoke(null, labels, paper, shaded, w, h, head, 12f));
+        byte[] curved = faded.clone();
+        Arrays.fill(curved, 32 * w + 48, 32 * w + 52, (byte) 194);
+        assertFalse((boolean) proof.invoke(null, labels, paper, curved, w, h, head, 12f));
+        assertFalse((boolean) proof.invoke(null, labels, clipped, faded, w, h, head, 12f));
         labels[w * 37 + 43] = OmrMeasurePostProcessor.NOTEHEAD;
         assertFalse((boolean) proof.invoke(null, labels, paper, paper.clone(), w, h, head, 12f));
     }

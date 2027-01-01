@@ -4,6 +4,7 @@
 
 import math
 import struct
+from operator import itemgetter
 
 if __package__:
     from .semantic_wire import GUIDE_NOTE_EXTENSIONS, GUIDE_NOTE_FIELDS
@@ -17,9 +18,14 @@ def field(row, name):
     return row[name]
 
 
+def _check_finite(values):
+    for value in values:
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ValueError("Non-finite guide value")
+
+
 def pack(stream, format_code, *values):
-    if any(isinstance(value, float) and not math.isfinite(value) for value in values):
-        raise ValueError("Non-finite guide value")
+    _check_finite(values)
     stream.write(struct.pack(">" + format_code, *values))
 
 
@@ -31,10 +37,20 @@ def write_rows(stream, rows, fields, maximum):
         return
     format_code = "".join(code for _, code in fields)
     field_names = tuple(name for name, _ in fields)
+    select = itemgetter(*field_names) if len(field_names) > 1 else None
+    encode = struct.Struct(">" + format_code).pack
     for row in rows:
         if not isinstance(row, dict):
             raise ValueError("Invalid guide record")
-        pack(stream, format_code, *(field(row, name) for name in field_names))
+        if select is None or type(row) is not dict:
+            pack(stream, format_code, *(field(row, name) for name in field_names))
+            continue
+        try:
+            values = select(row)
+        except KeyError as error:
+            raise ValueError(f"Missing guide field: {error.args[0]}") from None
+        _check_finite(values)
+        stream.write(encode(*values))
 
 
 def write_changes(stream, score, measure_count, guide_version):

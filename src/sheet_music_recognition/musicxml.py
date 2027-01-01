@@ -426,6 +426,20 @@ def _exact_pulse_measure(measure, pulses):
             node.find('duration').text = str(abs(points[end] - points[start]) * scale)
 
 
+def _part_tie_links(notes, staff):
+    # Only explicit continuations need a release index. Notes crossing a barline
+    # are split and tied separately when their fragments are emitted.
+    if not any(n.get('tiedFromPrevious') for n in notes):
+        return {}
+    from .tie_owners import releasing_links, tie_pitch
+    # A written unison cannot sustain across a change of sounding interval.
+    tie_rows = [dict(start=n['start'], end=n['end'], lane=(staff, tie_pitch(n), n['partShift']),
+                     tied=n.get('tiedFromPrevious', False), harmonic=n.get('retainedArtificialHarmonic'),
+                     eligible=not n.get('grace', False) and event_kind(n) == 'PITCHED') for n in notes]
+    return releasing_links(tie_rows, lambda row: [(row['lane'], 2)],
+                           lambda a, b: a['harmonic'] == b['harmonic'])
+
+
 def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, written_pitch=False):
     """Write uncompressed .musicxml; each decoded staff becomes a concert-pitch part.
 
@@ -1382,13 +1396,7 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                 index = direction_bar(mark['endTick'], allow_final=True)
                 if index is not None:
                     directions_by_bar[index].append(('dashes', mark))
-        from .tie_owners import releasing_links, tie_pitch
-        # A written unison cannot sustain across a change of sounding interval.
-        tie_rows = [dict(start=n['start'], end=n['end'], lane=(staff, tie_pitch(n), n['partShift']),
-                         tied=n.get('tiedFromPrevious', False), harmonic=n.get('retainedArtificialHarmonic'),
-                         eligible=not n.get('grace', False) and event_kind(n) == 'PITCHED') for n in notes]
-        tie_links = releasing_links(tie_rows, lambda row: [(row['lane'], 2)],
-                                    lambda a, b: a['harmonic'] == b['harmonic'])
+        tie_links = _part_tie_links(notes, staff)
         tie_sources = {}
         for current, earlier in tie_links.items():
             prior, n = notes[earlier], notes[current]
@@ -1463,6 +1471,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
             for n in chord:
                 n['voice'] = voice + 1
         beam_export.retain_voices(staff_beam_runs, groups, bar_starts, bar_ends)
+        # Release per-attack allocation data before building the XML tree.
+        del groups, tie_links, tie_sources, tied_order, new_attacks
         by_source = {n['sourceIdentity']: n for n in notes}
         mixed_edges = {}
         mixed_bars = set()
@@ -1509,6 +1519,8 @@ def write_musicxml(document, path, *, meter=None, key_fifths=None, bpm=None, wri
                     raise ValueError('Grace principal is outside exported part')
                 n['voice'] = owner['voice']
                 grace_groups[n['principalSourceIdentity'], n['afterGrace']].append(n)
+        del by_source
+
         def emit_graces(measure, bar_index, chord, after, anchor, flats):
             pending = [attack for n in chord if anchor == (n['end'] if after else n['start'])
                        for attack in grace_export.attacks(grace_groups.get((n['sourceIdentity'], after), ()))]

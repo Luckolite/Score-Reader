@@ -47,6 +47,47 @@ public class GrandStaffPulseClockTest {
                 .withBeamSource(ScoreBeamSource.capture(0, notes.size(), groups, List.of()));
     }
 
+
+    private static ScoreNoteEvent heldPart(float x, int step, int dots, int length) {
+        return new ScoreNoteEvent(0, x, step, 1, 2, .8f - step * .01f, false, dots, 0, 2, length)
+                .withStemDirection(1);
+    }
+
+    @Test public void aRestFramedRunNeedsACompleteHoldAndASeparateRelease() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (float x : new float[]{.20f, .30f, .40f})
+            notes.add(new ScoreNoteEvent(0, x, 4, 0, 2, .3f, false, 0, 2).withStemDirection(1));
+        notes.add(heldPart(.10f, 0, 0, 2));
+        notes.add(heldPart(.10f, 4, 0, 2));
+        notes.add(heldPart(.80f, 2, 0, 1));
+        notes.add(heldPart(.80f, 6, 0, 1));
+        var rests = List.of(new ScoreRestEvent(0, .10f, .3f, .06f, 0, 2, .25),
+                new ScoreRestEvent(0, .55f, .3f, .02f, 0, 2, 2));
+        var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+        GrandStaffPulseClock.alignedRestColumns(notes, rests, 3, plan);
+        assertEquals(notes.size(), plan.size());
+        assertEquals(.25, plan.get(notes.get(0)).onset(), 0);
+        assertEquals(2, plan.get(notes.get(6)).onset(), 0);
+        plan.clear();
+        var offset = new ScoreRestEvent(0, .081f, .3f, .06f, 0, 2, .25);
+        GrandStaffPulseClock.alignedRestColumns(notes, List.of(offset, rests.get(1)), 3, plan);
+        assertEquals(notes.size(), plan.size());
+        plan.clear();
+        var wide = new ScoreRestEvent(0, .079f, .3f, .06f, 0, 2, .25);
+        GrandStaffPulseClock.alignedRestColumns(notes, List.of(wide, rests.get(1)), 3, plan);
+        assertTrue(plan.isEmpty());
+        plan.clear();
+        GrandStaffPulseClock.alignedRestColumns(notes, rests, 4, plan);
+        assertTrue(plan.isEmpty());
+        var moved = new ArrayList<>(notes);
+        for (int i = 5; i < 7; i++) moved.set(i, moved.get(i).withPositionInMeasure(.46f));
+        GrandStaffPulseClock.alignedRestColumns(moved, rests, 3, plan);
+        assertTrue(plan.isEmpty());
+        notes.remove(6);
+        GrandStaffPulseClock.alignedRestColumns(notes, rests, 3, plan);
+        assertTrue(plan.isEmpty());
+    }
+
     @Test public void repeatedAgreementCountsChordMembersOnce() {
         for (int beats : new int[] {2, 3}) {
             var score = bars(false, beats, beats);
@@ -561,5 +602,77 @@ public class GrandStaffPulseClockTest {
             if (middle == .44f) assertEquals(1, clock.get(notes.get(1)).onset(), .0001);
             else assertFalse(clock.containsKey(hold));
         }
+    }
+
+    private static ScorePageInterpretation restingParts(int count, float anchor, float silence) {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        var rests = new ArrayList<ScoreRestEvent>();
+        for (int staff = 0; staff < count; staff++) {
+            for (int i = 0; i < (staff == 0 ? 6 : 2); i++) {
+                float x = staff == 0 ? new float[]{.05f, .26f, .43f, .60f, .70f, .81f}[i]
+                        : i == 0 ? .05f : anchor;
+                int beam = staff == 0 && (i == 0 || i > 2) ? 1 : 0;
+                notes.add(new ScoreNoteEvent(0, x, 3, staff, count, .2f + staff * .3f, false, 0,
+                        beam, 0, beam > 0 ? 0 : staff == 0 ? 1 : 2, 1,
+                        staff > 0 && i == 1 ? silence : 0, 0, 30, false,
+                        0, false, 0, 0, 1, staff == 0 ? 1 : -1, ScoreNoteEvent.Kind.PITCHED));
+            }
+            if (staff == 0) {
+                rests.add(new ScoreRestEvent(0, .15f, .2f, .03f, staff, count, .5));
+                rests.add(new ScoreRestEvent(0, .92f, .2f, .03f, staff, count, .5));
+            } else rests.add(new ScoreRestEvent(0, .81f, .2f + staff * .3f, .05f, staff, count, 1));
+        }
+        return new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes, 0,
+                List.of(), List.of(), List.of(new ScoreMeterChange(0, 5, 4)), rests);
+    }
+
+    @Test public void printedShortRestsKeepTheirWrittenTimeAgainstLongNotes() {
+        for (int count : new int[]{2, 3}) {
+            var score = restingParts(count, .43f, 1);
+            var plan = GrandStaffPulseClock.resolve(score);
+            assertEquals(score.notes().size(), plan.size());
+            double[] onset = {0, 1, 2, 3, 3.5, 4};
+            for (int i = 0; i < onset.length; i++)
+                assertEquals(onset[i], plan.get(score.notes().get(i)).onset(), 0);
+            for (int i = 6; i < score.notes().size(); i++)
+                assertEquals(i % 2 == 0 ? 0 : 2, plan.get(score.notes().get(i)).onset(), 0);
+        }
+    }
+
+    @Test public void conflictingColumnsOrRestHintsDoNotForceAClock() {
+        for (var score : List.of(restingParts(2, .60f, 1), restingParts(3, .43f, 2)))
+            assertFalse(GrandStaffPulseClock.resolve(score).containsKey(score.notes().get(1)));
+    }
+
+    @Test public void sharedColumnCannotDriftAcrossThreePartsOrIntoTheNextAttack() {
+        var score = restingParts(3, .43f, 1);
+        for (boolean drift : new boolean[]{true, false}) {
+            var notes = new ArrayList<>(score.notes());
+            notes.set(0, notes.get(0).withPositionInMeasure(.100f));
+            notes.set(6, notes.get(6).withPositionInMeasure(.117f));
+            notes.set(8, notes.get(8).withPositionInMeasure(drift ? .134f : .101f));
+            var rests = new ArrayList<>(score.rests());
+            if (!drift) rests.set(0, new ScoreRestEvent(0, .130f, .2f, .03f, 0, 3, .5));
+            var plan = new java.util.IdentityHashMap<ScoreNoteEvent, GrandStaffPulseClock.Placement>();
+            GrandStaffPulseClock.alignedRestColumns(notes, rests, 5, plan);
+            assertTrue(plan.isEmpty());
+        }
+    }
+
+    @Test public void compoundBarPreservesLeadingEighthRestOnAlignedParts() {
+        var notes = new ArrayList<ScoreNoteEvent>();
+        for (int staff = 0; staff < 3; staff++) {
+            for (int slot = staff == 0 ? 1 : 0; slot < 6; slot += staff == 0 ? 1 : 2) {
+                notes.add(new ScoreNoteEvent(0, .12f + .15f * slot, 3, staff, 3, .2f + staff * .3f,
+                        false, 0, staff == 0 ? 1 : 0, 0, staff == 0 ? 0 : 1, 1,
+                        0, 0, 30, false, 0, false, 0, 0, 1, staff == 0 ? -1 : 1, ScoreNoteEvent.Kind.PITCHED));
+            }
+        }
+        var opening = new ScoreRestEvent(0, .12f, .2f, .03f, 0, 3, .5);
+        var plan = GrandStaffPulseClock.resolve(score(notes, 6, 8, opening));
+        assertEquals(notes.size(), plan.size());
+        for (int i = 0; i < 5; i++) assertEquals((i + 1) * .5, plan.get(notes.get(i)).onset(), 0);
+        assertFalse(GrandStaffPulseClock.resolve(score(notes, 7, 8, opening)).containsKey(notes.get(0)));
+        assertFalse(GrandStaffPulseClock.resolve(score(notes, 6, 8)).containsKey(notes.get(0)));
     }
 }

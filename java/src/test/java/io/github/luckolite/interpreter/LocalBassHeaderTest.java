@@ -71,19 +71,35 @@ public class LocalBassHeaderTest {
 
     private static boolean header(byte[] prepared, byte[] source, float top, boolean tall,
             boolean align) throws Exception {
+        return header(prepared, source, top, tall, align, false);
+    }
+
+    @Test public void displacedSignatureNeedsBothLocalBassDots() throws Exception {
+        assertTrue(header(raster(true), raster(true), TOP - GAP, false, false, true));
+        assertFalse(header(raster(true), raster(false), TOP - GAP, false, false, true));
+    }
+
+    private static boolean header(byte[] prepared, byte[] source, float top, boolean tall,
+            boolean align, boolean tracked) throws Exception {
         var interpreter = OmrScoreInterpreter.class;
         var staffClass = Class.forName(interpreter.getName() + "$Staff");
         var component = Class.forName(interpreter.getName() + "$Component");
         var staffCtor = staffClass.getDeclaredConstructor(float.class, float.class, float.class);
         staffCtor.setAccessible(true);
         var staff = staffCtor.newInstance(top, top + 4 * GAP, GAP);
+        if (tracked) {
+            var field = staffClass.getDeclaredField("pitchTrack");
+            field.setAccessible(true);
+            field.set(staff, StaffPitchTrack.fromVerifiedSamples(java.util.List.of(
+                    new float[] {0, TOP + 4 * GAP, GAP}, new float[] {WIDTH - 1, TOP + 4 * GAP, GAP})));
+        }
         var glyphCtor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         glyphCtor.setAccessible(true);
         var glyph = tall ? glyphCtor.newInstance(750, 90, 128, 61, 128, 114f, 90f)
                 : glyphCtor.newInstance(290, 100, 128, 61, 109, 119f, 85f);
         var test = interpreter.getDeclaredMethod(
-                align ? "alignedBassHeader" : "provesLocalBassHeader", component, byte[].class,
+                tracked ? "trackedBassHeader" : align ? "alignedBassHeader" : "provesLocalBassHeader", component, byte[].class,
                 byte[].class, byte[].class, int.class, int.class, staffClass, float.class);
         test.setAccessible(true);
         Object result = test.invoke(null, glyph, new byte[WIDTH * HEIGHT], prepared, source,

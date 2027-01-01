@@ -14,12 +14,15 @@ from ._inference_runtime import inference_interpreter, release_inference_runtime
 
 
 _SHORT_DECODER_MAX_PIXELS = 1_200_000
+_SINGLE_PAGE_MAX_PIXELS = 2_250_000
 _ARCHIVE_TRAIN_AND_GEOMETRY_MAX_PIXELS = 500_000
 
-_SHORT_DECODER_BUILDS = (
+_SINGLE_PAGE_BUILDS = (
     ('IMPLEMENTOR="JetBrains s.r.o."', 'JAVA_RUNTIME_VERSION="21.0.10+-14961533-b1163.108"'),
-    ('IMPLEMENTOR="Eclipse Adoptium"', 'JAVA_RUNTIME_VERSION="17.0.20.1+1"'),
     ('IMPLEMENTOR="Oracle Corporation"', 'JAVA_VERSION="19.0.1"', 'SOURCE=".:git:aa986c51a096"'),
+)
+_SHORT_DECODER_BUILDS = _SINGLE_PAGE_BUILDS + (
+    ('IMPLEMENTOR="Eclipse Adoptium"', 'JAVA_RUNTIME_VERSION="17.0.20.1+1"'),
 )
 
 
@@ -38,13 +41,26 @@ def small_page_jvm_args(java, pixels):
     """Avoid higher-tier compilation for short runs on qualified HotSpot builds."""
     if sys.platform != "win32" or not 0 < pixels <= _SHORT_DECODER_MAX_PIXELS:
         return ()
+    return _short_run_options(java, _SHORT_DECODER_BUILDS)
+
+
+def single_page_jvm_args(java, pixels):
+    """Limit compilation only when the process is dedicated to one page and its review."""
+    if pixels <= _SHORT_DECODER_MAX_PIXELS:
+        return small_page_jvm_args(java, pixels)
+    if sys.platform != "win32" or pixels > _SINGLE_PAGE_MAX_PIXELS:
+        return ()
+    return _short_run_options(java, _SINGLE_PAGE_BUILDS)
+
+
+def _short_run_options(java, builds):
     if any(os.environ.get(name) for name in ("JDK_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS")):
         return ()
     try:
         release = set((Path(java).parent.parent / "release").read_text(encoding="utf-8").splitlines())
     except (OSError, UnicodeError):
         return ()
-    if any(release.issuperset(build) for build in _SHORT_DECODER_BUILDS):
+    if any(release.issuperset(build) for build in builds):
         return ("-XX:TieredStopAtLevel=1",)
     return ()
 
@@ -52,10 +68,10 @@ def small_page_jvm_args(java, pixels):
 def run_page_decoder(java, jar, pixels, arguments):
     """Run a single page, reusing local JVM class data on qualified short reads."""
     timeout = decoder_timeout_seconds(pixels, 1)
-    short = small_page_jvm_args(java, pixels)
+    short = single_page_jvm_args(java, pixels)
     command = [java, "-Xmx1g", *short, "-jar", str(jar), *arguments]
     appdata = Path(os.environ.get("LOCALAPPDATA", ""))
-    if short and appdata.is_absolute():
+    if short and pixels <= _SHORT_DECODER_MAX_PIXELS and appdata.is_absolute():
         cache = appdata / "ScoreReader" / "cds-v1"
         if pixels <= _ARCHIVE_TRAIN_AND_GEOMETRY_MAX_PIXELS:
             return _run_with_class_archive(command, java, jar, cache)

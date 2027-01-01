@@ -20,6 +20,11 @@ def _bounds(rect, width, height):
 
 
 def raw_preview_trailer(page, preview, candidate, labels, corrected, primary_observed, retry_observed):
+    return raw_preview_registration(page, preview, candidate, labels, corrected,
+                                    primary_observed, retry_observed)[1]
+
+
+def raw_preview_registration(page, preview, candidate, labels, corrected, primary_observed, retry_observed):
     """Caller has chosen the exact primary-preview bilinear resample branch."""
     if not 0 <= page <= 100_000:
         raise ValueError('Structural support requires a known physical page')
@@ -32,10 +37,13 @@ def raw_preview_trailer(page, preview, candidate, labels, corrected, primary_obs
     header = _RECORD.pack(_MAGIC, page, _PREVIEW_BILINEAR, before_width, before_height, width, height,
                           *_bounds(primary_observed, before_width, before_height),
                           *_bounds(retry_observed, width, height))
-    digest = sha256(sha256(memoryview(preview)).digest())
+    # Use the same parent digest for both fields of this packet. A mutable
+    # preview must be hashed afresh for every registration.
+    parent = sha256(memoryview(preview)).digest()
+    digest = sha256(parent)
     digest.update(header)
     for plane in (candidate, labels, corrected):
         if plane.shape != (height, width) or plane.dtype.name != 'uint8' or not plane.flags.c_contiguous:
             raise ValueError('Structural support requires aligned byte planes')
         digest.update(memoryview(plane))
-    return header + digest.digest()
+    return parent, header + digest.digest()

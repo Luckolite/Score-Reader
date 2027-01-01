@@ -6,10 +6,11 @@ from dataclasses import dataclass
 import numpy as np
 
 from . import _tile_decoder as decoder
-from ._tile_plan import affected_interval, repeated_tile_plan, sparse_pairs, tile_edges
 from .runtime import release_inference_runtime
 
-_MIN_NARROW_JOBS = 32
+# On medium pages the interior jobs alone can pay for switching arenas.
+# Two-row grids can still use a wide window for most columns.
+_MIN_NARROW_JOBS = 8
 _MIN_WIDE_JOBS = 8
 
 
@@ -32,14 +33,14 @@ def _placements(spans, window):
     return left, placements, sum(top is not None for top in placements)
 
 
-def _fallback_phases(remaining):
+def _fallback_phases(remaining, *, minimum=_MIN_WIDE_JOBS, limit=2):
     """Try two shared wider windows before using full tiles for the remainder."""
     phases = []
-    for _ in range(2):
-        if len(remaining) < _MIN_WIDE_JOBS:
+    for _ in range(limit):
+        if len(remaining) < minimum:
             break
         left, tops, count = _placements([span for _, span in remaining], decoder.WINDOW)
-        if count < _MIN_WIDE_JOBS:
+        if count < minimum:
             break
         cropped, residual = [], []
         for (job, span), top in zip(remaining, tops, strict=True):
@@ -56,21 +57,15 @@ def _fallback_phases(remaining):
 
 
 def _plan_page(gray, edge, rows, cols):
-    h, w = gray.shape
-    plan = decoder.select(gray, rows, cols, edge)
-    if edge is not tile_edges() or (plan is not None and plan.mode != "joint"):
+    layout = decoder._layout(gray, rows, cols, edge)
+    if layout is None:
         return None
-    regions = [(row, column) for row in rows for column in cols]
-    if plan is None:
-        # The full graph covers jobs for which no compact window can prove every owner.
-        decisions = list(repeated_tile_plan(gray, rows, cols))
-        pairs, _ = sparse_pairs(gray, regions, decisions)
-    else:
-        decisions, pairs = plan.decisions, plan.pairs
+    plan = decoder._select(layout)
+    if plan is not None and plan.mode != "joint":
+        return None
+    regions, profiles = layout.regions, layout.profiles
+    decisions, pairs = layout.decisions, layout.pairs
     followers = {second for second, *_ in pairs.values()}
-    axis = edge.max(axis=0)
-    profiles = (decoder._axis_profile(h, rows, axis),
-                decoder._axis_profile(w, cols, axis), edge)
     jobs = []
     repeated = {}
     for index, (region, (key, keep)) in enumerate(zip(regions, decisions)):
@@ -78,7 +73,7 @@ def _plan_page(gray, edge, rows, cols):
             continue
         gray_tile = gray[region]
         earlier = repeated.pop(key, None)
-        if gray_tile[0, 0] == 255 and gray_tile.min() == 255:
+        if layout.boxes[index] is None:
             continue
         if index in pairs:
             second, first_box, second_box = pairs[index]
@@ -89,19 +84,16 @@ def _plan_page(gray, edge, rows, cols):
             if keep:
                 repeated[key] = earlier
             continue
-        ink = gray_tile != 255
-        bounds = affected_interval(ink.any(axis=1)), affected_interval(ink.any(axis=0))
-        job = _Job([(index, bounds)])
+        job = _Job([(index, layout.boxes[index])])
         jobs.append(job)
         if keep:
             repeated[key] = job
     jobs_with_owners = []
-    span_cache = {}
     spans = []
     for job in jobs:
         row_span = column_span = None
-        for index, box in job.members:
-            owned_rows, owned_columns = decoder._owned_spans(gray, profiles, regions[index], box, span_cache)
+        for index, _ in job.members:
+            owned_rows, owned_columns = layout.spans[index]
             row_span = decoder._union(row_span, owned_rows)
             column_span = decoder._union(column_span, owned_columns)
         if row_span is None:
@@ -112,7 +104,17 @@ def _plan_page(gray, edge, rows, cols):
     window = decoder.TIGHT_WINDOW
     left, tops, count = _placements(spans, window)
     if count < _MIN_NARROW_JOBS:
-        return None
+        # In two-row layouts the top and bottom borders rule out narrow
+        # windows. Switch only if most tiles fit a single wider graph.
+        if plan is not None or len(rows) != 2 or len(spans) < 16:
+            return None
+        minimum = max(16, (3 * len(spans) + 3) // 4)
+        for job in jobs_with_owners:
+            job.top = 0
+        phases = _fallback_phases(list(zip(jobs_with_owners, spans, strict=True)), minimum=minimum, limit=1)
+        if phases[0][0] == 320:
+            return None
+        return regions, profiles, phases
     core_left, core_tops, core_count = _placements(spans, decoder.CORE_WINDOW)
     # Use the core when at most 5% of narrow predictions would need the wider graph.
     if core_count >= _MIN_NARROW_JOBS and 20 * core_count >= 19 * count:
@@ -134,7 +136,7 @@ def _plan_page(gray, edge, rows, cols):
     return regions, profiles, phases
 
 
-def _copy_owned(labels, prediction, profiles, region, box, top, left, window):
+def _copy_owned(labels, prediction, profiles, region, box, top, left, window, masks):
     row, col = region
     y, x = box
     y = slice(max(y.start, top), min(y.stop, top + window))
@@ -142,10 +144,21 @@ def _copy_owned(labels, prediction, profiles, region, box, top, left, window):
     if y.start >= y.stop or x.start >= x.stop:
         return
     # Final owners let the shape groups run in any order.
-    owned = decoder._owned_mask(profiles, region, y, x)
+    key = decoder._owner_key(profiles, region, y, x)
+    owned = masks.get(key)
+    if owned is None:
+        owned = decoder._owned_mask(profiles, region, y, x)
+        if owned.all():
+            owned = True
+        # Limit each phase to eight full masks (at most 800 KiB).
+        if len(masks) < 8:
+            masks[key] = owned
     local_y = slice(y.start - top, y.stop - top)
     local_x = slice(x.start - left, x.stop - left)
-    np.copyto(labels[row, col][y, x], prediction[local_y, local_x], where=owned, casting="unsafe")
+    if owned is True:
+        labels[row, col][y, x] = prediction[local_y, local_x]
+    else:
+        np.copyto(labels[row, col][y, x], prediction[local_y, local_x], where=owned, casting="unsafe")
 
 
 def _run_jobs(runtime, gray, labels, regions, profiles, jobs, left, window):
@@ -159,6 +172,7 @@ def _run_jobs(runtime, gray, labels, regions, profiles, jobs, left, window):
     inset = decoder.CORE_INSET if window == decoder.CORE_WINDOW else 0
     overlap_supported = window < 320 and getattr(runtime, "supports_encoder_overlap", False)
     reuse = False
+    masks = {}
     for at, job in enumerate(jobs):
         index = job.members[0][0]
         tile = gray[regions[index]]
@@ -188,7 +202,7 @@ def _run_jobs(runtime, gray, labels, regions, profiles, jobs, left, window):
             raise ValueError("Model returned classes outside 0..5")
         for owner, box in job.members:
             _copy_owned(labels, result, profiles, regions[owner], box,
-                        job.top + inset, left + inset, window)
+                        job.top + inset, left + inset, window, masks)
         del result
 
 

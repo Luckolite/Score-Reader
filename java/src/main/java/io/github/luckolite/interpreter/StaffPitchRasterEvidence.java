@@ -150,12 +150,23 @@ final class StaffPitchRasterEvidence {
     static float[] directionPitch(
             byte[] gray, int width, int height, float bottom, float gap, boolean correctionOnly,
             int[] rowCounts, int darkestAllowedCenter, int minimumContrast, int[] offsets, int stride) {
+        return directionPitch(gray, width, height, bottom, gap, correctionOnly, rowCounts,
+                darkestAllowedCenter, minimumContrast, offsets, stride, new float[5]);
+    }
+
+    static float[] directionPitch(
+            byte[] gray, int width, int height, float bottom, float gap, boolean correctionOnly,
+            int[] rowCounts, int darkestAllowedCenter, int minimumContrast, int[] offsets, int stride,
+            float[] rows) {
         if (gray == null || gap < 6) return null;
-        float[] rows = new float[5];
         int flank = Math.max(2, Math.round(gap * .3f));
         int flankStride = flank * stride;
         int radius = Math.max(2, Math.round(gap * .35f));
-        int[] support = null;
+        // Cached rows store count + 1 so that zero denotes an unvisited row.
+        // Use those values directly for shoulder selection across all trial shifts.
+        int[] support = rowCounts;
+        // No 8-bit flank can exceed the center plus contrast above this limit.
+        darkestAllowedCenter = Math.min(darkestAllowedCenter, 254 - minimumContrast);
         float minimumPeak = width * .55f;
         int minimumShoulder = (int) Math.ceil((int) Math.ceil(minimumPeak) * .85f);
         for (int line = 0; line < 5; line++) {
@@ -164,6 +175,7 @@ final class StaffPitchRasterEvidence {
                     last = center + radius;
             if (first < flank || last >= height - flank) return null;
             if (support == null) support = new int[last - first + 1];
+            int base = rowCounts == null ? 0 : first;
             int peak = 0, at = 0;
             for (int y = first; y <= last; y++) {
                 int count = rowCounts == null ? -1 : rowCounts[y] - 1;
@@ -185,7 +197,7 @@ final class StaffPitchRasterEvidence {
                                 count = 0;
                                 break;
                             }
-                            end = Math.min(width, column + 24);
+                            end = Math.min(width, Math.max(column + 5, count + width - minimumShoulder + 1));
                         }
                     } else {
                         for (int pixel = rowStart; pixel < rowStart + width; pixel++) {
@@ -195,9 +207,8 @@ final class StaffPitchRasterEvidence {
                                     && (gray[pixel + flankStride] & 255) > ink + minimumContrast) count++;
                         }
                     }
-                    if (rowCounts != null) rowCounts[y] = count + 1;
+                    support[base + (y - first)] = count + 1;
                 }
-                support[y - first] = count;
                 if (count > peak) {
                     peak = count;
                     at = y - first;
@@ -205,13 +216,14 @@ final class StaffPitchRasterEvidence {
             }
             if (peak < minimumPeak) return null;
             int lo = at, hi = at;
-            while (lo > 0 && support[lo - 1] >= peak * .85f) lo--;
-            while (hi + 1 < support.length && support[hi + 1] >= peak * .85f) hi++;
+            while (lo > 0 && support[base + lo - 1] - 1 >= peak * .85f) lo--;
+            while (hi < last - first && support[base + hi + 1] - 1 >= peak * .85f) hi++;
             if (hi - lo > Math.max(2, gap * .25f)) return null;
             double weight = 0, total = 0;
             for (int i = lo; i <= hi; i++) {
-                weight += support[i];
-                total += (first + i) * (double) support[i];
+                int count = support[base + i] - 1;
+                weight += count;
+                total += (first + i) * (double) count;
             }
             rows[line] = (float) (total / weight);
         }

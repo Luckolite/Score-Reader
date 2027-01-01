@@ -30,6 +30,15 @@ class ClockContextOriginalTest(unittest.TestCase):
         for sha,page,count in [('c'*64,3,9),('b'*64,4,9),('b'*64,3,8)]:
             with self.assertRaises(ValueError):wire.bind_document(bound,0,0,0,sha,page,count)
 
+    def test_document_binding_validates_and_detaches_unchanged_facts(self):
+        source = wire.unavailable(0, 1, 0)
+        bound = wire.bind_document(source, 0, 1, 0, 'a'*64, 0, 1)
+        self.assertEqual(bound, wire.checked(bound, 0, 1, 0))
+        source['missing'][0]['measure'] = 1
+        self.assertEqual(-1, bound['missing'][0]['measure'])
+        with self.assertRaises(ValueError):
+            wire.bind_document(source, 0, 1, 0, 'a'*64, 0, 1)
+
     def test_legacy_writer_refuses_every_noncanonical_unknown_or_known_context(self):
         source=wire.unavailable(0,0,0)
         wire.require_legacy_compatible(source,0,0,0)

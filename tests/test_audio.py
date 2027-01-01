@@ -32,6 +32,20 @@ class AudioTest(unittest.TestCase):
         self.assertEqual([(0, 0x90), (22050, 0x80), (44100, 0x90), (88200, 0x80)], notes)
         self.assertEqual(132300, end)
 
+    def test_untied_preview_skips_release_index(self):
+        with patch('sheet_music_recognition.midi.releasing_links') as release_index:
+            events, _ = _sample_events(score([note(), note(1)]), 120)
+        release_index.assert_not_called()
+        self.assertEqual(2, sum(msg[0]&0xf0 == 0x90 for _, msg in events))
+
+    def test_simultaneous_voices_can_release_independently(self):
+        starts = [(0, bytes([0x90, 60, 80])), (0, bytes([0x91, 69, 64]))]
+        stops = [(1200, bytes([0x80, 60, 0])), (12000, bytes([0x81, 69, 0]))]
+        forward = list(_pcm_blocks(starts + stops, 12000))
+        reverse = list(_pcm_blocks(starts[::-1] + stops, 12000))
+        self.assertEqual(forward, reverse)
+        self.assertGreater(np.max(np.abs(np.frombuffer(forward[1], dtype='<f4')[-100:])), .01)
+
     def test_ties_do_not_rearticulate_audio(self):
         events, _ = _sample_events(score([note(), note(1, duration=1, tied=True)]), 120)
         self.assertEqual(1, sum(msg[0]&0xf0 == 0x90 for _, msg in events))

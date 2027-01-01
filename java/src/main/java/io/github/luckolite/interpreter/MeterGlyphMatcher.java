@@ -462,6 +462,8 @@ public final class MeterGlyphMatcher {
         if (sourceCount < gap * 3) return new Ranking(new Match(0, 0), 0);
         long[] glyphRows = new long[(words + 3) * (h + 8)];
         long[] shiftedRows = new long[words * (h + 8)];
+        int[] columns = words == 1 ? columnCounts(sourceBits) : null;
+        int[] glyphColumns = words == 1 ? new int[Long.SIZE] : null;
         int winner = 0;
         float winningScore = -1, runnerScore = 0;
         int minSize = Math.round(gap * 2.1f), maxSize = Math.round(gap * 5.15f);
@@ -478,7 +480,8 @@ public final class MeterGlyphMatcher {
                 int gw = glyph.width(), gh = glyph.height();
                 if (gw < 1 || gh < 1 || gw > width + 8 || gh > h + 8) continue;
                 if (words == 1 && gw <= Long.SIZE) {
-                    best = bestPackedInk(glyph, width, sourceCount, sourceBits, validBits, glyphRows, shiftedRows, best);
+                    best = bestPackedInk(glyph, width, sourceCount, sourceBits, validBits,
+                            columns, glyphColumns, glyphRows, shiftedRows, best);
                     continue;
                 }
                 best = bestPackedWideInk(glyph, width, sourceCount, sourceBits, validBits,
@@ -532,7 +535,8 @@ public final class MeterGlyphMatcher {
     }
 
     static float bestPacked(Glyph glyph, int width, int sourceCount, long[] source, long[] valid) {
-        return bestPackedInk(glyph, width, sourceCount, maskedInk(source, valid), valid,
+        long[] ink = maskedInk(source, valid);
+        return bestPackedInk(glyph, width, sourceCount, ink, valid, columnCounts(ink), new int[Long.SIZE],
                 new long[glyph.height()], new long[glyph.height()], 0);
     }
 
@@ -542,15 +546,29 @@ public final class MeterGlyphMatcher {
                 new long[(words + 3) * glyph.height()], new long[words * glyph.height()], 0);
     }
 
+    // Every size and digit in a crop shares the same horizontal source-ink bounds.
+    private static int[] columnCounts(long[] source) {
+        int[] columns = new int[Long.SIZE];
+        for (long row : source) {
+            for (; row != 0; row &= row - 1)
+                columns[Long.numberOfTrailingZeros(row)]++;
+        }
+        return columns;
+    }
+
     private static float bestPackedInk(
             Glyph glyph, int width, int sourceCount, long[] source, long[] valid,
-            long[] rows, long[] shifted, float best) {
+            int[] columns, int[] glyphColumns, long[] rows, long[] shifted, float best) {
         int gw = glyph.width(), gh = glyph.height(), height = source.length;
+        java.util.Arrays.fill(glyphColumns, 0, gw, 0);
         int glyphInk = 0;
         for (int y = 0, i = 0; y < gh; y++) {
             long bits = 0;
             for (int x = 0; x < gw; x++, i++) {
-                if (glyph.ink()[i]) bits |= 1L << x;
+                if (glyph.ink()[i]) {
+                    bits |= 1L << x;
+                    glyphColumns[x]++;
+                }
             }
             rows[y] = bits;
             glyphInk += Long.bitCount(bits);
@@ -560,22 +578,19 @@ public final class MeterGlyphMatcher {
         int[] rectangleInk = targets == null ? null : new int[height + 1];
 
         for (int dx = -4; dx <= Math.min(width - 1, width - gw + 4); dx++) {
-            // True positives cannot exceed the visible source ink in this span.
-            // The best possible Dice score occurs when every such pixel matches
-            // and the target contains no other ink. Keep the denominator exact.
-            long mask = -1L >>> (Long.SIZE - gw);
-            long span = dx < 0 ? mask >>> -dx : mask << dx;
-            boolean interior = targets != null && dx >= 0 && dx + gw <= width;
+            // Vertical shifts cannot move ink between columns. Each column can
+            // match at most its smaller ink count, even before clipping and masking.
+            // The optimistic Dice score assumes no other target ink survives.
             int possible = 0;
-            if (interior) {
-                for (int y = 0; y < height; y++) {
-                    possible += Long.bitCount(source[y] & span);
-                    rectangleInk[y + 1] = possible;
-                }
-            } else {
-                for (long row : source) possible += Long.bitCount(row & span);
-            }
+            for (int x = Math.max(0, -dx), end = Math.min(gw, width - dx); x < end; x++)
+                possible += Math.min(columns[x + dx], glyphColumns[x]);
             if (sourceCount <= 1 << 23 && cannotBeat(possible, sourceCount + possible, best)) continue;
+            boolean interior = targets != null && dx >= 0 && dx + gw <= width;
+            if (interior) {
+                long span = (-1L >>> (Long.SIZE - gw)) << dx;
+                for (int y = 0; y < height; y++)
+                    rectangleInk[y + 1] = rectangleInk[y] + Long.bitCount(source[y] & span);
+            }
             for (int y = 0; y < gh; y++) {
                 shifted[y] = dx < 0 ? rows[y] >>> -dx : rows[y] << dx;
             }
@@ -585,7 +600,8 @@ public final class MeterGlyphMatcher {
                     if (first >= end) continue;
                     int target = targets[dy + 4];
                     int denom = Math.max(1, sourceCount + target);
-                    int upper = Math.min(target, rectangleInk[end + dy] - rectangleInk[first + dy]);
+                    int upper = Math.min(Math.min(target, possible),
+                            rectangleInk[end + dy] - rectangleInk[first + dy]);
                     if (cannotBeat(upper, denom, best)) continue;
                     int tp = 0;
                     for (int y = first; y < end; y++)

@@ -187,6 +187,41 @@ class _EmphasisPressure(Exception):
     pass
 
 
+def _source_tone(note, start, end, step, effect, staff, controller):
+    return [start, end, note['midi'], step, effect, note.get('glissando'), note.get('performanceAttack'),
+            (staff, controller), note.get('_continuousSlide'), note.get('_articulationGate', 1.),
+            note.get('_printedCueSilent', False), note.get('_trillUpperMidi'),
+            note.get('_writtenFigure'), note.get('_writtenEmphasis', 0.)]
+
+
+def _tied_tones(source_rows, ppq):
+    # Stable sorting preserves source order at simultaneous attacks.
+    source_rows.sort(key=lambda row: row['start'])
+    tolerance, hidden_tolerance = ppq // 8, round(ppq * .04)
+    links = releasing_links(source_rows, lambda row: sound_lanes(row, tolerance, hidden_tolerance),
+            lambda old, row: row['gliss'] is None and old['gliss'] is None
+            # A new marked slide is an attack; an unmarked tail may extend an existing slide.
+            and row['continuous'] is None and row['effect'] == old['effect'])
+    owners = []
+    tones = []
+    for index, row in enumerate(source_rows):
+        # A linked predecessor has a strictly earlier onset.
+        prior = owners[links[index]] if index in links else None
+        # An unmarked tied middle note inherits the original sound's tremolo subdivision.
+        if prior is not None and row['step'] != 0 and prior[3] != row['step']:
+            prior = None
+        if prior is not None:
+            prior[1] = max(prior[1], row['end'])
+            prior[10] = prior[10] and row['note'].get('_printedCueSilent', False)
+            owners.append(prior)
+        else:
+            tone = _source_tone(row['note'], row['start'], row['end'], row['step'], row['effect'],
+                                row['lane'][:2], row['controller'])
+            tones.append(tone)
+            owners.append(tone)
+    return tones
+
+
 def _render(document, bpm, expressive_document, unpitched_preview, sustain_levels, shape_emphasis=True):
     ppq = 480
     tempo = round(60_000_000 / bpm)
@@ -208,6 +243,9 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
         if velocity:
             percussion.append((start, end, unpitched_preview.percussion_note, velocity, attack, reference,
                                (note['staffCount'], note['staffIndex'])))
+    # Most scores have no explicit continuations. In that case the attack
+    # already owns its complete duration and needs no release index.
+    has_ties = any(n.get('tiedFromPrevious') for page in document['pages'] for n in page['events'])
     source_rows = []
     for page in document["pages"]:
         if page.get('_resetInitialTempo'):
@@ -231,7 +269,7 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                 continue
             start = max(0, round((offset + note["startBeat"]) * ppq))
             end = max(start + 1, round((offset + note["startBeat"] + note["durationBeats"]) * ppq))
-            lane = (*sound_staff(note), tie_pitch(note))
+            sound = sound_staff(note)
             subdivision = note.get("tremoloBeats", 0)
             if subdivision not in (0, .5, .25, .125, .0625):
                 raise ValueError("Unsupported tremolo subdivision")
@@ -253,36 +291,25 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                         or note.get('tiedFromPrevious')):
                     raise ValueError('Unsupported conflicting continuous slide performance')
             # Dynamics belong to the staff. Pedal controllers belong to the instrument.
-            controller, staff = lane[:2] if pedal_pair else (note['staffCount'], note['staffIndex'])
+            controller, staff = sound if pedal_pair else (note['staffCount'], note['staffIndex'])
             if pedal_pair and controller == pedal_pair[2] and staff not in pedal_pair[:2]:
                 controller = 0  # Shared dry channels never receive the piano controller.
-            source_rows.append(dict(start=start, end=end, lane=lane, controller=controller, tied=note['tiedFromPrevious'],
-                                    eligible=not note.get('grace', False), logical='_logicalStaff' in note, step=step,
-                                    effect=note.get('guitarEffect', {}), gliss=gliss, continuous=continuous, note=note))
+            effect = note.get('guitarEffect', {})
+            tied = note['tiedFromPrevious']
+            if has_ties:
+                source_rows.append({
+                    'start': start, 'end': end, 'lane': (*sound, tie_pitch(note)), 'controller': controller,
+                    'tied': tied, 'eligible': not note.get('grace', False), 'logical': '_logicalStaff' in note,
+                    'step': step, 'effect': effect, 'gliss': gliss, 'continuous': continuous, 'note': note,
+                })
+            else:
+                tones.append(_source_tone(note, start, end, step, effect, sound, controller))
         offset += page["totalBeats"]
-    links = releasing_links(source_rows, lambda row: sound_lanes(row, ppq // 8, round(ppq * .04)),
-            lambda old, row: row['gliss'] is None and old['gliss'] is None
-            # A new marked slide is an attack; an unmarked tail may extend an existing slide.
-            and row['continuous'] is None and row['effect'] == old['effect'])
-    owners = {}
-    for index in sorted(range(len(source_rows)), key=lambda i: (source_rows[i]['start'], i)):
-        row = source_rows[index]
-        prior = owners.get(links.get(index))
-        # An unmarked tied middle note inherits the original sound's tremolo subdivision.
-        if prior is not None and row['step'] != 0 and prior[3] != row['step']:
-            prior = None
-        if prior is not None:
-            prior[1] = max(prior[1], row['end'])
-            prior[10] = prior[10] and row['note'].get('_printedCueSilent', False)
-            owners[index] = prior
-        else:
-            tone = [row['start'], row['end'], row['note']['midi'], row['step'], row['effect'], row['gliss'],
-                    row['note'].get('performanceAttack'), (row['lane'][:2], row['controller']), row['continuous'],
-                    row['note'].get('_articulationGate', 1.), row['note'].get('_printedCueSilent', False),
-                    row['note'].get('_trillUpperMidi'), row['note'].get('_writtenFigure'),
-                    row['note'].get('_writtenEmphasis', 0.)]
-            tones.append(tone)
-            owners[index] = tone
+    if source_rows:
+        tones = _tied_tones(source_rows, ppq)
+        del source_rows
+    else:
+        tones.sort(key=lambda tone: tone[0])
     active = [[] for _ in range(16)]
     pitched_channels = tuple(range(9)) + tuple(range(10, 16))
     channel_parts = {}
@@ -341,6 +368,7 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                               emphasis if a == start else 0.) for a, b, midi in pulses)
         else:
             performed.append((start, end, pitch, effect, attack, part, continuous, emphasis))
+    del tones
     spread = []
     for tone in performed:
         # The ordinary empty effect needs neither validation nor a timing shift.
@@ -357,9 +385,11 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
             gated_written_end = max(gated_written_end, end)
             end = slide_clock.fractional_end(start, end, .12 if kind == 'dead' else .45)
         spread.append((start, end, pitch, effect, attack, part, continuous, emphasis))
+    del performed
     shaped_channels = set()
     marked_channels = False
-    for start, end, pitch, effect, attack, owner, continuous, emphasis in sorted(spread, key=lambda n: (n[0], n[2])):
+    spread.sort(key=lambda n: (n[0], n[2]))
+    for start, end, pitch, effect, attack, owner, continuous, emphasis in spread:
         staff, part = owner
         lane = lanes.get(staff)
         if emphasis and sustain_levels and shape_emphasis:
@@ -493,8 +523,8 @@ def _render(document, bpm, expressive_document, unpitched_preview, sustain_level
                 events.append((tick, 2, bytes([0xb9, 11, percussion_expression])))
         events.extend([(start, 3, bytes([0x99, address, velocity])),
                        (end, 0, bytes([0x89, address, 0]))])
-    ordered = sorted(events, key=lambda x: (x[0], x[1]))
-    return ppq, ordered, max(ordered[-1][0], round(offset * ppq), gated_written_end)
+    events.sort(key=lambda x: (x[0], x[1]))
+    return ppq, events, max(events[-1][0], round(offset * ppq), gated_written_end)
 
 
 def white_key_gliss(start, end, source, target):

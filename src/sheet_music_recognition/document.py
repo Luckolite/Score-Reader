@@ -336,7 +336,15 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                         # Keep the normal 2400-pixel preview while bounding its
                         # allocation for unusually tall pages requested at low widths.
                         preview_width = min(2400, math.sqrt(28_000_000 / aspect))
-                        bitmap = page.render(scale=preview_width / page_width)
+                        native_preview = (
+                            getattr(engine.interpret, "__func__", None) is Interpreter.interpret
+                            and getattr(engine._prepare_page, "__func__", None) is Interpreter._prepare_page
+                        )
+                        # Pillow maps PDFium's RGBX buffer directly. Keep the standard
+                        # RGB image for external consumers and convert to L ourselves
+                        # so colored scans retain Pillow's luminance and rounding.
+                        render_options = {"prefer_bgrx": True, "rev_byteorder": True} if native_preview else {}
+                        bitmap = page.render(scale=preview_width / page_width, **render_options)
                         resources.callback(bitmap.close)
                         image = resources.enter_context(bitmap.to_pil())
                         if annotations is None:
@@ -348,15 +356,17 @@ def interpret_document(engine, source, *, pages=None, meter=_DEFAULT_METER, bpm=
                             # Omitted pages must not inherit the selected page's annotations.
                             supplied = {} if index is None else annotations[index]
                     options = {}
-                    if (getattr(engine.interpret, "__func__", None) is Interpreter.interpret
-                            and getattr(engine._prepare_page, "__func__", None) is Interpreter._prepare_page):
+                    if native_preview:
                         options["_pdf_detail"] = partial(detail, number)
                         # The preview, retained crop and review scales all use the
                         # same luminance. Release PDFium's color buffer before OCR.
-                        if image.mode == "RGB" and "transparency" not in image.info:
+                        if image.mode in ("RGB", "RGBX") and "transparency" not in image.info:
                             with image.convert("L") as gray:
                                 with pdf_lock:
                                     resources.close()
+                                # PDFium can use Python-owned storage, which stays
+                                # live while either the image or bitmap references it.
+                                del image, bitmap
                                 return consume(gray, supplied, **options)
                     return consume(image, supplied, **options)
                 finally:

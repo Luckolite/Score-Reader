@@ -30,6 +30,32 @@ class TileDecoderTest(unittest.TestCase):
         self.assertEqual(path.name, reader.MODEL_NAME)
         self.assertEqual(previous, (path, 320, None))
 
+    def test_two_rows_use_wide_windows_with_full_border_fallback(self):
+        from sheet_music_recognition import _mixed_tile_decoder as mixed
+
+        gray = np.random.default_rng(79).integers(10, 255, (456, 2048), dtype=np.uint8)
+        rows, columns = [[slice(i, i + 320) for i in reader.tile_starts(n)] for n in gray.shape]
+        regions, _, phases = mixed._plan_page(gray, reader._tile_edges(), rows, columns)
+        self.assertEqual([win for win, _, _ in phases], [272, 320])
+        self.assertGreaterEqual(len(phases[0][2]), 16)
+        self.assertTrue(all(job.top == 0 for job in phases[-1][2]))
+        owners = [index for _, _, jobs in phases for job in jobs for index, _ in job.members]
+        self.assertEqual(sorted(owners), list(range(len(regions))))
+
+    def test_medium_page_uses_narrow_interior_and_preserves_all_border_owners(self):
+        from sheet_music_recognition import _mixed_tile_decoder as mixed
+
+        # Four rows of ten tiles. Shaded paper keeps every border active.
+        gray = np.full((790, 2048), 239, dtype=np.uint8)
+        gray[::7, ::13] = 19
+        rows, columns = [[slice(i, i + 320) for i in reader.tile_starts(n)] for n in gray.shape]
+        self.assertEqual((len(rows), len(columns)), (4, 10))
+        regions, _, phases = mixed._plan_page(gray, reader._tile_edges(), rows, columns)
+        self.assertLess(phases[0][0], 320)
+        self.assertLess(len(phases[0][2]), 32)
+        owners = [index for _, _, jobs in phases for job in jobs for index, _ in job.members]
+        self.assertEqual(sorted(owners), list(range(len(regions))))
+
     def test_encoder_overlap_is_scoped_to_adjacent_unpaired_jobs(self):
         from sheet_music_recognition import _mixed_tile_decoder as mixed
 
@@ -63,6 +89,28 @@ class TileDecoderTest(unittest.TestCase):
             (False, True), (True, False), (False, False),
         ])
 
+    def test_mixed_copies_match_last_winner_on_partial_and_full_masks(self):
+        from sheet_music_recognition import _mixed_tile_decoder as mixed
+
+        height, width = 1403, 1557
+        gray = np.full((height, width), 254, np.uint8)
+        rows = [slice(y, y + 320) for y in reader.tile_starts(height)]
+        columns = [slice(x, x + 320) for x in reader.tile_starts(width)]
+        edge = reader._tile_edges()
+        layout = mixed.decoder._layout(gray, rows, columns, edge)
+        expected, actual = np.zeros_like(gray), np.zeros_like(gray)
+        windows = list(reader._tile_windows(height, width, edge, rows, columns))
+        masks = {}
+        for index, (region, wins) in enumerate(windows):
+            np.copyto(expected[region], index % 6, where=wins)
+        # Deliberately paint in reverse order to expose accidental tied writes.
+        for index in reversed(range(len(windows))):
+            region, _ = windows[index]
+            output = np.full((320, 320), index % 6, np.int64)
+            mixed._copy_owned(actual, output, layout.profiles, region,
+                              layout.boxes[index], 0, 0, 320, masks)
+        np.testing.assert_array_equal(actual, expected)
+
     def test_core_placements_keep_border_tiles_on_wider_layout(self):
         from sheet_music_recognition import _mixed_tile_decoder as mixed
 
@@ -71,6 +119,24 @@ class TileDecoderTest(unittest.TestCase):
         spans = [inner, border]
         self.assertEqual(mixed._placements(spans, 192), (0, [0, None], 1))
         self.assertEqual(mixed._placements(spans, 224), (0, [0, 0], 2))
+
+    def test_cached_tile_boxes_preserve_white_and_near_white_context(self):
+        from sheet_music_recognition import _tile_decoder as decoder
+
+        gray = np.full((320, 960), 255, np.uint8)
+        gray[0, 0] = gray[-1, 319] = 254
+        gray[86, 320 + 233] = 254
+        rows = [slice(0, 320)]
+        columns = [slice(x, x + 320) for x in reader.tile_starts(gray.shape[1])]
+        for image in (gray, gray[:, ::-1]):
+            layout = decoder._layout(image, rows, columns, reader._tile_edges())
+            self.assertIn(None, layout.boxes)
+            for region, box in zip(layout.regions, layout.boxes):
+                ink = image[region] != 255
+                expected = None if not ink.any() else (
+                    reader._affected_interval(ink.any(axis=1)),
+                    reader._affected_interval(ink.any(axis=0)))
+                self.assertEqual(expected, box)
 
     def test_shaded_page_keeps_certified_core_tiles_when_wide_layout_fails(self):
         from sheet_music_recognition import _mixed_tile_decoder as mixed, _tile_decoder as decoder
@@ -81,7 +147,9 @@ class TileDecoderTest(unittest.TestCase):
         columns = [slice(x, x + 320) for x in reader.tile_starts(width)]
         edge = reader._tile_edges()
         self.assertIsNone(decoder.select(gray, rows, columns, edge))
-        regions, profiles, phases = mixed._plan_page(gray, edge, rows, columns)
+        with patch.object(decoder, "repeated_tile_plan", wraps=decoder.repeated_tile_plan) as scans:
+            regions, profiles, phases = mixed._plan_page(gray, edge, rows, columns)
+        scans.assert_called_once()
         self.assertEqual(phases[0][0], decoder.CORE_WINDOW)
         self.assertGreaterEqual(len(phases[0][2]), 32)
         self.assertTrue(any(window == decoder.WINDOW for window, _, _ in phases))

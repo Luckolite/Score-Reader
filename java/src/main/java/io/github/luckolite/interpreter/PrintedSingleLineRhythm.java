@@ -15,6 +15,7 @@ final class PrintedSingleLineRhythm {
     private final float span;
     private final float gap;
     private final float bottom;
+    private final PrintedRestBeamEnd restBeam;
 
     private PrintedSingleLineRhythm(MeasureRegion bar, byte[] gray, byte[] source, int width, int height) {
         this.gray = gray;
@@ -25,6 +26,7 @@ final class PrintedSingleLineRhythm {
         span = (bar.right() - bar.left()) * width;
         gap = (bar.bottom() - bar.top()) * height / 8.2f;
         bottom = bar.bottom() * height - 2.1f * gap;
+        restBeam = new PrintedRestBeamEnd(gray, source, width, height, gap);
     }
 
     private float x(ScoreNoteEvent note) {
@@ -43,11 +45,13 @@ final class PrintedSingleLineRhythm {
                 || gray.length != (long) width * height || gray.length != source.length) return score;
         var beats = new double[count];
         var silence = new double[count];
+        var eighth = new ScoreRestEvent[count];
         var blocked = new boolean[count];
         for (var r : score.rests()) {
             int bar = r.measureIndex();
             if (bar < 0 || bar >= count) continue;
             if (r.isFullMeasure() || r.staffCount() != 1) blocked[bar] = true;
+            if (r.durationBeats() == .5) eighth[bar] = r;
             silence[bar] += r.durationBeats();
             beats[bar] += r.durationBeats();
         }
@@ -89,10 +93,26 @@ final class PrintedSingleLineRhythm {
                 if (meter.measureIndex() > bar) break;
                 expected = meter.quarterBeats();
             }
-            if (!blocked[bar] && expected != beats[bar] && end - start <= 12) {
+            double deficit = expected - beats[bar];
+            boolean missing = silence[bar] == 0 && (deficit == .25 || deficit == .5 || deficit == 1);
+            boolean unowned = deficit == 0 && silence[bar] == .5 && eighth[bar] != null
+                    && notes.get(end - 1).followingRestBeats() == 0;
+            if (!blocked[bar] && deficit == 0 && silence[bar] > .25 && end - start <= 12
+                    && !(bar == 0 && score.openingPickup()) && score.measures().get(bar).cadenceQuarterBeats() == 0)
+                changed |= leadingSilence(edits.subList(start, end), rests, silence[bar]);
+            if (!blocked[bar] && (deficit != 0 || unowned) && end - start <= 12) {
                 var image = new PrintedSingleLineRhythm(score.measures().get(bar), gray, source, width, height);
                 if (image.gap >= 8 && image.gap <= 30 && image.span >= 4 * image.gap) {
-                    if (end - start > 1) {
+                    if ((missing || unowned) && !(bar == 0 && score.openingPickup())
+                            && score.measures().get(bar).cadenceQuarterBeats() == 0
+                            && image.displacedRests(edits.subList(start, end), rests, deficit, eighth[bar])) {
+                        changed = true;
+                    } else if (silence[bar] == 0 && deficit == 2 && end - start > 1
+                            && !(bar == 0 && score.openingPickup())
+                            && score.measures().get(bar).cadenceQuarterBeats() == 0
+                            && image.interiorHalfRest(edits.subList(start, end), rests)) {
+                        changed = true;
+                    } else if (deficit != 0 && end - start > 1) {
                         changed |= image.repair(edits.subList(start, end), owners.subList(start, end),
                                 expected, beats[bar], silence[bar], rests);
                     } else if (start > 0 && expected == 3 && beats[bar] == 2 && silence[bar] == 0
@@ -111,6 +131,190 @@ final class PrintedSingleLineRhythm {
         rests.sort(java.util.Comparator.comparingInt(ScoreRestEvent::measureIndex)
                 .thenComparingDouble(ScoreRestEvent::positionInMeasure));
         return result.withRests(rests);
+    }
+
+    private static boolean leadingSilence(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, double silence) {
+        var first = row.get(0);
+        if (first.leadingRestBeats() != 0 || first.beamCount() != 2 || first.tiedFromPrevious()
+                || first.augmentationDots() != 0 || row.size() < 2) return false;
+        double claimed = 0;
+        float previous = -1;
+        for (var n : row) {
+            if (n.leadingRestBeats() != 0 || n.positionInMeasure() <= previous + .018f
+                    || n.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(n)) return false;
+            claimed += n.followingRestBeats();
+            previous = n.positionInMeasure();
+        }
+        if (silence - claimed != .25 || claimed == 0) return false;
+        int opening = 0;
+        double[] tails = new double[row.size()];
+        for (var r : rests) {
+            if (r.measureIndex() != first.measureIndex()) continue;
+            if (r.kind() != ScoreRestEvent.Kind.LITERAL) return false;
+            int owner = -1;
+            for (int i = 0; i < row.size(); i++) {
+                float dx = r.positionInMeasure() - row.get(i).positionInMeasure();
+                if (Math.abs(dx) < .018f) return false;
+                if (dx < 0) break;
+                owner = i;
+            }
+            if (owner >= 0) tails[owner] += r.durationBeats();
+            else {
+                if (r.durationBeats() != .25 || first.positionInMeasure() - r.positionInMeasure() < .05f)
+                    return false;
+                opening++;
+            }
+        }
+        if (opening != 1) return false;
+        for (int i = 0; i < tails.length; i++)
+            if (tails[i] != row.get(i).followingRestBeats()) return false;
+        row.set(0, first.withLeadingRest(.25f));
+        return true;
+    }
+
+    // A short rest between matching attacks can sit below the staff to
+    // clear their beam. Require a single empty subdivision, its printed
+    // contour and the complete crossing beam on both images.
+    private boolean internalSixteenth(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests) {
+        int index = -1;
+        ScoreRestEvent found = null;
+        for (int i = 1; i < row.size(); i++) {
+            var a = row.get(i - 1);
+            var b = row.get(i);
+            if (a.beamCount() != 2 || b.beamCount() != 2 || a.stemDirection() != b.stemDirection()
+                    || a.stemDirection() == 0) continue;
+            float stride = (x(b) - x(a)) * .5f;
+            if (stride < 1.5f * gap || stride > 4.5f * gap) continue;
+            float center = x(a) + stride;
+            float mid = bottom - 2 * gap;
+            int y = Math.round(mid - 3 * gap);
+            while (y <= mid + 4 * gap && !(FlaggedRestContourEvidence.doublePost(gray, width, center, y, gap, .54f)
+                    && FlaggedRestContourEvidence.doublePost(source, width, center, y, gap, .54f))) y++;
+            if (y > mid + 4 * gap || !RawBeamedTwoBulbRests.undottedPost(gray, source,
+                    width, height, center, y, gap, (int) Math.floor(x(b) - .7f * gap))) continue;
+            var mark = new ScoreRestEvent(a.measureIndex(), (center - left) / span,
+                    (y - .3f * gap) / height, 2.6f * gap / height, 0, 1, .25);
+            var region = new MeasureRegion(left / width, (left + span) / width, 0, 1);
+            if (!BeamedRestVoice.owns(mark, a, row, region, gray, width, height, gap)
+                    || !BeamedRestVoice.owns(mark, a, row, region, source, width, height, gap)) continue;
+            if (found != null) return false;
+            index = i - 1;
+            found = mark;
+        }
+        if (found == null) return false;
+        row.set(index, row.get(index).withFollowingRest(.25f));
+        rests.add(found);
+        return true;
+    }
+
+    // A rest can sit outside its ordinary lane to clear the beam it belongs to.
+    // Require an unambiguous single voice and an exact written meter after repair.
+    private boolean displacedRests(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            double deficit, ScoreRestEvent retained) {
+        if (!(span <= 40 * gap && gap >= 10 && gap <= 28 && left >= 0 && left + span <= width
+                && bottom >= 4 * gap && bottom <= height)) return false;
+        var first = row.get(0);
+        float prior = left;
+        for (var note : row) {
+            if (note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
+                    || note.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || note.tiedFromPrevious() || note.articulations() != 0 || note.augmentationDots() != 0
+                    || note.beamCount() == 0 && note.unbeamedDurationBeats() != 1
+                    || !(x(note) - prior >= gap * .8f && x(note) < left + span)) return false;
+            prior = x(note);
+        }
+        float mid = bottom - 2 * gap;
+        if (deficit == .25 && row.size() >= 2 && first.beamCount() == 2
+                && row.get(1).beamCount() == 2 && first.stemDirection() == -1
+                && row.get(1).stemDirection() == -1) {
+            int l = Math.round(left), r = Math.round(x(first) - .5f * gap);
+            int t = Math.round(mid - 4.4f * gap), b = Math.round(mid - .5f * gap);
+            var prepared = RawBeamedTwoBulbRests.find(gray, width, height, l, t, r, b, gap);
+            if (prepared.size() != 1) return false;
+            var original = source == gray ? prepared : RawBeamedTwoBulbRests.find(source, width, height, l, t, r, b, gap);
+            if (original.size() != 1) return false;
+            var mark = prepared.get(0);
+            float rx = .5f * (mark.left() + mark.right());
+            if (rx - left < .7f * gap || x(first) - rx < 1.5f * gap
+                    || Math.abs(mark.upper().y() - original.get(0).upper().y()) > .25f * gap
+                    || Math.abs(mark.lower().x() - original.get(0).lower().x()) > .25f * gap
+                    || Math.abs(mark.upper().x() - original.get(0).upper().x()) > .25f * gap
+                    || Math.abs(mark.lower().y() - original.get(0).lower().y()) > .25f * gap
+                    || Math.abs(x(first) - rx - (x(row.get(1)) - x(first))) > .55f * gap
+                    || !restBeam.beamEnd(rx, mid, x(first), first.stemDirection(), true)) return false;
+            row.set(0, first.withLeadingRest(.25f));
+            rests.add(new ScoreRestEvent(first.measureIndex(), (rx - left) / span,
+                    .5f * (mark.top() + mark.bottom()) / height,
+                    (mark.bottom() - mark.top() + 1f) / height, 0, 1));
+            return true;
+        }
+        if (deficit == 1)
+            return closingPair(row, rests, mid);
+        if (deficit == .25) return internalSixteenth(row, rests);
+        ScoreRestEvent found = null;
+        int slot = -1;
+        for (int i = 0; i <= row.size(); i++) {
+            float from = i == 0 ? left : x(row.get(i - 1));
+            float to = i == row.size() ? left + span : x(row.get(i));
+            if (to - from < 2.5f * gap) continue;
+            for (int owner = i - 1; owner <= i; owner++) {
+                if (owner < 0 || owner >= row.size()) continue;
+                var note = row.get(owner);
+                if (note.beamCount() != 1 || note.stemDirection() == 0) continue;
+                int sign = note.stemDirection();
+                for (int x = Math.round(from + gap); x < to - gap; x++) {
+                    if (retained != null && Math.abs(left + span * retained.positionInMeasure() - x) > .45f * gap)
+                        continue;
+                    for (int step = 1; step <= 2; step++) {
+                        float cy = mid + sign * step * gap;
+                        if (retained != null && Math.abs(retained.pageY() * height - cy) > .5f * gap) continue;
+                        if (!restBeam.hook(x, cy, false) || !restBeam.beamEnd(x, mid, x(note), note.stemDirection(), false)) continue;
+                        if (found != null && (slot != i
+                                || Math.abs(left + span * found.positionInMeasure() - x) > .45f * gap
+                                || Math.abs(found.pageY() * height - cy) > .35f * gap)) return false;
+                        found = new ScoreRestEvent(first.measureIndex(), (x - left) / span,
+                                cy / height, 1.75f * gap / height, 0, 1, .5);
+                        slot = i;
+                    }
+                }
+            }
+        }
+        if (found == null) return false;
+        if (slot == 0) row.set(0, first.withLeadingRest(.5f));
+        else row.set(slot - 1, row.get(slot - 1).withFollowingRest(.5f));
+        if (retained == null) rests.add(found);
+        return true;
+    }
+
+
+    // A detached beam can join two rests with no stem at either endpoint.
+    private boolean closingPair(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests, float mid) {
+        int last = row.size() - 1;
+        var note = row.get(last);
+        float cy = mid - 2 * gap;
+        int a = -1, b = -1;
+        for (int x = Math.round(x(note) + 1.5f * gap); x < left + span - gap; x++) {
+            if (!restBeam.hook(x, cy, true)) continue;
+            if (a < 0) a = x;
+            else if (x - a > .45f * gap) {
+                if (b < 0) b = x;
+                else if (x - b > .45f * gap) return false;
+            }
+        }
+        if (a < 0 || b < 0 || b - a < 2 * gap || b - a > 10 * gap) return false;
+        boolean joined = false;
+        for (int y = Math.round(cy - .55f * gap); y < cy; y++) {
+            if (rail(a - gap, y) || rail(b + gap, y)) continue;
+            int col = Math.round(a + .6f * gap);
+            while (col < b - .6f * gap && rail(col, y)) col++;
+            if (col >= b - .6f * gap) joined = true;
+        }
+        if (!joined) return false;
+        for (int x : new int[] {a, b})
+            rests.add(new ScoreRestEvent(note.measureIndex(), (x - left) / span,
+                    cy / height, 1.75f * gap / height, 0, 1, .5));
+        row.set(last, note.withFollowingRest(1));
+        return true;
     }
 
     private boolean dottedContinuation(ScoreNoteEvent previous, ScoreNoteEvent held) {
@@ -272,8 +476,98 @@ final class PrintedSingleLineRhythm {
         return false;
     }
 
+    // A compact half rest immediately after a beam can be lost to shaft exclusion.
+    // Require a single isolated rectangle at the middle rule on both images.
+    private boolean interiorHalfRest(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests) {
+        if (gray == source) return false;
+        int slot = -1, firstX = 0, lastX = 0, ry = 0;
+        int middle = Math.round(bottom - 2 * gap);
+        for (int i = 0; i < row.size(); i++) {
+            var note = row.get(i);
+            if (note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
+                    || (note.articulations() & NoteOrnament.GRACE) != 0) return false;
+            if (i == 0) continue;
+            float from = x(row.get(i - 1)), to = x(note);
+            if (!(from >= 0 && to < width && to - from >= gap)) return false;
+            if (to - from < 4 * gap || note.tiedFromPrevious()) continue;
+            for (int col = Math.round(from + 1.3f * gap); col <= to - 1.3f * gap; col++) {
+                for (int y = middle - 1; y <= middle + 1; y++) {
+                    if (!HollowCadence.boundedHalfRest(gray, width, height, col, y, gap)
+                            || !HollowCadence.boundedHalfRest(source, width, height, col, y, gap)) continue;
+                    if (slot >= 0 && (slot != i || col - firstX > .4f * gap)) return false;
+                    if (slot < 0) {
+                        slot = i;
+                        firstX = col;
+                        ry = y;
+                    }
+                    lastX = col;
+                }
+            }
+        }
+        if (slot < 0) return false;
+        float rx = .5f * (firstX + lastX);
+        var owner = row.get(slot - 1);
+        row.set(slot - 1, owner.withFollowingRest(2));
+        rests.add(new ScoreRestEvent(owner.measureIndex(), (rx - left) / span,
+                (ry - .3f * gap) / height, .6f * gap / height, 0, 1, 2));
+        return true;
+    }
+
+    // A dotted eighth can leave a bar one subdivision too long if its
+    // companion's two curved tails were counted as one. Require a unique
+    // pair and two thick, separated strokes at several offsets from the stem.
+    private boolean restoreDottedPair(List<ScoreNoteEvent> row) {
+        int candidate = -1;
+        float previous = -1;
+        for (int i = 0; i < row.size(); i++) {
+            var note = row.get(i);
+            if (note.visualSize() != ScoreNoteEvent.VisualSize.FULL || ScoreNoteTiming.grace(note)
+                    || NoteOrnament.tremoloBeams(note.articulations()) != 0
+                    || note.leadingRestBeats() != 0 || note.followingRestBeats() != 0
+                    || note.positionInMeasure() <= previous + .018f) return false;
+            previous = note.positionInMeasure();
+            if (i == 0 || note.beamCount() != 1 || note.augmentationDots() != 0
+                    || note.tiedFromPrevious() || note.stemDirection() == 0) continue;
+            var dotted = row.get(i - 1);
+            if (dotted.beamCount() != 1 || dotted.augmentationDots() != 1
+                    || dotted.stemDirection() != note.stemDirection()
+                    || x(note) - x(dotted) < 2 * gap) continue;
+            if (candidate >= 0) return false;
+            candidate = i;
+        }
+        if (candidate < 0) return false;
+        var n = row.get(candidate);
+        int dir = n.stemDirection();
+        float stem = shaft(x(n), y(n), dir);
+        if (!Float.isFinite(stem)) return false;
+        int confirmed = 0;
+        for (int offset = 4; offset <= 7; offset++) {
+            float column = stem + offset * gap / 10;
+            int run = 0, end = -1;
+            for (int step = 22; step <= 74; step++) {
+                if (shade(column, y(n) - dir * gap * step / 20) < 145) {
+                    if (++run > 14) break;
+                } else {
+                    if (run >= 6) {
+                        if (end >= 0 && step - run - end >= 2 && step - run - end <= 10
+                                && step - end >= 11 && step - end <= 21) {
+                            confirmed++;
+                            break;
+                        }
+                        end = step;
+                    }
+                    run = 0;
+                }
+            }
+        }
+        if (confirmed < 3) return false;
+        row.set(candidate, n.withBeamAndStem(2, dir, 0));
+        return true;
+    }
+
     private boolean repair(List<ScoreNoteEvent> row, List<Integer> owners,
             double expected, double actual, double silence, List<ScoreRestEvent> rests) {
+        if (expected > 0 && silence == 0 && actual == expected + .25 && restoreDottedPair(row)) return true;
         var first = row.get(0);
         var last = row.get(row.size() - 1);
         if (silence == 0 && (expected == 0 || expected == 2) && row.size() == 4 && dottedDyads(row)) return true;
@@ -413,10 +707,7 @@ final class PrintedSingleLineRhythm {
     }
 
     private boolean dark(float x, float y) {
-        int col = Math.round(x), row = Math.round(y);
-        if (row < 0 || row >= height || col < 0 || col >= width) return false;
-        int i = row * width + col;
-        return (gray[i] & 255) < 155 && (source[i] & 255) < 175;
+        return restBeam.dark(x, y);
     }
 
     // Look for one continuous stem, ignoring the gaps occupied by the head itself.
@@ -559,7 +850,7 @@ final class PrintedSingleLineRhythm {
     }
 
     private boolean rail(float x, float y) {
-        return dark(x, y - .13f*gap) && dark(x, y + .13f*gap);
+        return restBeam.rail(x, y);
     }
 
     private boolean eighthFlag(ScoreNoteEvent n) {

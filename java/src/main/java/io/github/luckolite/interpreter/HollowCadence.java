@@ -98,13 +98,25 @@ final class HollowCadence {
     static boolean halfRest(byte[] g, int w, int h, int left, int y, float s) {
         if (left < 0 || left + 5*s >= w || y < 2*s || y+2*s >= h) return false;
         for (int x = left + Math.round(1.05f*s); x <= left + 3*s; x++) {
-            int votes = 0;
-            for (int i = -5; i <= 5; i++)
-                if (ink(g, w, x, y, s, i * .1f, -.3f) && ink(g, w, x, y, s, i * .1f, -.48f)
-                        && !ink(g, w, x, y, s, i * .1f, -.77f) && !ink(g, w, x, y, s, i * .1f, .27f)) votes++;
-            if (votes >= 10) return true;
+            if (halfRestAt(g, w, x, y, s)) return true;
         }
         return false;
+    }
+
+    static boolean boundedHalfRest(byte[] g, int w, int h, int x, int y, float s) {
+        if (x < s || x + s >= w || y < s || y + s >= h) return false;
+        // A half rest sits on a rule and ends on both sides, unlike a beam fragment.
+        return ink(g, w, x, y, s, -.8f, 0) && ink(g, w, x, y, s, .8f, 0)
+                && !ink(g, w, x, y, s, -.8f, -.3f) && !ink(g, w, x, y, s, .8f, -.3f)
+                && halfRestAt(g, w, x, y, s);
+    }
+
+    private static boolean halfRestAt(byte[] g, int w, int x, int y, float s) {
+        int votes = 0;
+        for (int i = -5; i <= 5; i++)
+            if (ink(g, w, x, y, s, i * .1f, -.3f) && ink(g, w, x, y, s, i * .1f, -.48f)
+                    && !ink(g, w, x, y, s, i * .1f, -.77f) && !ink(g, w, x, y, s, i * .1f, .27f)) votes++;
+        return votes >= 10;
     }
 
     static boolean open(byte[] g, int w, int x, int y, float s, int direction) {

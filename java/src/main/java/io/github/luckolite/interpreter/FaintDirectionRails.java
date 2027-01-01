@@ -25,15 +25,20 @@ final class FaintDirectionRails {
     static float[] read(
             byte[] gray, int width, int height, float x, float hint, float gap, float radiusGaps) {
         if (gap < 8) return null;
-        return bilateralRules(gray, width, height, x, hint, gap, radiusGaps);
+        return bilateralRules(gray, width, height, x, hint, gap, radiusGaps, 255, 12);
     }
 
     static float[] compactRules(byte[] gray, int width, int height, float x, float hint, float gap) {
-        return bilateralRules(gray, width, height, x, hint, gap, 5.5f);
+        return bilateralRules(gray, width, height, x, hint, gap, 5.5f, 255, 12);
+    }
+
+    static float[] strictRules(byte[] gray, int width, int height, float x, float hint, float gap) {
+        if (gap < 8) return null;
+        return bilateralRules(gray, width, height, x, hint, gap, 3.5f, 169, 20);
     }
 
     private static float[] bilateralRules(byte[] gray, int width, int height, float x,
-            float hint, float gap, float radiusGaps) {
+            float hint, float gap, float radiusGaps, int maxTone, int contrast) {
         if (!valid(gray, width, height, x, hint, gap)
                 || !Float.isFinite(radiusGaps)
                 || radiusGaps < 3.5f
@@ -48,6 +53,7 @@ final class FaintDirectionRails {
         float[] accepted = null;
         int[] offsets = new int[w];
         int[] rowCounts = new int[h];
+        float[] rows = new float[5];
         float[] shifts = {0, -gap * .2f, gap * .2f};
         int flank = Math.max(2, Math.round(gap * .3f));
         int band = Math.max(1, Math.round(gap * .2f));
@@ -68,7 +74,7 @@ final class FaintDirectionRails {
             // Every allowed reference offset must still converge on the same complete raw rails.
             for (float shift : shifts) {
                 var found = StaffPitchRasterEvidence.directionPitch(
-                        gray, w, h, hint - top + shift, gap, false, rowCounts, 255, 12, offsets, width);
+                        gray, w, h, hint - top + shift, gap, false, rowCounts, maxTone, contrast, offsets, width, rows);
                 if (found == null) continue;
                 boolean bilateral = true;
                 int samples = radius - exclusion;
@@ -82,8 +88,9 @@ final class FaintDirectionRails {
                             int column = offsets[center + side * dx - left];
                             for (int at = from + column; at <= to + column; at += width) {
                                 int tone = gray[at] & 255;
-                                if ((gray[at - flankStride] & 255) > tone + 12
-                                        && (gray[at + flankStride] & 255) > tone + 12) {
+                                if (tone <= maxTone
+                                        && (gray[at - flankStride] & 255) > tone + contrast
+                                        && (gray[at + flankStride] & 255) > tone + contrast) {
                                     hits++;
                                     break;
                                 }

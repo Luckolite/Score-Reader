@@ -107,6 +107,7 @@ final class AttachedApproachBranches {
         }
         boolean[] skeleton = ink.clone();
         int[] remove = new int[area];
+        boolean[] v = new boolean[8];
         boolean changed = true;
         int iterations = 0;
         while (changed) {
@@ -118,16 +119,14 @@ final class AttachedApproachBranches {
                     for (int x = 1; x < sw - 1; x++) {
                         int p = y * sw + x;
                         if (!skeleton[p]) continue;
-                        boolean[] v = {
-                            skeleton[p - sw],
-                            skeleton[p - sw + 1],
-                            skeleton[p + 1],
-                            skeleton[p + sw + 1],
-                            skeleton[p + sw],
-                            skeleton[p + sw - 1],
-                            skeleton[p - 1],
-                            skeleton[p - sw - 1]
-                        };
+                        v[0] = skeleton[p - sw];
+                        v[1] = skeleton[p - sw + 1];
+                        v[2] = skeleton[p + 1];
+                        v[3] = skeleton[p + sw + 1];
+                        v[4] = skeleton[p + sw];
+                        v[5] = skeleton[p + sw - 1];
+                        v[6] = skeleton[p - 1];
+                        v[7] = skeleton[p - sw - 1];
                         int neighbors = 0, transitions = 0;
                         for (int k = 0; k < 8; k++) {
                             if (v[k]) neighbors++;
@@ -147,61 +146,46 @@ final class AttachedApproachBranches {
         for (int p = 0; p < area; p++) if (skeleton[p]) nodes.add(p);
         var cuts = new HashSet<Long>();
         var staff = staffs.get(lane);
-        // Staff cleanup can retain a real horizontal rule bridge between the curve and shaft.
-        // Remove only a cycle edge whose entire row is independently raw-proved as a long rule.
-        for (int cycle = 0; cycle <= 8; cycle++) {
-            long links = 0;
-            for (int p : nodes) links += neighbors(skeleton, sw, p, cuts).size();
-            if (links == 2L * (nodes.size() - 1)) break;
+        // Thinning is finished. Reuse its removal buffer as the traversal queue.
+        // Until pruning starts, only horizontal edges can change.
+        int[] offsets = {-sw - 1, -sw, -sw + 1, -1, 0, 1, sw - 1, sw, sw + 1};
+        int[] degree = new int[area];
+        int links = 0;
+        for (int p : nodes) {
+            degree[p] = neighborMask(skeleton, sw, p);
+            links += Integer.bitCount(degree[p]);
+        }
+        boolean[] seen = new boolean[area];
+        for (int cycle = 0; links != 2 * (nodes.size() - 1); cycle++) {
             if (cycle == 8) return List.of();
             boolean removed = false;
             for (int p : nodes) {
-                if (removed) break;
-                for (int next : neighbors(skeleton, sw, p, cuts)) {
-                    if (next <= p || next / sw != p / sw) continue;
-                    int x = left + p % sw - 2, y = top + p / sw - 2;
-                    if (!rawRule(raw, w, h, x, y, staff)) continue;
-                    if (!budget.take((long) nodes.size() * 12)) return List.of();
-                    long edge = edge(p, next);
-                    cuts.add(edge);
-                    if (reachable(skeleton, sw, p, next, cuts)) {
-                        removed = true;
-                        break;
-                    }
-                    cuts.remove(edge);
+                if ((degree[p] & EAST) == 0) continue;
+                int x = left + p % sw - 2, y = top + p / sw - 2;
+                if (!rawRule(raw, w, h, x, y, staff)) continue;
+                if (!budget.take((long) nodes.size() * 12)) return List.of();
+                degree[p] &= ~EAST;
+                degree[p + 1] &= ~WEST;
+                if (traverse(degree, offsets, p, p + 1, seen, remove) > 0) {
+                    cuts.add(edge(p, p + 1));
+                    links -= 2;
+                    removed = true;
+                    break;
                 }
+                degree[p] |= EAST;
+                degree[p + 1] |= WEST;
             }
             if (!removed) return List.of();
         }
+        if (nodes.size() < 8
+                || traverse(degree, offsets, nodes.get(0), -1, seen, remove) != nodes.size())
+            return List.of();
         var leaves = new ArrayList<Integer>();
-        int[] degree = new int[area];
-        long edges = 0;
         for (int p : nodes) {
-            degree[p] = neighbors(skeleton, sw, p, cuts).size();
-            edges += degree[p];
+            degree[p] = Integer.bitCount(degree[p]);
             if (degree[p] == 1) leaves.add(p);
         }
-        if (nodes.size() < 8
-                || leaves.size() < 3
-                || leaves.size() > 32
-                || edges != 2L * (nodes.size() - 1)) return List.of();
-        // The skeleton is diagnostic topology. Raw pixels and independent head/shaft proofs own
-        // roles.
-        boolean[] connected = new boolean[area];
-        var q = new ArrayDeque<Integer>();
-        q.add(nodes.get(0));
-        connected[nodes.get(0)] = true;
-        int visited = 0;
-        while (!q.isEmpty()) {
-            int p = q.remove();
-            visited++;
-            for (int next : neighbors(skeleton, sw, p, cuts))
-                if (!connected[next]) {
-                    connected[next] = true;
-                    q.add(next);
-                }
-        }
-        if (visited != nodes.size()) return List.of();
+        if (leaves.size() < 3 || leaves.size() > 32) return List.of();
         if (!tracks.containsKey(lane))
             tracks.put(
                     lane,
@@ -922,21 +906,41 @@ final class AttachedApproachBranches {
         return true;
     }
 
-    private static boolean reachable(boolean[] s, int sw, int a, int b, Set<Long> cuts) {
-        boolean[] seen = new boolean[s.length];
-        var q = new ArrayDeque<Integer>();
-        q.add(a);
-        seen[a] = true;
-        while (!q.isEmpty()) {
-            int p = q.remove();
-            if (p == b) return true;
-            for (int next : neighbors(s, sw, p, cuts))
-                if (!seen[next]) {
-                    seen[next] = true;
-                    q.add(next);
-                }
+    // Bits follow the nine positions of a 3 by 3 window in row-major order.
+    private static final int WEST = 1 << 3;
+    private static final int EAST = 1 << 5;
+
+    private static int neighborMask(boolean[] s, int sw, int p) {
+        int mask = 0;
+        for (int dy = -1; dy <= 1; dy++)
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx == 0 && dy == 0) continue;
+                int next = p + dy * sw + dx;
+                if (next < 0 || next >= s.length || !s[next]) continue;
+                if (dx != 0 && dy != 0 && (s[p + dx] || s[p + dy * sw])) continue;
+                mask |= 1 << (4 + dy * 3 + dx);
+            }
+        return mask;
+    }
+
+    // Return zero for an unreachable target, or the component size for target -1.
+    private static int traverse(int[] masks, int[] offsets, int start, int target,
+            boolean[] seen, int[] queue) {
+        int size = 1;
+        queue[0] = start;
+        seen[start] = true;
+        for (int i = 0; i < size && (target < 0 || !seen[target]); i++) {
+            int p = queue[i];
+            for (int bits = masks[p]; bits != 0; bits &= bits - 1) {
+                int next = p + offsets[Integer.numberOfTrailingZeros(bits)];
+                if (seen[next]) continue;
+                seen[next] = true;
+                queue[size++] = next;
+            }
         }
-        return false;
+        boolean reached = target < 0 || seen[target];
+        for (int i = 0; i < size; i++) seen[queue[i]] = false;
+        return reached ? size : 0;
     }
 
     private static boolean staffTip(

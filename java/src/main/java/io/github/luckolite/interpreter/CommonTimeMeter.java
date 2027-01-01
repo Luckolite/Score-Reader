@@ -517,49 +517,57 @@ final class CommonTimeMeter {
         int span = right - left + 1;
         if (span < gap * .65f || span > gap * 1.75f) return false;
         int radius = Math.max(1, Math.round(gap * .12f));
+        int wing = Math.max(2, radius);
+        int spacing = Math.max(2, Math.round(gap * .25f));
+        if (span <= 2 * wing + spacing) return false;
         int lo = Math.round(firstLine - gap), hi = Math.round(firstLine + gap * 5);
         int slant = Math.round(gap * .65f);
         int maskTop = Math.min(lo, height) - slant - 1;
         int maskBottom = hi + slant + 1;
         boolean[] staffRows = new boolean[maskBottom - maskTop + 1];
         int[] clearRows = new int[staffRows.length + 1];
-        for (int row = 0; row < staffRows.length; row++) {
-            staffRows[row] = sharpStaffRule(
-                    gray, width, height, left, right, row + maskTop, firstLine, gap, radius, slope);
-            clearRows[row + 1] = clearRows[row] + (staffRows[row] ? 0 : 1);
+        for (int line = 0; line < 5; line++) {
+            int center = Math.round(firstLine + line * gap);
+            for (int y = Math.max(maskTop, center - radius); y <= Math.min(maskBottom, center + radius); y++)
+                staffRows[y - maskTop] = sharpStaffRule(gray, width, height, left, right, y, gap, slope);
         }
+        for (int row = 0; row < staffRows.length; row++)
+            clearRows[row + 1] = clearRows[row] + (staffRows[row] ? 0 : 1);
         int[] tops = new int[span], bottoms = new int[span];
-        java.util.Arrays.fill(tops, height);
-        java.util.Arrays.fill(bottoms, -1);
         int[] deskew = new int[span];
+        int minTop = height, maxBottom = -1;
         for (int x = left; x <= right; x++) {
             int shift = Math.round(slope * (x - width * .5f));
             deskew[x - left] = shift;
-            int hits = 0;
+            // Wing columns matter for crossbars but cannot serve as shafts.
+            if (x < left + wing || x > right - wing) continue;
+            int hits = 0, top = height, bottom = -1;
             for (int y = lo; y <= hi; y++) {
                 if (staffRows[y - maskTop] || !inkAt(gray, width, height, x, y + shift)) continue;
-                tops[x - left] = Math.min(tops[x - left], y);
-                bottoms[x - left] = Math.max(bottoms[x - left], y);
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y);
                 hits++;
             }
-            int top = tops[x - left], bottom = bottoms[x - left];
             if (bottom < 0 || bottom - top < gap * 2.1f
                     || hits < (clearRows[bottom - maskTop + 1] - clearRows[top - maskTop]) * .85f) {
-                tops[x - left] = height;
                 bottoms[x - left] = -1;
+            } else {
+                tops[x - left] = top;
+                bottoms[x - left] = bottom;
+                minTop = Math.min(minTop, top);
+                maxBottom = Math.max(maxBottom, bottom);
             }
         }
-        int wing = Math.max(2, Math.round(gap * .12f));
         int join = Math.max(2, (int) Math.ceil(gap * .4f));
         float[] centers = null;
         int slantCount = 2 * slant + 1;
         long offsetCells = (long) slantCount * span;
-        long fitCells = (long) slantCount * staffRows.length;
+        long fitCells = (long) slantCount * (maxBottom - minTop + 1);
         int[] rowOffsets = null;
-        long[] fits = null;
+        char[] fits = null;
         for (int a = left + wing; a <= right - wing; a++) {
             if (bottoms[a - left] < 0) continue;
-            for (int b = a + Math.max(2, Math.round(gap * .25f));
+            for (int b = a + spacing;
                     b <= right - wing && b - a <= gap * .85f;
                     b++) {
                 if (bottoms[b - left] < 0
@@ -577,17 +585,21 @@ final class CommonTimeMeter {
                                     Math.round(dy * column / (float) (span - 1));
                     }
                 }
-                if (fits == null && fitCells <= 65_536) fits = new long[(int) fitCells];
+                // Cache only rows reachable by shaft pairs. Two crop-relative bytes
+                // per fit keep the previous 512 KiB cap even at larger print scales.
+                if (fits == null && span <= 255 && fitCells <= 262_144) fits = new char[(int) fitCells];
                 int bandStart = top, bandEnd = top - 1, n = 0;
                 for (int y = top; y <= bottom; y++) {
                     boolean crossed = false;
                     for (int angle = 0; angle < slantCount; angle++) {
-                        int fitIndex = fits == null ? 0 : (y - maskTop) * slantCount + angle;
-                        long edges = fits == null ? 0 : fits[fitIndex];
+                        int fitIndex = fits == null ? 0 : (y - minTop) * slantCount + angle;
+                        int edges = fits == null ? 0 : fits[fitIndex];
+                        int firstDark, lastDark;
                         if (edges == 0) {
                             int dy = angle - slant;
                             int offset = rowOffsets == null ? 0 : angle * span;
-                            int hits = 0, total = 0, firstDark = -1, lastDark = -1;
+                            int hits = 0, total = 0;
+                            firstDark = lastDark = -1;
                             for (int column = 0; column < span; column++) {
                                 int rowOffset = rowOffsets == null
                                         ? Math.round(dy * column / (float) (span - 1))
@@ -606,15 +618,25 @@ final class CommonTimeMeter {
                                 if (dark) {
                                     if (hits++ == 0) firstDark = x;
                                     lastDark = x;
+                                } else if (total - hits > span * .15f) {
+                                    // Even if every remaining cell is dark, at most 85% can fit.
+                                    break;
                                 }
                             }
-                            // A fit is independent of the spine pair until its two wings are checked.
-                            edges = total >= Math.max(6, span * .35f) && hits >= total * .86f
-                                    ? (((long) firstDark + 1) << 32) | lastDark
-                                    : -1;
-                            if (fits != null) fits[fitIndex] = edges;
+                            // Zero means unseen, one means rejected. A successful fit
+                            // always has a nonzero high byte (the first column plus one).
+                            if (total < Math.max(6, span * .35f) || hits < total * .86f) {
+                                if (fits != null) fits[fitIndex] = 1;
+                                continue;
+                            }
+                            if (fits != null)
+                                fits[fitIndex] = (char) (((firstDark - left + 1) << 8) | (lastDark - left));
+                        } else {
+                            if (edges == 1) continue;
+                            firstDark = left + (edges >>> 8) - 1;
+                            lastDark = left + (edges & 255);
                         }
-                        if (edges > 0 && (edges >>> 32) - 1 < a && (int) edges > b) {
+                        if (firstDark < a && lastDark > b) {
                             crossed = true;
                             break;
                         }
@@ -663,11 +685,8 @@ final class CommonTimeMeter {
             int left,
             int right,
             int y,
-            int firstLine,
             float gap,
-            int radius,
             float slope) {
-        if (!rule(y, firstLine, gap, radius)) return false;
         int a = Math.round(left - gap), b = Math.round(right + gap);
         if (a < 0 || b >= width) return true;
         return ink(gray, width, height, a, y, slope) && ink(gray, width, height, b, y, slope);

@@ -130,6 +130,15 @@ final class SeparatedRestInk {
             return queue;
         }
 
+        private int[] inkQueue(int count, int area) {
+            // Adjacent windows often differ by just a few ink pixels.
+            if (queue.length < count) {
+                long grown = queue.length + (long) (queue.length >>> 1);
+                queue = new int[(int) Math.min(area, Math.max(count, grown))];
+            }
+            return queue;
+        }
+
         private void reset(int size) {
             if (visited.length < size) {
                 visited = new byte[size];
@@ -299,8 +308,8 @@ final class SeparatedRestInk {
                 int seed = seedBase + sx;
                 if (visited != null && visited[seed] != 0) continue;
                 if (queue == null) {
-                    queue = scratch.queue(size);
                     if (!usePackedWalk) {
+                        queue = scratch.queue(size);
                         scratch.reset(size);
                         visited = scratch.visited;
                     } else {
@@ -311,16 +320,22 @@ final class SeparatedRestInk {
                         if (scratch.remainingInk == null || scratch.remainingInk.length < wordCount)
                             scratch.remainingInk = new long[wordCount];
                         remainingInk = scratch.remainingInk;
-                        for (int row = 0; row < rows; row++) {
-                            if (!line[lineOffset + row])
-                                PackedGrayInk.fill(gray, rasterBase + row * width, span, 170,
-                                        remainingInk, row * rowWords);
-                        }
-                        // Only the nearest visible row can be reached in each direction.
-                        // Rebuild every visible entry before traversing the crop.
-                        int previous = -1;
-                        for (int row = 0; row < rows; row++) {
+                        // Rows before the first seed are blank or in a disconnected
+                        // segment too short to hold a rest. Only visible ink can
+                        // enter the queue, and each pixel is claimed once.
+                        int previous = -1, inkCount = 0;
+                        long columns = 0;
+                        for (int row = seedRow; row < rows; row++) {
                             if (line[lineOffset + row]) continue;
+                            int start = row * rowWords;
+                            PackedGrayInk.fill(gray, rasterBase + row * width, span, 170, remainingInk, start);
+                            if (rowWords == 1) {
+                                columns |= remainingInk[start];
+                                inkCount += Long.bitCount(remainingInk[start]);
+                            } else {
+                                for (int word = 0; word < rowWords; word++)
+                                    inkCount += Long.bitCount(remainingInk[start + word]);
+                            }
                             crossingRows[row * 2] = -1;
                             crossingRows[row * 2 + 1] = -1;
                             if (previous >= 0 && !(row - previous > maximumStep)) {
@@ -329,6 +344,9 @@ final class SeparatedRestInk {
                             }
                             previous = row;
                         }
+                        if (rowWords == 1 && Long.SIZE - Long.numberOfLeadingZeros(columns)
+                                - Long.numberOfTrailingZeros(columns) < minimumWidth) return List.of();
+                        queue = scratch.inkQueue(inkCount, size);
                     }
                 }
                 int count = 1, cursor = 0;
@@ -374,8 +392,23 @@ final class SeparatedRestInk {
                         }
                         continue;
                     }
+                    int previous = crossingRows[row * 2], next = crossingRows[row * 2 + 1];
+                    if (previous == row - 1 && next == row + 1 && previous >= 0
+                            && (rowWords == 1 || ((x & 63) != 0 && (x & 63) != 63))) {
+                        // Three adjacent visible rows share the same three-column
+                        // mask unless the neighborhood straddles a word boundary.
+                        long center = 1L << x;
+                        long mask = (center >>> 1) | center | (center << 1);
+                        int word = row * rowWords + (x >>> 6);
+                        int base = x & ~63;
+                        count = appendWord(word - rowWords, (previous << columnBits) | base,
+                                mask, remainingInk, queue, count);
+                        count = appendWord(word, (row << columnBits) | base, mask, remainingInk, queue, count);
+                        count = appendWord(word + rowWords, (next << columnBits) | base,
+                                mask, remainingInk, queue, count);
+                        continue;
+                    }
                     if (rowWords == 1) {
-                        int previous = crossingRows[row * 2], next = crossingRows[row * 2 + 1];
                         if (previous >= 0) count = appendNeighbors(
                                 previous, x, row - previous, columnBits, remainingInk, queue, count);
                         count = appendNeighbors(row, x, 1, columnBits, remainingInk, queue, count);
@@ -396,14 +429,8 @@ final class SeparatedRestInk {
                         int rowStart = neighborRow * rowWords;
                         for (int word = firstWord; word <= lastWord; word++) {
                             if (word == lastWord) columns &= -1L >>> (63 - (endColumn & 63));
-                            int at = rowStart + word;
-                            long fresh = remainingInk[at] & columns;
-                            remainingInk[at] &= ~columns;
-                            int packedBase = packedRow | (word << 6);
-                            while (fresh != 0) {
-                                queue[count++] = packedBase | Long.numberOfTrailingZeros(fresh);
-                                fresh &= fresh - 1;
-                            }
+                            count = appendWord(rowStart + word, packedRow | (word << 6),
+                                    columns, remainingInk, queue, count);
                             // Subsequent words start at column zero.
                             columns = -1L;
                         }
@@ -428,10 +455,13 @@ final class SeparatedRestInk {
     private static int appendNeighbors(int row, int x, int reach, int columnBits, long[] ink, int[] queue, int count) {
         // The packed row has no set bits beyond the crop's right edge.
         long mask = (-1L << Math.max(0, x - reach)) & (-1L >>> (63 - Math.min(63, x + reach)));
-        long fresh = ink[row] & mask;
+        return appendWord(row, row << columnBits, mask, ink, queue, count);
+    }
+
+    private static int appendWord(int word, int base, long mask, long[] ink, int[] queue, int count) {
+        long fresh = ink[word] & mask;
         if (fresh != 0) {
-            ink[row] ^= fresh;
-            int base = row << columnBits;
+            ink[word] ^= fresh;
             do {
                 queue[count++] = base | Long.numberOfTrailingZeros(fresh);
                 fresh &= fresh - 1;

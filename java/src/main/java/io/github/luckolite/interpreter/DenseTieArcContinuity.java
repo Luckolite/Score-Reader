@@ -32,6 +32,17 @@ final class DenseTieArcContinuity {
         }
     }
 
+    // Both the visibility screen and the curve search must use the same
+    // contrast test. A straight staff row can cover a vote but cannot prove it.
+    static boolean contrasted(byte[] gray, int width, int height, int at, int y, int shade, int[] offsets) {
+        if (offsets == null || shade <= 125) return true;
+        for (int d : offsets) {
+            if (y >= d && (gray[at - d * width] & 255) >= shade + 20
+                    || y + d < height && (gray[at + d * width] & 255) >= shade + 20) return true;
+        }
+        return false;
+    }
+
     static final class StraightRows {
         private final byte[] gray;
         private final int width, left, right, inkLimit, first;
@@ -111,7 +122,8 @@ final class DenseTieArcContinuity {
             return (inkTop + inkBottom) * .5f;
         }
 
-        boolean canSupplyVisibleVotes(byte[] labels, int[] columns, int top, int bottom, float gap) {
+        boolean canSupplyVisibleVotes(byte[] labels, int[] columns, int top, int bottom, float gap,
+                int[] contrastOffsets) {
             int height = gray.length / width, reach = Math.max(2, Math.round(gap * .4f));
             float maximumThickness = gap * .6f;
             // All accepted curves require at least 34 visible strokes among the 50 samples.
@@ -121,14 +133,17 @@ final class DenseTieArcContinuity {
             for (int region = 0; region < 3; region++) {
                 int first = region == 0 ? 0 : region == 1 ? 40 : 10;
                 int limit = region == 0 ? 10 : region == 1 ? 50 : 40;
-                int available = limit - first;
+                int available = limit - first, empty = 0;
                 for (int i = first; i < limit;) {
                     int x = columns[i], end = i + 1;
                     while (end < limit && columns[end] == x) end++;
-                    boolean found = false;
+                    boolean found = false, covered = false;
                     for (int y = top, at = top * width + x; y <= bottom; y++, at += width) {
-                        if ((gray[at] & 255) <= inkLimit
-                                && labels[at] != OmrMeasurePostProcessor.NOTEHEAD && !contains(y)
+                        int shade = gray[at] & 255;
+                        if (shade > inkLimit || labels[at] == OmrMeasurePostProcessor.NOTEHEAD
+                                || !contrasted(gray, width, height, at, y, shade, contrastOffsets)) continue;
+                        covered = true;
+                        if (!contains(y)
                                 && !Float.isNaN(strokeCenter(at, y, height, reach, maximumThickness))) {
                             found = true;
                             break;
@@ -139,6 +154,8 @@ final class DenseTieArcContinuity {
                         if (visible >= 34) return true;
                     } else {
                         int missed = end - i;
+                        // Four empty votes lose a shoulder. Eight lose the entire arc.
+                        if (!covered && (empty += missed) > (region < 2 ? 3 : 7)) return false;
                         possible -= missed;
                         available -= missed;
                         if (possible < 34 || (region < 2 && available < 3)) return false;

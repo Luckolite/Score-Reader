@@ -387,7 +387,7 @@ final class OctaveMarkDetector {
                             word.bottom() * height,
                             gap);
             if (shift == -1 && right < 0 && numeral != null)
-                right = solidLowerOctaveEnd(gray, width, height, numeral, owner);
+                right = solidLowerOctaveEnd(gray, width, height, numeral, owner, staffs);
             SystemRibbonEnd literal = null;
             if (shift == 1 && printedWord) {
                 boolean bareEight = bareEightShape(gray, width, numeral, gap);
@@ -2010,7 +2010,7 @@ final class OctaveMarkDetector {
                             && detachedDownwardDashPair(gray, width, height, dashRight, box.top, box.bottom, gap))
                         hookDirection = 1;
                     if (dashRight < 0 && closedEight) {
-                        if (below && solidLowerOctaveEnd(gray, width, height, box, staff) >= 0) {
+                        if (below && solidLowerOctaveEnd(gray, width, height, box, staff, staffs) >= 0) {
                             dashRight = box.right + 1;
                             hookDirection = -1;
                         } else if (!below && compactBareEightHook(gray, width, height, box, gap)) {
@@ -2817,6 +2817,12 @@ final class OctaveMarkDetector {
         var patch = new byte[w * h];
         for (int y = 0; y < h; y++)
             System.arraycopy(gray, (box.top + y) * stride + box.left, patch, y * w, w);
+        // Each bridge changes only two rows. Keep a single trial and flood
+        // workspace for this glyph, restoring those rows after each attempt.
+        byte[] repaired = null;
+        boolean[] seen = null;
+        int[] queue = null;
+        boolean testedUnchanged = false;
         for (int y = h / 2; y < h - 1; y++) {
             for (int x = 0; x < w; x++) {
                 if ((patch[y * w + x] & 255) >= 165) continue;
@@ -2825,12 +2831,25 @@ final class OctaveMarkDetector {
                         int end = x + step * length;
                         if (end < 0 || end >= w) break;
                         if ((patch[(y + 1) * w + end] & 255) >= 165) continue;
-                        var repaired = patch.clone();
+                        if (repaired == null) {
+                            repaired = patch.clone();
+                            seen = new boolean[patch.length];
+                            queue = new int[patch.length];
+                        }
+                        boolean changed = false;
                         for (int i = 1; i < length; i++) {
                             int row = i * 2 < length ? y : y + 1;
-                            repaired[row * w + x + step * i] = 0;
+                            int at = row * w + x + step * i;
+                            if ((patch[at] & 255) > 175) {
+                                changed = true;
+                                repaired[at] = 0;
+                            }
                         }
-                        if (OctaveClefDigit.holes(repaired, w, 0, 0, w, h) == 2) return true;
+                        if (!changed && testedUnchanged) continue;
+                        if (!changed) testedUnchanged = true;
+                        if (OctaveClefDigit.holes(repaired, w, 0, 0, w, h, seen, queue) == 2) return true;
+                        java.util.Arrays.fill(seen, false);
+                        if (changed) System.arraycopy(patch, y * w, repaired, y * w, w * 2);
                     }
                 }
             }
@@ -4349,7 +4368,8 @@ final class OctaveMarkDetector {
 
     /** A bare lower 8 can use a solid rule with an upturned end or an open staff edge. */
     private static float solidLowerOctaveEnd(
-            byte[] gray, int width, int height, InkBox eight, PlayingTechniqueDetector.Staff staff) {
+            byte[] gray, int width, int height, InkBox eight, PlayingTechniqueDetector.Staff staff,
+            List<PlayingTechniqueDetector.Staff> staffs) {
         float gap = staff.gap(), clearance = eight.top - staff.bottom();
         if (gray == null || staff.index() != staff.count() - 1
                 || gap < 7 || clearance < gap * .55f || clearance > gap * 6
@@ -4376,10 +4396,37 @@ final class OctaveMarkDetector {
             if (clean < 6) continue;
             int right = end - 1;
             if (length <= gap * 7 && upwardOctaveCorner(gray, width, right, y, gap)
-                    || length >= gap * 8 && endsAtPhysicalStaff(gray, width, height, right, staff))
+                    || length >= gap * 8 && endsAtPhysicalStaff(gray, width, height, right, staff)
+                            && !nextStaffRule(gray, width, height, eight, y, staff, staffs))
                 return right;
         }
         return -1;
+    }
+
+    // The next clef's upper loop can look like an 8. A long line that already
+    // runs to its left as part of the next five-line staff is not an octave rule.
+    private static boolean nextStaffRule(byte[] gray, int width, int height, InkBox eight, int y,
+            PlayingTechniqueDetector.Staff owner, List<PlayingTechniqueDetector.Staff> staffs) {
+        for (var next : staffs) {
+            if (next.top() <= owner.bottom() || eight.top >= next.top() || eight.bottom < next.top()) continue;
+            float gap = next.gap();
+            int line = Math.round((y - next.top()) / gap);
+            int x = eight.left - Math.max(2, Math.round(.6f * gap));
+            int tolerance = Math.max(1, Math.round(.15f * gap));
+            if (x < 0 || line < 0 || line > 4 || Math.abs(y - next.top() - line * gap) > tolerance
+                    || (gray[y * width + x] & 255) >= 165) continue;
+            int rails = 0;
+            for (int i = 0; i < 5; i++) {
+                int center = Math.round(next.top() + i * gap);
+                for (int row = Math.max(0, center - tolerance); row <= Math.min(height - 1, center + tolerance); row++)
+                    if ((gray[row * width + x] & 255) < 165) {
+                        rails++;
+                        break;
+                    }
+            }
+            if (rails >= 4) return true;
+        }
+        return false;
     }
 
     private static boolean upwardOctaveCorner(byte[] gray, int width, int right, int y, float gap) {

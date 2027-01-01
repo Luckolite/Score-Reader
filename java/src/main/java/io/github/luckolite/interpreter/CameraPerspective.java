@@ -285,6 +285,16 @@ final class CameraPerspective {
                 double w = g * u + h * v + 1;
                 double px = (a * u + b * v + c) / w * width - .5;
                 double py = (d * u + e * v + f) / w * height - .5;
+                // On the interior both planes have exactly the same four neighbours.
+                // Keep the half-pixel fringe and out-of-bounds rules on the scalar path.
+                if (px >= 0 && px < width - 1 && py >= 0 && py < height - 1) {
+                    if (labels != null) rectLabels[i] = labels[(int) (py + labelY) * width + (int) (px + labelX)];
+                    int left = (int) px, top = (int) py, index = top * width + left;
+                    double fx = px - left, fy = py - top;
+                    rectGray[i] = interior(gray, index, width, fx, fy);
+                    if (rectCorrected != rectGray) rectCorrected[i] = interior(corrected, index, width, fx, fy);
+                    continue;
+                }
                 if (labels != null) {
                     int nx = (int) Math.floor(px + labelX), ny = (int) Math.floor(py + labelY);
                     rectLabels[i] = nx < 0 || nx >= width || ny < 0 || ny >= height ? 0 : labels[ny * width + nx];
@@ -301,6 +311,12 @@ final class CameraPerspective {
         return Math.abs(g) + Math.abs(h) + Math.abs(cross) <= tolerance
                 && Math.abs(Math.abs(scale) * source - target) <= tolerance * source
                 ? .5 + tolerance * source : .5;
+    }
+
+    private static byte interior(byte[] raster, int i, int width, double fx, double fy) {
+        double a = (raster[i] & 255) * (1 - fx) + (raster[i + 1] & 255) * fx;
+        double b = (raster[i + width] & 255) * (1 - fx) + (raster[i + width + 1] & 255) * fx;
+        return (byte) Math.round(a + (b - a) * fy);
     }
 
     static byte interpolate(byte[] raster, int width, int height, double x, double y) {

@@ -101,4 +101,36 @@ public class RepeatedInterstaffRestOwnershipTest {
         var different = detection(accepted(0, .15f, 204), accepted(1, .20f, 205));
         assertSame(different, assign(different, rules(false), notes()));
     }
+
+    @Test public void repeatedRaisedSixteenthsFollowTheShortAttacksInTheCloserStaff() {
+        var a = new ScoreRestEvent(0, .36f, 247f / HEIGHT, 42f / HEIGHT, 0, 2, .25);
+        var b = new ScoreRestEvent(0, .52f, 255f / HEIGHT, 43f / HEIGHT, 0, 2, .25);
+        var first = new ScoreNoteEvent(0, .28f, 10, 1, 2, 246f / HEIGHT,
+                false, 1, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        var second = new ScoreNoteEvent(0, .44f, 9, 1, 2, 254f / HEIGHT,
+                false, 1, 2, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
+        var found = detection(a, b);
+        var attacks = List.of(first, second);
+        // Detection merges copies only within a staff. A second crop can
+        // already own either body on the destination staff, including its dot.
+        for (var r : List.of(a, b)) {
+            var copy = new ScoreRestEvent(0, r.positionInMeasure() + (r == a ? -.01f : .01f),
+                    r.pageY() + 1f / HEIGHT, r.pageHeight(), 1, 2, .25);
+            var conflict = r == a ? detection(copy, a, b) : detection(a, b, copy);
+            assertSame(conflict, SixteenthRestDetector.raisedSixteenths(conflict,
+                    rules(false), WIDTH, HEIGHT, BARS, STAFFS, attacks));
+        }
+        var moved = SixteenthRestDetector.raisedSixteenths(found, rules(false), WIDTH, HEIGHT, BARS, STAFFS, attacks);
+        assertEquals(2, moved.rests().size());
+        for (int i = 0; i < 2; i++) {
+            assertEquals(1, moved.rests().get(i).staffIndex());
+            assertEquals(moved.rests().get(i), moved.dots().get(i).rest());
+        }
+        assertSame(found, SixteenthRestDetector.raisedSixteenths(found, rules(true), WIDTH, HEIGHT,
+                BARS, STAFFS, attacks));
+        assertSame(found, SixteenthRestDetector.raisedSixteenths(found, rules(false), WIDTH, HEIGHT,
+                BARS, STAFFS, List.of(first)));
+        assertSame(found, SixteenthRestDetector.raisedSixteenths(found, rules(false), WIDTH, HEIGHT,
+                BARS, STAFFS, List.of(first, second, event(0, 0, -3, .45f, 226, 1))));
+    }
 }

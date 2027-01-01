@@ -30,22 +30,34 @@ final class PackedGrayInk {
         }
         while (p < size) {
             int end = p + Math.min(size - p, 64);
-            long bits = 0;
-            if (threshold >= 128 && threshold <= 255)
-                for (; p <= end - 8; p += 8)
-                    bits |= inkBits((long) PIXEL_WORDS.get(gray, offset + p), bias) << p;
-            if (threshold > 0 && threshold < 128) {
-                long lowBias = 0x0101010101010101L * threshold;
-                for (; p <= end - 8; p += 8) {
-                    long tone = (long) PIXEL_WORDS.get(gray, offset + p);
-                    // Only low-half bytes can pass. Set their high bit before subtraction to prevent borrowing.
-                    long dark = ~(tone | ((tone | HIGH_BITS) - lowBias)) & HIGH_BITS;
-                    bits |= (((dark >>> 7) * 0x0102040810204080L) >>> 56) << p;
-                }
+            if (end >= Long.BYTES && threshold > 0 && threshold <= 255) {
+                words[at++] = partialInk(gray, offset, p, end, 0x0101010101010101L * (threshold & 127),
+                        threshold < 128);
+                p = end;
+                continue;
             }
+            long bits = 0;
             for (; p < end; p++) if ((gray[offset + p] & 255) < threshold) bits |= 1L << p;
             words[at++] = bits;
         }
+    }
+
+    private static long partialInk(byte[] gray, int offset, int p, int end, long bias, boolean low) {
+        long bits = 0;
+        for (; p <= end - Long.BYTES; p += Long.BYTES)
+            bits |= partialBits((long) PIXEL_WORDS.get(gray, offset + p), bias, low) << p;
+        if (p == end) return bits;
+        // End the last eight-byte load exactly at the crop boundary.
+        // Discard already classified pixels, including any from a prior word.
+        long tail = (long) PIXEL_WORDS.get(gray, offset + end - Long.BYTES);
+        return bits | partialBits(tail, bias, low) >>> (Long.BYTES - (end - p)) << p;
+    }
+
+    private static long partialBits(long tone, long bias, boolean low) {
+        if (!low) return inkBits(tone, bias);
+        // Set the guard bit before subtraction to prevent borrowing across pixels.
+        long dark = ~(tone | ((tone | HIGH_BITS) - bias)) & HIGH_BITS;
+        return ((dark >>> 7) * 0x0102040810204080L) >>> 56;
     }
 
     /** Mutable target pixels for one component scan. Return null for an absent label. */

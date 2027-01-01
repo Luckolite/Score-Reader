@@ -41,12 +41,15 @@ final class MeterCounterFlood {
         return paper;
     }
 
-    final int[] runBounds;
+    int[] runBounds;
+    private final int maximumBounds;
     int boundCount, area;
 
     MeterCounterFlood(int width, int height) {
         // At most ceil(width / 2) disjoint bright runs per row.
-        runBounds = new int[2 * ((width + 1) / 2) * height];
+        maximumBounds = 2 * ((width + 1) / 2) * height;
+        // Ordinary counters need only one or two runs per row.
+        runBounds = new int[Math.min(4 * height, maximumBounds)];
     }
 
     void drain(byte[] paper, int stride, int seed) {
@@ -67,6 +70,10 @@ final class MeterCounterFlood {
         while (paper[left - 1] != 0) left--;
         while (paper[right + 1] != 0) right++;
         Arrays.fill(paper, left, right + 1, (byte) 0);
+        if (boundCount == runBounds.length) {
+            int growth = Math.min(boundCount, maximumBounds - boundCount);
+            runBounds = Arrays.copyOf(runBounds, boundCount + growth);
+        }
         runBounds[boundCount++] = left;
         runBounds[boundCount++] = right;
         area += right - left + 1;

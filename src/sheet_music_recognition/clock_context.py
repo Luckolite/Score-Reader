@@ -6,6 +6,8 @@ An observation or geometric model does not select a timing policy. All unbound,
 contrary and unavailable requirements remain explicit records.
 """
 import io
+from itertools import groupby
+from operator import itemgetter
 import math
 import re
 import struct
@@ -16,6 +18,11 @@ _LISTS = [['partWords', 'PartWord', 10000], ['numbers', 'NumberRead', 20000], ['
 _ENUMS = {'Status': ['UNKNOWN', 'OBSERVATION', 'SOURCE_PREMISE', 'CONTRARY', 'UNREAD', 'UNSUPPORTED'], 'WordRole': ['OUTSIDE_PART_SLOT', 'PART_LABEL', 'UNKNOWN_LABEL_RIVAL'], 'NumberRoute': ['OUTSIDE_HEADER', 'TRUSTED_ASSIGNED', 'SINGLE_MEASURE_ONE_RETURN', 'UNASSIGNED_HEADER_OBSERVATION', 'UNREAD_HEADER_WORD'], 'MeterRoute': ['RASTER_UNBOUNDED', 'READER_BOUNDED', 'UNREAD_CANDIDATE', 'UNKNOWN', 'HEADER_MODEL_EXCLUSION'], 'ValueKind': ['UNKNOWN', 'WHOLE', 'HALF', 'QUARTER', 'BEAMED'], 'ValueRoute': ['UNKNOWN', 'OPAQUE_DEFAULT', 'OPEN_WITH_STEM', 'OPEN_WITHOUT_STEM', 'BEAM_INPUT', 'FILLED_PHYSICAL_TREMOLO_ENDPOINT'], 'Model': ['NONE', 'GEOMETRIC_ELLIPSE_SOURCE_CONTACT'], 'RestKind': ['UNKNOWN', 'FULL_BAR', 'WHOLE', 'HALF', 'QUARTER', 'EIGHTH', 'SIXTEENTH', 'THIRTY_SECOND', 'SIXTY_FOURTH'], 'GroupKind': ['ATTACK_CHORD', 'REST', 'GRACE'], 'SyncKind': ['SAME_PRINTED_ATTACK_COLUMN', 'SHARED_BEAM_BOUNDARY'], 'Requirement': ['DOCUMENT_ORIGIN', 'PART_CONTINUITY', 'METER_SCOPE', 'PRINTED_VALUES', 'RHYTHMIC_GLYPH_CLOSURE', 'VOICE_OWNERSHIP', 'REST_OWNERSHIP', 'SYNCHRONIZED_ANCHORS', 'CAPTURE_BUDGET']}
 
 _JAVA_SPACES = frozenset(range(9,14)) | frozenset(range(28,33)) | {0x1680,0x2028,0x2029,0x205f,0x3000} | frozenset(range(0x2000,0x2007)) | frozenset(range(0x2008,0x200b))
+_PAGE_FIELDS = frozenset(('origin', 'noteCount', 'measureCount', 'restCount')) | {name for name, _, _ in _LISTS}
+_FIELD_NAMES = {kind: frozenset(name for name, _ in fields) for kind, fields in _SCHEMA.items()}
+_HASH = re.compile('[0-9a-f]{64}')
+
+
 def _blank(value):
     return all(ord(c)in _JAVA_SPACES for c in value)
 
@@ -32,13 +39,17 @@ def _f(v, lo=-3.4028235e38, hi=3.4028235e38):
 def _text(v, maximum=1024):
     if not isinstance(v,str) or '\0' in v: raise ValueError('Invalid clock text')
     try:
-        if len(v.encode('utf-16-be'))//2 > maximum or len(v.encode('utf-8')) > 4096:
+        if v.isascii():
+            too_long = len(v) > maximum or len(v) > 4096
+        else:
+            too_long = len(v.encode('utf-16-be'))//2 > maximum or len(v.encode('utf-8')) > 4096
+        if too_long:
             raise ValueError('Clock text limit')
     except UnicodeError as e: raise ValueError('Invalid clock unicode') from e
     return v
 
 def _hash(v):
-    if not isinstance(v,str) or (v and not re.fullmatch('[0-9a-f]{64}',v)):
+    if not isinstance(v,str) or (v and not _HASH.fullmatch(v)):
         raise ValueError('Invalid clock source hash')
     return v
 
@@ -47,13 +58,13 @@ def _list(v, maximum):
     return v
 
 def _keys(v, expected):
-    if not isinstance(v,dict) or set(v)!=set(expected): raise ValueError('Invalid clock record fields')
+    if not isinstance(v,dict) or v.keys()!=expected: raise ValueError('Invalid clock record fields')
 
 def _record(kind, value):
     annotation=None
     if kind=='Origin' and isinstance(value,dict):
         value=dict(value);annotation=value.pop('annotationRasterSha256',value.get('rasterSha256',''))
-    fields=_SCHEMA[kind];_keys(value,[name for name,t in fields]);v={}
+    fields=_SCHEMA[kind];_keys(value,_FIELD_NAMES[kind]);v={}
     for name,t in fields:
         x=value[name]
         if t=='i': x=_i(x)
@@ -122,7 +133,7 @@ def unavailable(note_count,measure_count,rest_count):
 def checked(source,note_count,measure_count,rest_count):
     _i(note_count,0,1000000);_i(measure_count,0,10000);_i(rest_count,0,1000000)
     if source is None:source=unavailable(note_count,measure_count,rest_count)
-    _keys(source,['origin','noteCount','measureCount','restCount']+[name for name,_,_ in _LISTS])
+    _keys(source, _PAGE_FIELDS)
     if [source['noteCount'],source['measureCount'],source['restCount']]!=[note_count,measure_count,rest_count]:raise ValueError('Clock page counts')
     for key,maximum in [('noteCount',1000000),('measureCount',10000),('restCount',1000000)]:_i(source[key],0,maximum)
     value=dict(origin=_record('Origin',source['origin']),noteCount=note_count,measureCount=measure_count,restCount=rest_count)
@@ -176,7 +187,26 @@ def bind_document(source,note_count,measure_count,rest_count,document_sha,page_i
     # DOCUMENT_ORIGIN remains missing without a genuine raster producer frame.
     if origin['rasterSha256'] and origin['width'] and origin['height']:
         result['missing']=[m for m in value['missing']if not(m['requirement']=='DOCUMENT_ORIGIN'and m['measure']==-1)]
-    return checked(result,note_count,measure_count,rest_count)
+    # checked() already returned fresh, validated rows. Only the origin changed;
+    # removing one missing requirement cannot introduce duplicate identities.
+    result['origin'] = _record('Origin', result['origin'])
+    return result
+
+def _record_plan(fields):
+    # Pack adjacent fixed-width scalars together. No alignment padding in big-endian mode.
+    codes = {'i': 'i', 'l': 'q', 'f': 'f'}
+    for fixed, group in groupby(fields, lambda field: field[1] in codes):
+        if not fixed:
+            for name, tag in group:
+                yield name, tag, None
+            continue
+        names, types = zip(*group)
+        layout = struct.Struct('>' + ''.join(codes[t] for t in types))
+        yield names, layout, itemgetter(*names)
+
+
+_PLANS = {kind: tuple(_record_plan(fields)) for kind, fields in _SCHEMA.items()}
+
 
 class _Writer:
     def __init__(self):self.data=bytearray()
@@ -184,10 +214,13 @@ class _Writer:
         if len(b)>MAX_BYTES-len(self.data):raise ValueError('Clock frame budget')
         self.data.extend(b)
     def record(self,kind,value):
-        for name,t in _SCHEMA[kind]:
+        for name, t, select in _PLANS[kind]:
+            if select is not None:
+                values = select(value)
+                self.put(t.pack(values) if len(name) == 1 else t.pack(*values))
+                continue
             v=value[name]
-            if t in ('i','l','f'):self.put(struct.pack('>'+{'i':'i','l':'q','f':'f'}[t],v))
-            elif t=='s':
+            if t=='s':
                 b=v.encode('utf-8');self.put(struct.pack('>i',len(b)));self.put(b)
             elif t=='b':self.put(bytes([int(v)]))
             elif t=='Li':
@@ -208,9 +241,11 @@ class _Reader:
         return n
     def record(self,kind):
         value={}
-        for name,t in _SCHEMA[kind]:
-            if t in ('i','l','f'):v=self.scalar({'i':'i','l':'q','f':'f'}[t])
-            elif t=='s':
+        for name, t, select in _PLANS[kind]:
+            if select is not None:
+                value.update(zip(name, t.unpack(self.take(t.size))))
+                continue
+            if t=='s':
                 n=self.scalar('i')
                 if not 0<=n<=4096:raise ValueError('Clock text length')
                 try:v=bytes(self.take(n)).decode('utf-8','strict')

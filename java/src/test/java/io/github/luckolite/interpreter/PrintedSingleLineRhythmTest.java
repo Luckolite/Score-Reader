@@ -259,6 +259,27 @@ public final class PrintedSingleLineRhythmTest {
         assertSame(page, apply(page, ink));
     }
 
+    @Test public void interiorHalfRestNeedsTwoMatchingBoundedRectanglesOnMiddleRule() {
+        var score = new ScorePageInterpretation(List.of(BAR),
+                List.of(note(35, 2), note(64, 2), note(93, 2), note(122, 2), note(255, 0)),
+                0, List.of(), List.of(), List.of(new ScoreMeterChange(0, 4, 4)), List.of());
+        var ink = blank();
+        fill(ink, 139, 161, 91, 102);
+        assertSame(score, apply(score, ink));
+        fill(ink, 18, 279, 102, 102);
+        assertSame(score, PrintedSingleLineRhythm.apply(score, ink, blank(), WIDTH, HEIGHT));
+        var fixed = apply(score, ink);
+        assertEquals(1, fixed.rests().size());
+        assertEquals(2, fixed.rests().get(0).durationBeats(), 0);
+        assertEquals(2, fixed.notes().get(3).followingRestBeats(), 0);
+        assertSame(fixed, apply(fixed, ink));
+        var second = ink.clone();
+        fill(second, 193, 215, 91, 102);
+        assertSame(score, apply(score, second));
+        fill(ink, 164, 219, 91, 102);
+        assertSame(score, apply(score, ink));
+    }
+
     private static ScorePageInterpretation apply(ScorePageInterpretation score, byte[] ink) {
         return PrintedSingleLineRhythm.apply(score, ink, ink.clone(), WIDTH, HEIGHT);
     }
@@ -320,5 +341,142 @@ public final class PrintedSingleLineRhythmTest {
         pair = risingRails(2);
         for (int y = 22; y <= 90; y++) Arrays.fill(pair, y * WIDTH + 72, y * WIDTH + 77, (byte) 255);
         assertSame(page, apply(page, pair));
+    }
+
+    private static void hook(byte[] ink, int x, int cy) {
+        fill(ink, x - 8, x - 2, cy - 13, cy - 7);
+        fill(ink, x - 4, x + 7, cy - 7, cy - 6);
+        for (int i = -11; i <= 19; i++) {
+            int u = x + Math.round(5 - .32f * i);
+            fill(ink, u - 1, u + 1, cy + i, cy + i);
+        }
+    }
+
+    @Test public void bothDetachedHooksMustShareOneContinuousBeam() {
+        var triple = page(List.of(note(62, 0)));
+        var bar = triple.withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        var ink = blank();
+        hook(ink, 145, 62);
+        hook(ink, 229, 62);
+        assertSame(bar, apply(bar, ink));
+        fill(ink, 145, 229, 53, 61);
+        assertSame(triple, apply(triple, ink));
+        assertSame(bar, PrintedSingleLineRhythm.apply(bar, ink, blank(), WIDTH, HEIGHT));
+        var read = apply(bar, ink);
+        assertEquals(2, read.rests().size());
+        assertEquals(1, read.notes().get(0).followingRestBeats(), 0);
+        assertSame(read, apply(read, ink));
+    }
+
+    @Test public void loneHookNeedsBeamAndCanBindAnExistingRestOnce() {
+        var bar = page(List.of(note(58, 0), note(145, 1)))
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        var ink = blank();
+        hook(ink, 225, 62);
+        assertSame(bar, apply(bar, ink));
+        fill(ink, 135, 225, 115, 124);
+        assertSame(bar, PrintedSingleLineRhythm.apply(bar, ink, blank(), WIDTH, HEIGHT));
+        var read = apply(bar, ink);
+        assertEquals(1, read.rests().size());
+        assertEquals(.5, read.notes().get(1).followingRestBeats(), 0);
+        var rebound = apply(bar.withRests(read.rests()), ink);
+        assertEquals(read.rests(), rebound.rests());
+        assertEquals(read.notes(), rebound.notes());
+        assertSame(read, apply(read, ink));
+    }
+
+    @Test public void loweredHookCanLeadAnUpstem() {
+        var bar = page(List.of(note(145, 1).withStemDirection(1), note(230, 0)))
+                .withMeterChanges(List.of(new ScoreMeterChange(0, 2, 4)));
+        var ink = blank();
+        fill(ink, 60, 155, 78, 86);
+        assertSame(bar, apply(bar, ink));
+        hook(ink, 60, 142);
+        assertEquals(.5, apply(bar, ink).notes().get(0).leadingRestBeats(), 0);
+    }
+
+    @Test public void raisedDoubleBulbRequiresBothBeams() {
+        var frame = new RawBeamedTwoBulbRestTest.Scene();
+        Arrays.fill(frame.g, (byte) 255);
+        for (int y = 117; y <= 154; y++) {
+            int x = (int) Math.round(213 - (y - 120) * .23);
+            frame.box(x, y, x + 2, y);
+        }
+        frame.oval(205, 120, 5, 4);
+        frame.oval(202, 134, 5, 4);
+        var region = new MeasureRegion(180f / 440, 430f / 440,
+                (171 - 4.1f * 14) / 300, (171 + 4.1f * 14) / 300);
+        var row = new java.util.ArrayList<ScoreNoteEvent>();
+        for (int x : new int[] {250, 292, 334})
+            row.add(new ScoreNoteEvent(0, (x - 180f) / 250, 8, 0, 1, .44f, false, 0, 2)
+                    .withStemDirection(-1));
+        var bar = new ScorePageInterpretation(List.of(region), row, 0, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 1, 4)), List.of());
+        frame.box(208, 165, 330, 171);
+        assertSame(bar, PrintedSingleLineRhythm.apply(bar, frame.g, frame.g, frame.w, frame.h));
+        frame.box(208, 176, 330, 182);
+        var read = PrintedSingleLineRhythm.apply(bar, frame.g, frame.g.clone(), frame.w, frame.h);
+        assertEquals(.25, read.notes().get(0).leadingRestBeats(), 0);
+        assertEquals(.25, read.rests().get(0).durationBeats(), 0);
+    }
+
+    @Test
+    public void openingRestBalancesOnlyTheUnclaimedSilence() {
+        var notes = List.of(note(83, 2), note(133, 2).withFollowingRest(1.25f));
+        var rests = List.of(new ScoreRestEvent(0, .08f, .4f, .2f, 0, 1, .25),
+                new ScoreRestEvent(0, .58f, .5f, .2f, 0, 1, .25),
+                new ScoreRestEvent(0, .79f, .5f, .2f, 0, 1, 1));
+        var score = new ScorePageInterpretation(List.of(BAR), notes, 0, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 2, 4)), rests);
+        assertEquals(.25, apply(score, blank()).notes().get(0).leadingRestBeats(), 0);
+        var misplaced = score.withRests(List.of(rests.get(0),
+                new ScoreRestEvent(0, .35f, .5f, .2f, 0, 1, .25), rests.get(2)));
+        assertSame(misplaced, apply(misplaced, blank()));
+        var ambiguous = score.withRests(rests.subList(0, 2));
+        assertEquals(0, apply(ambiguous, blank()).notes().get(0).leadingRestBeats(), 0);
+    }
+
+    @Test
+    public void internalRestNeedsBothPostsAndContinuousBeam() {
+        var notes = List.of(note(35, 1), note(65, 1), note(103, 2), note(145, 2), note(245, 2));
+        var score = new ScorePageInterpretation(List.of(BAR), notes, 0, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 2, 4)), List.of());
+        var ink = blank();
+        for (int x : new int[]{103, 145, 245}) {
+            fill(ink, x-12, x+11, 84, 96);
+            fill(ink, x-12, x-10, 90, 168);
+        }
+        fill(ink, 91, 234, 144, 152);
+        fill(ink, 91, 234, 159, 168);
+        fill(ink, 186, 195, 59, 66);
+        for (int y = 59; y <= 108; y++) {
+            int x = 206 - (y - 62) / 3;
+            fill(ink, x-1, x+1, y, y);
+        }
+        assertTrue(apply(score, ink).rests().isEmpty());
+        fill(ink, 180, 189, 79, 86);
+        var result = apply(score, ink);
+        assertEquals(1, result.rests().size());
+        assertEquals(.25, result.notes().get(3).followingRestBeats(), 0);
+        for (int y = 140; y <= 170; y++)
+            Arrays.fill(ink, y * WIDTH + 170, y * WIDTH + 210, (byte)255);
+        assertTrue(apply(score, ink).rests().isEmpty());
+    }
+
+    @Test
+    public void dottedPairNeedsTwoSeparateTailsAndAnOverfullBar() {
+        var notes = List.of(note(44, 1).withBeamDotsAndStem(1, 1, -1),
+                note(115, 1), note(165, 1), note(228, 1));
+        var page = new ScorePageInterpretation(List.of(BAR), notes, 0, List.of(), List.of(),
+                List.of(new ScoreMeterChange(0, 2, 4)), List.of());
+        var ink = blank();
+        fill(ink, 105, 107, 90, 153);
+        fill(ink, 106, 121, 142, 150);
+        assertSame(page, apply(page, ink));
+        fill(ink, 106, 121, 126, 134);
+        assertEquals(2, apply(page, ink).notes().get(1).beamCount());
+        assertSame(notes.get(1), apply(page(notes), ink).notes().get(1));
+        fill(ink, 106, 121, 135, 141);
+        assertSame(page, apply(page, ink));
     }
 }

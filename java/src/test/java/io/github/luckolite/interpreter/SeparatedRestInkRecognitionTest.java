@@ -14,6 +14,26 @@ public class SeparatedRestInkRecognitionTest {
     static final int W = 600, H = 300;
 
     @Test
+    public void disconnectedShortRowsNeverEnterTheFirstEligibleBody() {
+        int width = 71, height = 48;
+        var scratch = new SeparatedRestInk.Scratch();
+        byte[] gray = new byte[width * height];
+        Arrays.fill(gray, (byte) 170);
+        boolean[] lines = new boolean[height];
+        Arrays.fill(lines, 4, 12, true);
+        lines[21] = true;
+        for (int y = 15; y < 37; y++)
+            Arrays.fill(gray, y * width + 56, y * width + 67, (byte) 169);
+        var clean = SeparatedRestInk.find(gray, width, height, 0, width - 1, 0, height - 1, lines, 12, scratch);
+        assertEquals(1, clean.size());
+        assertEquals(21 * 11, clean.get(0).pixels().length);
+        Arrays.fill(gray, 0, 12 * width, (byte) 0);
+        var cluttered = SeparatedRestInk.find(gray, width, height, 0, width - 1, 0, height - 1, lines, 12, scratch);
+        assertEquals(1, cluttered.size());
+        assertArrayEquals(clean.get(0).pixels(), cluttered.get(0).pixels());
+    }
+
+    @Test
     public void narrowAndWideCropsVisitTheSamePixelsAcrossStaffLines() {
         int width = 69, height = 41;
         var scratch = new SeparatedRestInk.Scratch();

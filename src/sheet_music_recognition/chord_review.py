@@ -18,6 +18,14 @@ def _shaft(gray, source, x, y, gap):
     return False
 
 
+def _occupied(attacks, x, y, gap):
+    horizontal, vertical = .85 * gap, .62 * gap
+    for column, row, _, _ in attacks:
+        if abs(column - x) < horizontal and abs(row - y) < vertical:
+            return True
+    return False
+
+
 def _sites(page, gray, source, labels):
     height, width = gray.shape
     notes = page["score"]["notes"]
@@ -30,27 +38,35 @@ def _sites(page, gray, source, labels):
         if note.get("visualSize") != "FULL" or note["crossStaffBeam"] or note["tupletDivisor"] != 1:
             continue
         lanes[event["measureIndex"], event["staffIndex"]].append((
-            event["x"], event["y"], note["staffStep"], event["startBeat"], event["durationBeats"]))
+            event["x"], event["y"], note["staffStep"], (event["startBeat"], event["durationBeats"])))
     for (measure, staff), attacks in lanes.items():
         if not 3 <= len(attacks) <= 36:
             continue
+        by_step = None
         for upper, lower in combinations(attacks, 2):
+            if upper[3] != lower[3]:
+                continue
             if upper[1] > lower[1]:
                 upper, lower = lower, upper
             steps = upper[2] - lower[2]
-            if upper[3:] != lower[3:] or not 2 <= steps <= 4:
+            if not 2 <= steps <= 4:
                 continue
             gap = 2 * (lower[1] - upper[1]) / steps
             if not 10 <= gap <= 22 or abs(upper[0] - lower[0]) > .35 * gap:
                 continue
+            if by_step is None:
+                # Build the index only when this lane has a usable chord.
+                by_step = defaultdict(list)
+                for attack in attacks:
+                    by_step[attack[2]].append(attack)
             for anchor, model in ((upper, lower), (lower, upper)):
-                for other in attacks:
-                    if other[2] != anchor[2] or abs(other[0] - anchor[0]) < 1.55 * gap:
+                for other in by_step[anchor[2]]:
+                    if abs(other[0] - anchor[0]) < 1.55 * gap:
                         continue
                     x, y = round(other[0]), round(other[1] + model[1] - anchor[1])
                     if min(x, y, width - x, height - y) < 104:
                         continue
-                    if any(abs(z[0] - x) < .85 * gap and abs(z[1] - y) < .62 * gap for z in attacks):
+                    if _occupied(attacks, x, y, gap):
                         continue
                     radius = round(.31 * gap)
                     core = np.s_[y-radius:y+radius+1, x-radius:x+radius+1]

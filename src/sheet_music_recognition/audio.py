@@ -132,21 +132,29 @@ def _pcm_blocks(events, end_sample):
             count = min(8192, stop-cursor)
             indices = np.arange(count, dtype=np.float64)
             mix = np.zeros(count, dtype=np.float64)
+            # Adjacent chord voices share an envelope only while their attack
+            # and release samples agree. Pitch and channel gain stay independent.
+            envelope = None
             for voice in voices:
                 channel, pitch, velocity, start, released, phase, release_expression, key_released, release_bend = voice
-                age = (cursor-start+indices)/SAMPLE_RATE
                 bend = release_bend if key_released else bends[channel]
                 frequency = 440 * 2**((pitch-69+bend)/12)
                 angles = phase + indices*(2*math.pi*frequency/SAMPLE_RATE)
-                envelope = np.minimum(1, age/.005) * (.3+.7*np.exp(-age*1.8))
-                if released is not None:
-                    envelope *= np.clip(1-(cursor-released+indices)/(SAMPLE_RATE*RELEASE_SECONDS), 0, 1)
+                if envelope is None or start != last_start or released != last_release:
+                    age = (cursor-start+indices)/SAMPLE_RATE
+                    envelope = np.minimum(1, age/.005) * (.3+.7*np.exp(-age*1.8))
+                    if released is not None:
+                        envelope *= np.clip(1-(cursor-released+indices)/(SAMPLE_RATE*RELEASE_SECONDS), 0, 1)
+                    last_start, last_release = start, released
                 # Original additive tone, not sampled instruments or a bundled soundfont.
                 tone = np.sin(angles)
                 for harmonic, level in ((2, .3), (3, .12)):
                     if frequency*harmonic < SAMPLE_RATE/2:
                         tone += level*np.sin(angles*harmonic)
-                mix += tone*envelope*(.16*velocity/127)*(expression[channel] if release_expression is None else release_expression)
+                tone *= envelope
+                tone *= .16*velocity/127
+                tone *= expression[channel] if release_expression is None else release_expression
+                mix += tone
                 voice[5] = (phase+count*2*math.pi*frequency/SAMPLE_RATE) % (2*math.pi)
             for start, samples in noise_voices:
                 a, b = max(0, cursor-start), min(len(samples), cursor-start+count)
@@ -155,7 +163,7 @@ def _pcm_blocks(events, end_sample):
             cursor += count
             noise_voices = [(start, samples) for start, samples in noise_voices if cursor < start+len(samples)]
             voices = [v for v in voices if v[4] is None or cursor-v[4] < SAMPLE_RATE*RELEASE_SECONDS]
-            yield np.tanh(mix).astype('<f4').tobytes()
+            yield np.tanh(mix, out=mix).astype('<f4').tobytes()
 
     for at, message in events:
         yield from render(at)

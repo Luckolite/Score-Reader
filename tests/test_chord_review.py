@@ -5,7 +5,7 @@ from unittest.mock import Mock
 
 import numpy as np
 
-from sheet_music_recognition.chord_review import review
+from sheet_music_recognition.chord_review import _sites, review
 
 
 def sample():
@@ -35,6 +35,15 @@ def sample():
 
 
 class ChordReviewTest(unittest.TestCase):
+    def test_interleaved_attacks_keep_projected_sites_in_input_order(self):
+        _, page, raw, gray, mask = sample()
+        events = page["events"]
+        page["events"] = [events[3], events[1], events[2], events[0]]
+        sites = list(_sites(page, gray, raw, mask))
+        self.assertEqual([site[2] for site in sites], [360, 240])
+        events[0]["durationBeats"] = .5
+        self.assertEqual(list(_sites(page, gray, raw, mask)), [])
+
     def test_column_must_have_ink_and_independent_support_at_both_scales(self):
         engine, page, raw, gray, mask = sample()
         original = mask.copy()

@@ -207,6 +207,7 @@ final class RawBeamedTwoBulbRests {
             }
             if (budget.refused) return current;
         }
+        if (!budget.refused) vacantSlots(g, w, h, bars, staffs, notes, result, budget);
         if (budget.refused || result.equals(current.rests())) return current;
         result.sort(
                 Comparator.comparingInt(ScoreRestEvent::measureIndex)
@@ -214,6 +215,97 @@ final class RawBeamedTwoBulbRests {
         return new SixteenthRestDetector.Detection(
                 List.copyOf(result),
                 current.dots().stream().filter(d -> result.contains(d.rest())).toList());
+    }
+
+    // A downstem beam can run to a raised rest at either end. Resolve a
+    // vacant slot only when three stems establish both its spacing and rails.
+    private static void vacantSlots(byte[] g, int w, int h, List<MeasureRegion> bars,
+            List<SixteenthRestDetector.Staff> staffs, List<ScoreNoteEvent> notes,
+            List<ScoreRestEvent> result, Budget budget) {
+        if (notes.size() < 3 || notes.size() > 2048 || result.size() > 1024) return;
+        int shortNotes = 0;
+        for (var n : notes) if (n != null && n.beamCount() == 2 && ++shortNotes == 3) break;
+        if (shortNotes < 3) return;
+        var lanes = new LinkedHashMap<RestLane, List<ScoreNoteEvent>>();
+        for (var n : notes) {
+            if (n == null || n.measureIndex() < 0 || n.measureIndex() >= bars.size()) continue;
+            var key = new RestLane(n.measureIndex(), n.staffIndex(), n.staffCount());
+            lanes.computeIfAbsent(key, k -> new ArrayList<>()).add(n);
+        }
+        for (var entry : lanes.entrySet()) {
+            var lane = entry.getValue();
+            if (lane.size() < 3 || lane.size() > 64) continue;
+            var key = entry.getKey();
+            var bar = bars.get(key.bar());
+            float span = (bar.right() - bar.left()) * w;
+            float gap = 0;
+            for (var s : staffs) {
+                if (s.index() != key.staff() || s.count() != key.count() || s.pitchTrack() != null) continue;
+                float mid = (s.top() + s.bottom()) * .5f / h;
+                if (mid <= bar.top() || mid >= bar.bottom()) continue;
+                if (gap != 0) { gap = 0; break; }
+                gap = s.gap();
+            }
+            if (!(gap >= 10 && gap <= 32 && span > 5 * gap)) continue;
+            lane.sort(Comparator.comparingDouble(ScoreNoteEvent::positionInMeasure));
+            int run = 0;
+            for (int i = 0; i < lane.size(); i++) {
+                var n = lane.get(i);
+                run = n.beamCount() == 2 && n.stemDirection() <= 0 && !n.crossStaffBeam()
+                        && n.tupletDivisor() == 1 && !ScoreNoteTiming.grace(n) && n.kind() == ScoreNoteEvent.Kind.PITCHED ? run + 1 : 0;
+                if (run < 3) continue;
+                float a = lane.get(i - 2).positionInMeasure(), b = lane.get(i - 1).positionInMeasure();
+                float c = n.positionInMeasure();
+                float step = Math.min(b-a, c-b);
+                if (step * span < 1.7f * gap || step * span > 4 * gap) continue;
+                if (!budget.take(8L * Math.round(gap) * Math.round(gap))) return;
+                if (Math.abs(b - a - (c - b)) < step * .12f) {
+                    vacantSlot(g, w, h, bar, gap, lane, i, a - step, -1, result);
+                    vacantSlot(g, w, h, bar, gap, lane, i, c + step, 1, result);
+                } else if (Math.abs(c - a - 3 * step) < .15f * step) {
+                    vacantSlot(g, w, h, bar, gap, lane, i, b - a > c - b ? (a + b) * .5f : (b + c) * .5f, 0, result);
+                }
+            }
+        }
+    }
+
+    private static void vacantSlot(byte[] g, int w, int h, MeasureRegion bar, float gap,
+            List<ScoreNoteEvent> lane, int i, float pos, int side, List<ScoreRestEvent> result) {
+        float span = (bar.right() - bar.left()) * w;
+        float x = bar.left() * w + pos * span;
+        if (!(pos > 0 && pos < 1 && x >= gap && x + gap < w)) return;
+        for (var n : lane) if (Math.abs(n.positionInMeasure() - pos) * span < 1.1f * gap) return;
+        var owner = lane.get(i);
+        for (var r : result)
+            if (r.measureIndex() == owner.measureIndex() && r.staffIndex() == owner.staffIndex()
+                    && Math.abs(r.positionInMeasure() - pos) * span < 1.1f * gap) return;
+        float y = lane.get(side < 0 ? i - 2 : i).pageY() * h;
+        if (!(y >= 0 && y < h)) return;
+        int center = Math.round(y - .5f * gap);
+        while (center <= y + 3 * gap && !FlaggedRestContourEvidence.doublePost(g, w, x, center, gap, .54f))
+            center++;
+        if (center > y + 3 * gap) return;
+        var stems = new PairedTremoloInk.Stem[3];
+        for (int k = 0; k < 3; k++) {
+            var n = lane.get(i - 2 + k);
+            stems[k] = PairedTremoloInk.stem(g, w, h, bar.left() * w + n.positionInMeasure() * span,
+                    n.pageY() * h, gap, -1, 165);
+        }
+        if (!OpposedSixteenthVoice.doubleRails(g, w, h, gap, -1, stems, 0, 2, 2f, .65f, 150)) return;
+        float slope = (stems[2].endY() - stems[0].endY()) / (float)(stems[2].x() - stems[0].x());
+        float bottom = stems[0].endY() + slope * (x - stems[0].x());
+        if (bottom - center < 1.65f * gap || bottom - center > 4 * gap) return;
+        if (side != 0) {
+            // The rail sampler skips the stem width at each endpoint. Extend
+            // the sampling window to include the rest column itself.
+            int edge = Math.round(x + side * .45f * gap);
+            var tip = new PairedTremoloInk.Stem(edge, center, Math.round(bottom + slope * (edge - x)));
+            var pair = side < 0 ? new PairedTremoloInk.Stem[]{tip, stems[0]}
+                    : new PairedTremoloInk.Stem[]{stems[2], tip};
+            if (!OpposedSixteenthVoice.doubleRails(g, w, h, gap, -1, pair, 0, 1, 1.7f, .65f, 150)) return;
+        }
+        result.add(new ScoreRestEvent(owner.measureIndex(), pos, (center - .3f * gap) / h,
+                2.6f * gap / h, owner.staffIndex(), owner.staffCount(), .25));
     }
 
     /** Preserve two printed sixteenth rests around a pair of dotted eighths. */
@@ -1246,7 +1338,7 @@ final class RawBeamedTwoBulbRests {
                 new PairedTremoloInk.Stem[] {first, second}, 0, 1, 2f, .65f, 150);
     }
 
-    /** Reclassify a detached closing rest once both rasters prove its complete undotted flag. */
+    /** Reclassify undotted sixteenths once both rasters confirm a detached or beamed rest. */
     static List<ScoreRestEvent> refineClosingQuarterProposals(
             List<ScoreRestEvent> rests, List<ScoreNoteEvent> notes, List<MeasureRegion> bars,
             List<SixteenthRestDetector.Staff> staffs, byte[] prepared, byte[] original, int width, int height) {
@@ -1255,32 +1347,121 @@ final class RawBeamedTwoBulbRests {
         List<ScoreRestEvent> result = null;
         for (int i = 0; i < rests.size(); i++) {
             var rest = rests.get(i);
-            if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != 1
+            if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.durationBeats() != 1 && rest.durationBeats() != .5
                     || rest.measureIndex() < 0 || rest.measureIndex() >= bars.size()) continue;
             var bar = bars.get(rest.measureIndex());
             float span = (bar.right() - bar.left()) * width;
             float x = bar.left() * width + rest.positionInMeasure() * span;
             float y = rest.pageY() * height, h = rest.pageHeight() * height;
-            float gap = 0;
+            float gap = 0, nearby = 0, lower = 0;
             for (var staff : staffs) {
                 if (staff.index() != rest.staffIndex() || staff.count() != rest.staffCount()) continue;
                 float[] pitch = staff.pitchTrack() == null ? null : staff.pitchTrack().at(x);
                 float bottom = pitch == null ? staff.bottom() : pitch[0];
                 float spacing = pitch == null ? staff.gap() : pitch[1];
-                if (Math.abs(y - (bottom - 2 * spacing)) <= .85f * spacing) {
+                float distance = Math.abs(y - (bottom - 2 * spacing));
+                if (y >= bottom - 1.5f * spacing && y <= bottom + spacing) lower = spacing;
+                if (distance <= 1.65f * spacing) nearby = spacing;
+                if (distance <= .85f * spacing) {
                     gap = spacing;
                     break;
                 }
             }
-            if (!(gap >= 10 && gap <= 34 && h >= 2.45f * gap && h <= 3.55f * gap)
-                    || x - bar.left() * width < 1.2f * gap || bar.right() * width - x < 1.2f * gap) continue;
-            if (!followsLastAttack(rest, notes, span, y, h, height, gap)) continue;
-            if (!provesDetachedUndottedSixteenth(prepared, original, width, height, x, y, h, gap)) continue;
+            // A cropped rest below an upstem beam can lose one bulb or
+            // include a staff rule in its bounding box. Recheck both planes.
+            boolean belowBeam = lower >= 10 && lower <= 32 && h >= 2 * lower && h <= 3.65f * lower
+                    && x - bar.left() * width >= .90f * lower && bar.right() * width - x >= 1.2f * lower
+                    && beamEdgeSixteenth(rest, notes, bar, prepared, original, width, height, lower, 1);
+            if (!belowBeam) {
+                if (rest.durationBeats() != 1 || !(nearby >= 10 && nearby <= 34
+                        && h >= 2.35f * nearby && h <= 3.65f * nearby)
+                        || x - bar.left() * width < 1.2f * nearby || bar.right() * width - x < 1.2f * nearby) continue;
+                boolean detached = gap > 0 && h >= 2.45f * gap && h <= 3.55f * gap
+                        && followsLastAttack(rest, notes, span, y, h, height, gap)
+                        && provesDetachedUndottedSixteenth(prepared, original, width, height, x, y, h, gap);
+                if (!detached && !beamEdgeSixteenth(rest, notes, bar, prepared, original, width, height, nearby)
+                        && !interiorSixteenth(rest, notes, bar, prepared, original, width, height, nearby)) continue;
+            }
             if (result == null) result = new ArrayList<>(rests);
             result.set(i, new ScoreRestEvent(rest.measureIndex(), rest.positionInMeasure(), rest.pageY(),
                     rest.pageHeight(), rest.staffIndex(), rest.staffCount(), .25));
         }
         return result == null ? rests : List.copyOf(result);
+    }
+
+    // A rest at the end of a beamed group may be classified as a quarter
+    // when the beam crosses its bounding box. Require both bulbs, the thin
+    // tail and a continuation of both rails from two equally spaced attacks.
+    static boolean beamEdgeSixteenth(ScoreRestEvent rest, List<ScoreNoteEvent> notes,
+            MeasureRegion bar, byte[] prepared, byte[] original, int w, int h, float gap) {
+        return beamEdgeSixteenth(rest, notes, bar, prepared, original, w, h, gap, -1);
+    }
+
+    private static boolean beamEdgeSixteenth(ScoreRestEvent rest, List<ScoreNoteEvent> notes,
+            MeasureRegion bar, byte[] prepared, byte[] original, int w, int h, float gap, int sign) {
+        float span = (bar.right() - bar.left()) * w;
+        float x = bar.left() * w + rest.positionInMeasure() * span;
+        float y = rest.pageY() * h;
+        // Require the usual contrast on the prepared plane. Faint originals
+        // must independently confirm both posts and both rails at the same coordinates.
+        int center = Math.round(y - .25f * gap);
+        while (center <= y + .80f * gap) {
+            if (FlaggedRestContourEvidence.doublePost(prepared, w, x, center, gap, .54f)
+                    && (original == prepared || FlaggedRestContourEvidence.doublePost(original, w, x, center, gap, .54f)
+                    || FlaggedRestContourEvidence.doublePost(original, w, x, center, gap, .54f, 175))) break;
+            center++;
+        }
+        if (center > y + .80f * gap) return false;
+        // Do not collapse a dotted value. Limit the dot search before the
+        // next attack, whose left edge may be close to the rest.
+        int stop = Math.round(x + 1.15f * gap);
+        for (var n : notes) {
+            if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != rest.staffIndex()
+                    || n.staffCount() != rest.staffCount()) continue;
+            float dx = (n.positionInMeasure() - rest.positionInMeasure()) * span;
+            if (dx > 0 && dx < 2 * gap)
+                stop = Math.min(stop, (int) Math.floor(x + dx - .70f * gap));
+        }
+        if (!undottedPost(prepared, original, w, h, x, center, gap, stop)) return false;
+        for (int side = -1; side <= 1; side += 2) {
+            ScoreNoteEvent near = null, far = null;
+            float d1 = Float.POSITIVE_INFINITY, d2 = Float.POSITIVE_INFINITY;
+            for (var n : notes) {
+                if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != rest.staffIndex()
+                        || n.staffCount() != rest.staffCount()) continue;
+                float d = side * (n.positionInMeasure() - rest.positionInMeasure()) * span;
+                if (Math.abs(d) < gap) return false;
+                if (d < 0 || d > 6 * gap) continue;
+                if (d < d1 - .4f * gap) {
+                    far = near;
+                    d2 = d1;
+                    near = n;
+                    d1 = d;
+                } else if (d > d1 + .4f * gap && d < d2) {
+                    far = n;
+                    d2 = d;
+                }
+            }
+            if (near == null || far == null || d1 < 1.5f * gap || Math.abs(d2 - 2 * d1) > .35f * gap
+                    || near.beamCount() != 2 || far.beamCount() != 2
+                    || near.stemDirection() * sign < 0 || far.stemDirection() * sign < 0
+                    || near.augmentationDots() != 0 || far.augmentationDots() != 0) continue;
+            var a = PairedTremoloInk.stem(prepared, w, h, x + side * d1, near.pageY() * h, gap, sign, 165);
+            var b = PairedTremoloInk.stem(prepared, w, h, x + side * d2, far.pageY() * h, gap, sign, 165);
+            if (a == null || b == null || (b.x() - a.x()) * side < gap) continue;
+            float slope = (b.endY() - a.endY()) / (float) (b.x() - a.x());
+            int edge = Math.round(x - side * .45f * gap);
+            int end = Math.round(a.endY() + slope * (edge - a.x()));
+            int depth = sign * (center - end);
+            if (edge < 0 || edge >= w || depth < 1.65f * gap || depth > (sign > 0 ? 7.5f : 5.5f) * gap) continue;
+            var tip = new PairedTremoloInk.Stem(edge, center, end);
+            var line = side > 0 ? new PairedTremoloInk.Stem[]{tip, a, b} : new PairedTremoloInk.Stem[]{b, a, tip};
+            if (OpposedSixteenthVoice.doubleRails(original, w, h, gap, sign, line, 0, 2, 2.5f, .65f, original == prepared ? 150 : 175)
+                    && (prepared == original
+                    || OpposedSixteenthVoice.doubleRails(prepared, w, h, gap, sign, line, 0, 2, 2.5f, .65f, 150)))
+                return true;
+        }
+        return false;
     }
 
     private static boolean followsLastAttack(ScoreRestEvent rest, List<ScoreNoteEvent> notes,
@@ -1413,6 +1594,81 @@ final class RawBeamedTwoBulbRests {
 
     private static int tailContrast(byte[] ink, int at, int flank) {
         return Math.max(ink[at - flank] & 255, ink[at + flank] & 255) - (ink[at] & 255);
+    }
+
+    // A complete downstem beam can own a sixteenth whose two bulbs and tail
+    // were classified as a quarter in the broader staff window.
+    private static boolean interiorSixteenth(ScoreRestEvent rest, List<ScoreNoteEvent> notes,
+            MeasureRegion bar, byte[] prepared, byte[] original, int width, int height, float gap) {
+        if (rest.staffCount() < 2) return false;
+        float span = (bar.right() - bar.left()) * width;
+        ScoreNoteEvent before = null, after = null;
+        for (var n : notes) {
+            if (n.measureIndex() != rest.measureIndex() || n.staffIndex() != rest.staffIndex()
+                    || n.staffCount() != rest.staffCount()) continue;
+            float dx = (n.positionInMeasure() - rest.positionInMeasure()) * span;
+            if (Math.abs(dx) < 1.35f * gap) return false;
+            if (dx < 0) {
+                if (before == null || before.positionInMeasure() < n.positionInMeasure()) before = n;
+            } else if (after == null || after.positionInMeasure() > n.positionInMeasure()) after = n;
+        }
+        if (before == null || after == null || before.beamCount() != 2 || after.beamCount() != 2
+                || before.stemDirection() > 0 || after.stemDirection() > 0
+                || before.tupletDivisor() != 1 || after.tupletDivisor() != 1
+                || before.kind() != ScoreNoteEvent.Kind.PITCHED || after.kind() != ScoreNoteEvent.Kind.PITCHED
+                || Math.abs(before.positionInMeasure() + after.positionInMeasure()
+                        - 2 * rest.positionInMeasure()) * span > .55f * gap) return false;
+        // Stem metadata and dot ownership are still provisional here.
+        if (before.stemDirection() == 0 && PrintedStemDirection.detect(prepared, width, height,
+                bar.left() * width + before.positionInMeasure() * span, before.pageY() * height, gap) != -1)
+            return false;
+        var shortRest = new ScoreRestEvent(rest.measureIndex(), rest.positionInMeasure(), rest.pageY(),
+                rest.pageHeight(), rest.staffIndex(), rest.staffCount(), .25);
+        if (!BeamedRestVoice.owns(shortRest, before, notes, bar, prepared, width, height, gap)
+                || original != prepared && !BeamedRestVoice.owns(shortRest, before, notes, bar, original,
+                        width, height, gap)) return false;
+        float x = bar.left() * width + rest.positionInMeasure() * span;
+        float y = rest.pageY() * height;
+        int last = (int) Math.floor(bar.left() * width + after.positionInMeasure() * span - .70f * gap);
+        // A rule through one bulb can prevent isolation as a round core.
+        // Require the hooks and post at the same offset on both images.
+        for (int center = Math.round(y - .25f * gap); center <= y + .8f * gap; center++) {
+            if (!FlaggedRestContourEvidence.doublePost(prepared, width, x, center, gap, .54f)
+                    || original != prepared && !FlaggedRestContourEvidence.doublePost(original,
+                            width, x, center, gap, .54f, 180)) continue;
+            return undottedPost(prepared, original, width, height, x, center, gap, last);
+        }
+        var a = interiorGlyph(prepared, width, height, x, y, gap, last);
+        if (a == null) return false;
+        var b = prepared == original ? a : interiorGlyph(original, width, height, x, y, gap, last);
+        return b != null && sameBulb(a.upper, b.upper, gap) && sameBulb(a.lower, b.lower, gap)
+                && Math.abs(a.bottom - b.bottom) <= .30f * gap;
+    }
+
+    static boolean undottedPost(byte[] prepared, byte[] original, int width, int height,
+            float x, int center, float gap, int last) {
+        var bounds = postBounds(x, center, gap);
+        var budget = new Budget(1_000_000);
+        return !dot(prepared, width, height, bounds, gap, budget, true, last)
+                && (prepared == original || !dot(original, width, height, bounds, gap, budget, true, last));
+    }
+
+    private static Glyph postBounds(float x, int center, float gap) {
+        return new Glyph(Math.round(x - .75f * gap), Math.round(center - 1.8f * gap),
+                Math.round(x + .5f * gap), center, new Core(x, center - 1.5f * gap),
+                new Core(x - .33f * gap, center - .5f * gap));
+    }
+
+    private static Glyph interiorGlyph(byte[] ink, int w, int h, float x, float y, float gap, int last) {
+        var budget = new Budget(500_000);
+        var candidates = find(ink, w, h, Math.round(x - gap), Math.round(y - 2 * gap),
+                Math.round(x + gap), Math.round(y + 2 * gap), gap, budget);
+        if (candidates.size() != 1) return null;
+        var body = candidates.get(0);
+        if (Math.abs(.5f * (body.left + body.right) - x) > .4f * gap
+                || Math.abs(.5f * (body.top + body.bottom) - y) > .4f * gap
+                || dot(ink, w, h, body, gap, budget, true, last)) return null;
+        return body;
     }
 
     private static Glyph detachedQuarterProposal(byte[] ink, int w, int h, float x, float y, float height, float gap) {

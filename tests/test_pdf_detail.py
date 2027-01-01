@@ -118,3 +118,76 @@ class PdfDetailTest(unittest.TestCase):
                 self.assertEqual(1, render.call_count)
         self.assertEqual((650, 2600), samples[0].shape)
         self.assertLess(samples[0].max(), 10)
+
+    def test_rotated_crop_uses_pillow_luminance_after_releasing_the_color_bitmap(self):
+        try:
+            import pypdfium2 as pdfium
+        except ImportError:
+            self.skipTest("PDF extra not installed")
+        import gc
+        import weakref
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock, patch
+        from sheet_music_recognition.reader import Interpreter
+
+        Image.init()
+        data = io.BytesIO()
+        scan = Image.new("RGB", (100, 180), "#115580")
+        ImageDraw.Draw(scan).rectangle((20, 40, 42, 80), fill="#ed3b63")
+        scan.save(data, format="PDF", resolution=72)
+        engine = Interpreter.__new__(Interpreter)
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "crop.pdf"
+            with closing(pdfium.PdfDocument(data.getvalue())) as pdf, closing(pdf[0]) as page:
+                page.set_cropbox(10, 10, 70, 160)
+                page.set_rotation(90)
+                pdf.save(path)
+            with closing(pdfium.PdfDocument(path)) as pdf, closing(pdf[0]) as page:
+                with closing(page.render(scale=2400 / page.get_width())) as bitmap, bitmap.to_pil() as image:
+                    expected = image.convert("L")
+
+            bitmaps = []
+            render = pdfium.PdfPage.render
+
+            def observe(page, **options):
+                result = render(page, **options)
+                bitmaps.append((result.mode, weakref.ref(result)))
+                return result
+
+            def consume(image, width):
+                self.assertEqual(image.mode, "L")
+                gc.collect()
+                self.assertIsNone(bitmaps[-1][1]())
+                self.assertEqual(image.size, expected.size)
+                self.assertEqual(image.tobytes(), expected.tobytes())
+                raise RuntimeError("stop before prediction")
+
+            with patch.object(pdfium.PdfPage, "render", observe), patch(
+                    "sheet_music_recognition.reader.recognition_grayscale", side_effect=consume):
+                with self.assertRaisesRegex(ValueError, "out of range"):
+                    engine.interpret_document(path, pages=[2])
+                self.assertFalse(bitmaps)
+                with self.assertRaisesRegex(RuntimeError, "stop before prediction"):
+                    engine.interpret_document(path, width=512, annotations=[{}])
+                self.assertEqual(len(bitmaps), 1)
+                self.assertEqual(bitmaps[0][0], "RGBX")
+
+            with patch.object(pdfium.PdfPage, "render", side_effect=RuntimeError("preview unavailable")):
+                with self.assertRaisesRegex(RuntimeError, "preview unavailable"):
+                    engine.interpret_document(path, width=512, annotations=[{}])
+
+            # A custom interpreter still receives the ordinary external RGB preview.
+            external = Mock()
+            modes = []
+
+            def custom(image, **options):
+                modes.append(image.mode)
+                raise RuntimeError("custom reader")
+
+            external.interpret.side_effect = custom
+            from sheet_music_recognition.document import interpret_document
+            with self.assertRaisesRegex(RuntimeError, "custom reader"):
+                interpret_document(external, path, annotations=[{}])
+            self.assertEqual(modes, ["RGB"])

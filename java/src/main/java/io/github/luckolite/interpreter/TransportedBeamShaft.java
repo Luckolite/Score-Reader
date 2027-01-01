@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
-import java.util.Arrays;
-
 /** A complete narrow shaft transported by an independently verified staff. */
 final class TransportedBeamShaft {
     private TransportedBeamShaft() {}
@@ -51,42 +49,41 @@ final class TransportedBeamShaft {
         int margin = Math.max(2, Math.round(gap * .22f)),
                 flank = Math.max(3, Math.round(gap * .4f));
         int start = Math.max(2, Math.round(gap * .25f)), limit = Math.round(gap * 5.5f);
+        int radius = Math.max(4, Math.round(gap * .65f)), half = Math.max(2, Math.round(gap * .3f));
+        int firstLimit = Math.round(gap * 2.25f), maxBlank = Math.max(1, Math.round(gap * .12f));
         int[] best = null;
         int longest = 0;
         for (int origin = edge - margin; origin <= edge + margin; origin++) {
-            int hits = 0, narrow = 0, total = 0, blank = 0, end = 0, endX = origin;
+            int hits = 0, total = 0, blank = 0, end = 0, endX = origin;
             int firstHits = 0, firstNarrow = 0, firstTotal = 0;
             for (int d = start; d <= limit; d++) {
                 int row = Math.round(cy + direction * d),
                         x = Math.round(origin - slope * direction * d);
                 if (row < 1 || row >= h - 1 || x - flank < 0 || x + flank >= w) break;
-                int radius = Math.max(4, Math.round(gap * .65f)),
-                        half = Math.max(2, Math.round(gap * .3f));
-                int[] values = new int[(radius * 2 + 1) * (half * 2 + 1)];
-                int n = 0;
-                for (int yy = Math.max(0, row - half); yy <= Math.min(h - 1, row + half); yy++)
-                    for (int xx = Math.max(0, x - radius); xx <= Math.min(w - 1, x + radius); xx++)
-                        values[n++] = gray[yy * w + xx] & 255;
-                Arrays.sort(values, 0, n);
-                int paper = values[(n - 1) * 85 / 100], core = 255;
-                for (int xx = x - 1; xx <= x + 1; xx++)
-                    core = Math.min(core, gray[row * w + xx] & 255);
+                int core = Math.min(gray[row * w + x] & 255,
+                        Math.min(gray[row * w + x - 1] & 255, gray[row * w + x + 1] & 255));
+                int x0 = Math.max(0, x - radius), x1 = Math.min(w - 1, x + radius);
+                int y0 = Math.max(0, row - half), y1 = Math.min(h - 1, row + half);
+                int samples = (x1 - x0 + 1) * (y1 - y0 + 1);
+                int needed = samples - (int) ((samples - 1L) * 85 / 100);
                 total++;
-                boolean first = d <= Math.round(gap * 2.25f);
+                boolean first = d <= firstLimit;
                 if (first) firstTotal++;
-                if (paper - core >= 24) {
+                if (core <= 231 && PrintedStemMetadata.paperAtLeast(gray, w, x0, x1, y0, y1, needed, core + 24)) {
                     hits++;
-                    if (first) firstHits++;
                     blank = 0;
                     end = d;
                     endX = x;
-                    int l = gray[row * w + x - flank] & 255, r = gray[row * w + x + flank] & 255;
-                    int contrast = Math.max(16, Math.round((paper - core) * .3f));
-                    if (l - core >= contrast && r - core >= contrast) {
-                        narrow++;
-                        if (first) firstNarrow++;
+                    if (first) {
+                        firstHits++;
+                        int side = Math.min(gray[row * w + x - flank] & 255, gray[row * w + x + flank] & 255) - core;
+                        // As in the direction probe, this is the first paper tone
+                        // for which round((paper - core) * .3f) exceeds the flank.
+                        int tooBright = core + (10 * side + 7) / 3;
+                        if (side >= 16 && (tooBright > 255 || !PrintedStemMetadata.paperAtLeast(
+                                gray, w, x0, x1, y0, y1, needed, tooBright))) firstNarrow++;
                     }
-                } else if (++blank > Math.max(1, Math.round(gap * .12f))) break;
+                } else if (++blank > maxBlank) break;
             }
             // The complete first segment is narrow; its independently attached
             // beam end can be wider than the shaft it joins.

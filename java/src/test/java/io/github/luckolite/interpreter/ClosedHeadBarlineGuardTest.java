@@ -123,4 +123,35 @@ public class ClosedHeadBarlineGuardTest {
                         140,
                         20));
     }
+
+    @Test
+    public void evenInteriorAndPaperRankCutoffsAreInclusive() {
+        for (int extra = 0; extra <= 1; extra++) {
+            for (int bright = 830; bright <= 831; bright++) {
+                byte[] g = page(206, true, true);
+                g[130 * W + 69] = 45; // Even interior, now centered at x = 80.5.
+                int count = 0;
+                for (byte tone : g) if ((tone & 255) == 206) count++;
+                assertEquals(0, count % 2);
+                int dark = count / 2 + extra;
+                for (int i = 0; i < g.length; i++) {
+                    if ((g[i] & 255) == 206 && dark > 0) {
+                        g[i] = (byte) 205;
+                        dark--;
+                    }
+                    if ((g[i] & 255) == 238) g[i] = (byte) 229;
+                }
+                // 81 x 41 paper samples need at least 831 pixels at 205 + 25.
+                int remaining = bright;
+                for (int y = 110; y <= 150; y++)
+                    for (int x = 41; x <= 121 && remaining > 0; x++)
+                        if ((g[y * W + x] & 255) == 229) {
+                            g[y * W + x] = (byte) 230;
+                            remaining--;
+                        }
+                assertEquals(extra == 1 && bright == 831,
+                        ClosedHeadBarlineGuard.attached(g, W, H, 94, 60, 140, 20));
+            }
+        }
+    }
 }

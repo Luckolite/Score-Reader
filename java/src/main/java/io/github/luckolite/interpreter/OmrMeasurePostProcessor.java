@@ -8710,8 +8710,12 @@ final class OmrMeasurePostProcessor {
                 tones[gray[row + x] & 255]++;
                 count++;
             }
-            int paper = 0, seen = tones[0], target = Math.max(1, (count * 3 + 3) / 4);
-            while (seen < target && paper < 255) seen += tones[++paper];
+            // The 75th percentile is floor(count / 4) samples down from the brightest.
+            // Paper is usually near white, so scan the short end of the histogram.
+            int paper = 255, above = count / 4;
+            if (count > 0) {
+                while (above >= tones[paper] && paper > 0) above -= tones[paper--];
+            }
             paperTones[y - top] = paper;
         }
         if (previous != null) {

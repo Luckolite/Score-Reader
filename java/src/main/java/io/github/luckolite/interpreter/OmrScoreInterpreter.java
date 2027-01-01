@@ -1458,176 +1458,8 @@ final class OmrScoreInterpreter {
         recoverSplitTripleGracePairs(gray, annotationGray, width, height, staffs, originalHeads,
                 rawHeadComponents, recoveredCreaseGraces, recoveredFilledFragmentHeads, splitTripleGraceHeads);
         rawHeadComponents.removeAll(recoveredGraceCaps);
-        for (int first = 0; first < rawHeadComponents.size(); first++) {
-            Component a = rawHeadComponents.get(first);
-            Staff owner = nearestHeadStaff(staffs, a.centerY);
-            if (owner == null) continue;
-            for (int second = first + 1; second < rawHeadComponents.size(); second++) {
-                Component b = rawHeadComponents.get(second);
-                if (ClosedHeadFragmentJoiner.tooFar(
-                        a.centerX - b.centerX, a.centerY - b.centerY, owner.gap)) continue;
-                ClosedHeadFragmentJoiner.Box joined =
-                        ClosedHeadFragmentJoiner.join(
-                                gray,
-                                annotationGray,
-                                width,
-                                height,
-                                owner.gap,
-                                new ClosedHeadFragmentJoiner.Box(
-                                        a.minX, a.minY, a.maxX, a.maxY, a.centerX, a.centerY),
-                                new ClosedHeadFragmentJoiner.Box(
-                                        b.minX, b.minY, b.maxX, b.maxY, b.centerX, b.centerY));
-                if (joined == null) continue;
-                Component replacement =
-                        new Component(
-                                a.area + b.area,
-                                joined.left(),
-                                joined.right(),
-                                joined.top(),
-                                joined.bottom(),
-                                joined.x(),
-                                joined.y());
-                recoveredFilledFragmentHeads.remove(a);
-                recoveredFilledFragmentHeads.remove(b);
-                if (joined.filled()) recoveredFilledFragmentHeads.add(replacement);
-                rawHeadComponents.set(first, replacement);
-                rawHeadComponents.remove(second);
-                a = replacement;
-                second--;
-            }
-        }
-        for (Component seed : List.copyOf(rawHeadComponents)) {
-            Staff owner = nearestHeadStaff(staffs, seed.centerY);
-            if (owner == null
-                    || seed.area < 3
-                    || seed.area > owner.gap * owner.gap * .2f
-                    || seed.maxX - seed.minX + 1 > owner.gap * .65f
-                    || seed.maxY - seed.minY + 1 > owner.gap * .65f) continue;
-            var recovered =
-                    SeededWholeHeadRecovery.recover(
-                            gray, width, height, owner.gap, seed.centerX, seed.centerY);
-            if (recovered == null) continue;
-            if (rawHeadComponents.stream()
-                    .anyMatch(
-                            existing ->
-                                    existing.area >= owner.gap * owner.gap * .3f
-                                            && Math.abs(existing.centerX - recovered.x())
-                                                    < owner.gap * .8f
-                                            && Math.abs(existing.centerY - recovered.y())
-                                                    < owner.gap * .65f)) continue;
-            rawHeadComponents.removeIf(
-                    existing ->
-                            existing.area < owner.gap * owner.gap * .2f
-                                    && existing.centerX >= recovered.left()
-                                    && existing.centerX <= recovered.right()
-                                    && existing.centerY >= recovered.top()
-                                    && existing.centerY <= recovered.bottom());
-            Component head =
-                    new Component(
-                            recovered.area(),
-                            recovered.left(),
-                            recovered.right(),
-                            recovered.top(),
-                            recovered.bottom(),
-                            recovered.x(),
-                            recovered.y());
-            rawHeadComponents.add(head);
-            recoveredFadedHeads.add(head);
-        }
-        for (Staff staff : staffs)
-            for (FadedNoteheadRecovery.Head recovered :
-                    FadedNoteheadRecovery.find(
-                            labels,
-                            gray,
-                            width,
-                            height,
-                            staff.gap,
-                            Math.round(staff.top - staff.gap),
-                            Math.round(staff.bottom + staff.gap))) {
-                float x = (recovered.left() + recovered.right()) * .5f,
-                        y = (recovered.top() + recovered.bottom()) * .5f;
-                if (rawHeadComponents.stream()
-                        .anyMatch(
-                                head ->
-                                        Math.abs(head.centerX - x) < staff.gap * .8f
-                                                && Math.abs(head.centerY - y) < staff.gap * .65f))
-                    continue;
-                Component head =
-                        new Component(
-                                (recovered.right() - recovered.left() + 1)
-                                        * (recovered.bottom() - recovered.top() + 1),
-                                recovered.left(),
-                                recovered.right(),
-                                recovered.top(),
-                                recovered.bottom(),
-                                x,
-                                y);
-                if (recoveredHookPocket(labels, gray, annotationGray, width, height, head, rawHeadComponents, staff.gap))
-                    continue;
-                rawHeadComponents.add(head);
-                recoveredFadedHeads.add(head);
-                // The recovery requires contrasted gray fill, not a white hollow counter.
-                recoveredFilledFragmentHeads.add(head);
-            }
-        restoreSymbolOvals(rawHeadComponents, recoveredFilledFragmentHeads, staffs, labels,
-                gray, annotationGray, width, height);
-        for (Staff staff : staffs)
-            for (ShadedNoteheadRecovery.Head recovered :
-                    ShadedNoteheadRecovery.find(
-                            labels,
-                            gray,
-                            width,
-                            height,
-                            staff.gap,
-                            Math.round(staff.top - staff.gap * 2),
-                            Math.round(staff.bottom + staff.gap * 2))) {
-                float x = recovered.centerX(), y = recovered.centerY();
-                Component existing = null;
-                for (Component head : rawHeadComponents)
-                    if (Math.abs(head.centerX - x) < staff.gap * .8f
-                            && Math.abs(head.centerY - y) < staff.gap * .65f) {
-                        existing = head;
-                        break;
-                    }
-                if (existing != null) {
-                    if (existing.area >= staff.gap * staff.gap * .55f
-                            || existing.maxX - existing.minX + 1 >= staff.gap * .95f
-                                    && existing.maxY - existing.minY + 1 >= staff.gap * .6f)
-                        continue;
-                    rawHeadComponents.remove(existing);
-                    recoveredFadedHeads.remove(existing);
-                    recoveredFilledFragmentHeads.remove(existing);
-                }
-                // One printed oval can have two disjoint, individually small mask
-                // islands. Consume only fragments wholly enclosed by that proven
-                // oval; a nearby separate note keeps its own noncontained bounds.
-                List<Component> enclosedFragments = new ArrayList<>();
-                for (Component fragment : rawHeadComponents)
-                    if (fragment.area < staff.gap * staff.gap * .55f
-                            && fragment.minX >= recovered.left() - 1
-                            && fragment.maxX <= recovered.right() + 1
-                            && fragment.minY >= recovered.top() - 1
-                            && fragment.maxY <= recovered.bottom() + 1
-                            && Math.abs(fragment.centerX - x) < staff.gap * .8f
-                            && Math.abs(fragment.centerY - y) < staff.gap * .65f)
-                        enclosedFragments.add(fragment);
-                rawHeadComponents.removeAll(enclosedFragments);
-                recoveredFadedHeads.removeAll(enclosedFragments);
-                recoveredFilledFragmentHeads.removeAll(enclosedFragments);
-                Component head =
-                        new Component(
-                                (recovered.right() - recovered.left() + 1)
-                                        * (recovered.bottom() - recovered.top() + 1),
-                                recovered.left(),
-                                recovered.right(),
-                                recovered.top(),
-                                recovered.bottom(),
-                                x,
-                                y);
-                rawHeadComponents.add(head);
-                recoveredFadedHeads.add(head);
-                recoveredFilledFragmentHeads.add(head);
-            }
+        recoverFragmentedAndFadedHeads(labels, gray, annotationGray, width, height, staffs,
+                rawHeadComponents, recoveredFadedHeads, recoveredFilledFragmentHeads);
         List<Component> recoveredPaleChordHeads = new ArrayList<>();
         Map<Component, Component> paleChordRhythmHeads = new HashMap<>();
         for (Staff staff : staffs)
@@ -10202,6 +10034,182 @@ final class OmrScoreInterpreter {
         return new Component((2*rx+1)*(2*ry+1)*3/4,cx-rx,cx+rx,row-ry,row+ry,cx,row);
     }
 
+
+    private static void recoverFragmentedAndFadedHeads(
+            byte[] labels, byte[] gray, byte[] annotationGray, int width, int height,
+            List<Staff> staffs, List<Component> rawHeadComponents,
+            List<Component> recoveredFadedHeads, List<Component> recoveredFilledFragmentHeads) {
+        for (int first = 0; first < rawHeadComponents.size(); first++) {
+            Component a = rawHeadComponents.get(first);
+            Staff owner = nearestHeadStaff(staffs, a.centerY);
+            if (owner == null) continue;
+            for (int second = first + 1; second < rawHeadComponents.size(); second++) {
+                Component b = rawHeadComponents.get(second);
+                if (ClosedHeadFragmentJoiner.tooFar(
+                        a.centerX - b.centerX, a.centerY - b.centerY, owner.gap)) continue;
+                ClosedHeadFragmentJoiner.Box joined =
+                        ClosedHeadFragmentJoiner.join(
+                                gray,
+                                annotationGray,
+                                width,
+                                height,
+                                owner.gap,
+                                new ClosedHeadFragmentJoiner.Box(
+                                        a.minX, a.minY, a.maxX, a.maxY, a.centerX, a.centerY),
+                                new ClosedHeadFragmentJoiner.Box(
+                                        b.minX, b.minY, b.maxX, b.maxY, b.centerX, b.centerY));
+                if (joined == null) continue;
+                Component replacement =
+                        new Component(
+                                a.area + b.area,
+                                joined.left(),
+                                joined.right(),
+                                joined.top(),
+                                joined.bottom(),
+                                joined.x(),
+                                joined.y());
+                recoveredFilledFragmentHeads.remove(a);
+                recoveredFilledFragmentHeads.remove(b);
+                if (joined.filled()) recoveredFilledFragmentHeads.add(replacement);
+                rawHeadComponents.set(first, replacement);
+                rawHeadComponents.remove(second);
+                a = replacement;
+                second--;
+            }
+        }
+        for (Component seed : List.copyOf(rawHeadComponents)) {
+            Staff owner = nearestHeadStaff(staffs, seed.centerY);
+            if (owner == null
+                    || seed.area < 3
+                    || seed.area > owner.gap * owner.gap * .2f
+                    || seed.maxX - seed.minX + 1 > owner.gap * .65f
+                    || seed.maxY - seed.minY + 1 > owner.gap * .65f) continue;
+            var recovered =
+                    SeededWholeHeadRecovery.recover(
+                            gray, width, height, owner.gap, seed.centerX, seed.centerY);
+            if (recovered == null) continue;
+            if (rawHeadComponents.stream()
+                    .anyMatch(
+                            existing ->
+                                    existing.area >= owner.gap * owner.gap * .3f
+                                            && Math.abs(existing.centerX - recovered.x())
+                                                    < owner.gap * .8f
+                                            && Math.abs(existing.centerY - recovered.y())
+                                                    < owner.gap * .65f)) continue;
+            rawHeadComponents.removeIf(
+                    existing ->
+                            existing.area < owner.gap * owner.gap * .2f
+                                    && existing.centerX >= recovered.left()
+                                    && existing.centerX <= recovered.right()
+                                    && existing.centerY >= recovered.top()
+                                    && existing.centerY <= recovered.bottom());
+            Component head =
+                    new Component(
+                            recovered.area(),
+                            recovered.left(),
+                            recovered.right(),
+                            recovered.top(),
+                            recovered.bottom(),
+                            recovered.x(),
+                            recovered.y());
+            rawHeadComponents.add(head);
+            recoveredFadedHeads.add(head);
+        }
+        for (Staff staff : staffs)
+            for (FadedNoteheadRecovery.Head recovered :
+                    FadedNoteheadRecovery.find(
+                            labels,
+                            gray,
+                            width,
+                            height,
+                            staff.gap,
+                            Math.round(staff.top - staff.gap),
+                            Math.round(staff.bottom + staff.gap))) {
+                float x = (recovered.left() + recovered.right()) * .5f,
+                        y = (recovered.top() + recovered.bottom()) * .5f;
+                if (rawHeadComponents.stream()
+                        .anyMatch(
+                                head ->
+                                        Math.abs(head.centerX - x) < staff.gap * .8f
+                                                && Math.abs(head.centerY - y) < staff.gap * .65f))
+                    continue;
+                Component head =
+                        new Component(
+                                (recovered.right() - recovered.left() + 1)
+                                        * (recovered.bottom() - recovered.top() + 1),
+                                recovered.left(),
+                                recovered.right(),
+                                recovered.top(),
+                                recovered.bottom(),
+                                x,
+                                y);
+                if (recoveredHookPocket(labels, gray, annotationGray, width, height, head, rawHeadComponents, staff.gap))
+                    continue;
+                rawHeadComponents.add(head);
+                recoveredFadedHeads.add(head);
+                // The recovery requires contrasted gray fill, not a white hollow counter.
+                recoveredFilledFragmentHeads.add(head);
+            }
+        restoreSymbolOvals(rawHeadComponents, recoveredFilledFragmentHeads, staffs, labels,
+                gray, annotationGray, width, height);
+        for (Staff staff : staffs)
+            for (ShadedNoteheadRecovery.Head recovered :
+                    ShadedNoteheadRecovery.find(
+                            labels,
+                            gray,
+                            width,
+                            height,
+                            staff.gap,
+                            Math.round(staff.top - staff.gap * 2),
+                            Math.round(staff.bottom + staff.gap * 2))) {
+                float x = recovered.centerX(), y = recovered.centerY();
+                Component existing = null;
+                for (Component head : rawHeadComponents)
+                    if (Math.abs(head.centerX - x) < staff.gap * .8f
+                            && Math.abs(head.centerY - y) < staff.gap * .65f) {
+                        existing = head;
+                        break;
+                    }
+                if (existing != null) {
+                    if (existing.area >= staff.gap * staff.gap * .55f
+                            || existing.maxX - existing.minX + 1 >= staff.gap * .95f
+                                    && existing.maxY - existing.minY + 1 >= staff.gap * .6f)
+                        continue;
+                    rawHeadComponents.remove(existing);
+                    recoveredFadedHeads.remove(existing);
+                    recoveredFilledFragmentHeads.remove(existing);
+                }
+                // One printed oval can have two disjoint, individually small mask
+                // islands. Consume only fragments wholly enclosed by that proven
+                // oval; a nearby separate note keeps its own noncontained bounds.
+                List<Component> enclosedFragments = new ArrayList<>();
+                for (Component fragment : rawHeadComponents)
+                    if (fragment.area < staff.gap * staff.gap * .55f
+                            && fragment.minX >= recovered.left() - 1
+                            && fragment.maxX <= recovered.right() + 1
+                            && fragment.minY >= recovered.top() - 1
+                            && fragment.maxY <= recovered.bottom() + 1
+                            && Math.abs(fragment.centerX - x) < staff.gap * .8f
+                            && Math.abs(fragment.centerY - y) < staff.gap * .65f)
+                        enclosedFragments.add(fragment);
+                rawHeadComponents.removeAll(enclosedFragments);
+                recoveredFadedHeads.removeAll(enclosedFragments);
+                recoveredFilledFragmentHeads.removeAll(enclosedFragments);
+                Component head =
+                        new Component(
+                                (recovered.right() - recovered.left() + 1)
+                                        * (recovered.bottom() - recovered.top() + 1),
+                                recovered.left(),
+                                recovered.right(),
+                                recovered.top(),
+                                recovered.bottom(),
+                                x,
+                                y);
+                rawHeadComponents.add(head);
+                recoveredFadedHeads.add(head);
+                recoveredFilledFragmentHeads.add(head);
+            }
+    }
 
     private static void restoreSymbolOvals(List<Component> heads, List<Component> filled, List<Staff> staffs,
             byte[] labels, byte[] ink, byte[] raw, int w, int h) {
@@ -21603,6 +21611,15 @@ final class OmrScoreInterpreter {
                 ? aligned : null;
     }
 
+    // A sloping system can move the header by a full space from the nominal
+    // staff. Require the local F-clef dots and descending tail on both planes.
+    private static boolean trackedBassHeader(Component body, byte[] labels, byte[] gray, byte[] source,
+            int width, int height, Staff staff, float boundary) {
+        return staff.count == 1 && staff.pitchTrack != null && gray != source && sameRaster(gray, source)
+                && provesLocalBassHeader(body, labels, gray, source, width, height,
+                        headerPrintedFrame(staff, body.centerX), boundary);
+    }
+
     /** A curved staff can put the opening F-clef dots in a different local line phase. */
     private static boolean provesLocalBassHeader(
             Component body, byte[] labels, byte[] gray, byte[] source, int width, int height,
@@ -23186,6 +23203,28 @@ final class OmrScoreInterpreter {
         return rawBassClef(body, gray, width, height, frame, true)
                 // In a mottled scan, isolate the darker printed dots and curl from the paper grain.
                 || allowDarkCore && rawBassClef(body, gray, width, height, frame, true, 110);
+    }
+
+    // The measure can start at the meter, after the key. Recover a single F sharp
+    // only when the alto clef, the label and the sharp on both images agree.
+    private static Component insetAltoSharp(byte[] labels, byte[] gray, byte[] source, int w, int h,
+            Staff staff, List<AccidentalCandidate> candidates, float boundary, float firstHead) {
+        float gap = staff.gap;
+        Component found = null;
+        for (var c : candidates) {
+            var sign = c.component;
+            float x = sign.centerX;
+            if (c.label != OmrMeasurePostProcessor.CLEF_OR_KEY || x < boundary - 2 * gap
+                    || x >= firstHead || sign.centerY < staff.top - gap || sign.centerY > staff.bottom + gap
+                    || !isSharpGlyph(labels, w, h, c, gap)) continue;
+            if (found != null || sign.maxX >= boundary || firstHead - x < 3 * gap
+                    || Math.abs(sign.centerY - (staff.bottom - 3.5f * gap)) > .3f * gap
+                    || !SquareAltoClef.besideAlto(gray, source, w, h, x, staff.bottom, gap)
+                    || openingSharpCenter(gray, source, w, h, staff, 7, x - .3f * gap, x + .3f * gap) < 0)
+                return null;
+            found = sign;
+        }
+        return found;
     }
 
     private static int openingSharpCenter(byte[] gray, byte[] source, int width, int height,
@@ -24860,7 +24899,9 @@ final class OmrScoreInterpreter {
                             && (c.maxY - c.minY > staff.gap * 4.5f
                                             && c.maxX - c.minX > staff.gap * 1.1f
                                     || firstInRow
-                                            && rawBassClef(c, labels, gray, width, height, staff))
+                                            && (rawBassClef(c, labels, gray, width, height, staff)
+                                                || trackedBassHeader(c, labels, gray, repeatedSharpSource,
+                                                        width, height, staff, boundary)))
                             && (completeHeaderTreble(c, staff)
                                     || c.centerY > staff.top - staff.gap
                                             && c.centerY < staff.bottom + staff.gap)
@@ -24923,6 +24964,16 @@ final class OmrScoreInterpreter {
                 if (!firstInRow && clef == null && staff.count == 2 && staffs.size() == 2) {
                     if (staff.index == 0) upperHead = firstHead;
                     if (staff.index == 1) lowerHead = firstHead;
+                }
+                if (measureIndex == 0 && firstInRow && staff.count == 1 && clef == null
+                        && firstHead < width && firstHead - boundary >= 2 * staff.gap) {
+                    var sharp = insetAltoSharp(labels, gray, repeatedSharpSource, width, height,
+                            staff, candidates, boundary, firstHead);
+                    if (sharp != null) {
+                        if (headerAccidentals != null) headerAccidentals.add(sharp);
+                        votes.merge(1, 1, Integer::sum);
+                        continue;
+                    }
                 }
                 if (right <= left) continue;
                 if (measureIndex == 0 && firstInRow && staff.count == 2 && staff.index == 0
@@ -61207,17 +61258,30 @@ final class OmrScoreInterpreter {
         for (int y = box.minY; y <= box.maxY; y++) {
             int row = y * width;
             boolean ink = false;
+            int darkest = 255;
             for (int x = box.minX; x <= box.maxX; x++) {
                 if (labels[row + x] == OmrMeasurePostProcessor.NOTEHEAD) return false;
-                if (Math.abs(x - center) <= radius
-                        && ((gray[row + x] & 255) < 185 || (source[row + x] & 255) < 185)) ink = true;
+                if (Math.abs(x - center) <= radius) {
+                    darkest = Math.min(darkest, source[row + x] & 255);
+                    if ((gray[row + x] & 255) < 185 || darkest < 185) ink = true;
+                }
             }
             if (!ink) continue;
+            // A faded rule may cross the prepared ink threshold alone.
+            // Require the original to continue at the same tone on both
+            // sides, darker than the pocket, with a matching staff label.
+            int limit = 185;
+            if (darkest >= 185 && darkest <= 210
+                    && (source[((box.minY + box.maxY) / 2) * width + center] & 255) >= darkest + 20
+                    && (labels[row + center] == OmrMeasurePostProcessor.STAFF
+                            || y > 0 && labels[row - width + center] == OmrMeasurePostProcessor.STAFF
+                            || y + 1 < height && labels[row + width + center] == OmrMeasurePostProcessor.STAFF))
+                limit = darkest + 5;
             int left = 0, right = 0;
             for (int d = 1; d <= flank; d++) {
                 int l = row + box.minX - d, r = row + box.maxX + d;
-                if ((gray[l] & 255) < 185 && (source[l] & 255) < 185) left++;
-                if ((gray[r] & 255) < 185 && (source[r] & 255) < 185) right++;
+                if ((gray[l] & 255) < 185 && (source[l] & 255) < limit) left++;
+                if ((gray[r] & 255) < 185 && (source[r] & 255) < limit) right++;
             }
             if (left < .8f * flank || right < .8f * flank) return false;
             if (first < 0) first = y;
@@ -78818,6 +78882,13 @@ final class OmrScoreInterpreter {
             if (suffix!=null) return suffix;
         }
         var ordinary = ownedHeadPitch(labels, gray, width, height, staff, head);
+        if (!unpitched && staff.printedPhase && staff.pitchTrack == null && staff.clipped == null
+                && staff.ledgerStepOffset == 0 && staff.bowedPair == null && ordinary[1] == staff.pitchGap
+                && ordinary[0] == staff.pitchBottom + staff.pitchSlope * (head.centerX - width * .5f)) {
+            var edge = StaffLocalRules.confirmedOuterSpace(labels, gray, source, width, height,
+                    head.centerX, head.centerY, head.minX, head.maxX, ordinary[0], ordinary[1]);
+            if (edge != null) return edge;
+        }
         if (!unpitched && staff.count == 1 && staff.clipped == null && staff.ledgerStepOffset == 0
                 && ordinary[1] < .965f*staff.gap && head.maxX-head.minX >= ordinary[1]
                 && (staff.pitchTrack == null || !staff.pitchTrack.verifiedAt(head.centerX))) {
@@ -101875,8 +101946,7 @@ final class OmrScoreInterpreter {
         return -1;
     }
 
-    /** A rest inside the repeated notes' own double beam cannot supply their tie. */
-    /** A printed rest in each staff interrupts a repeated attack in a single stem lane. */
+    /** An owned rest can interrupt a repeated attack in a single stem lane. */
     private static List<ScoreNoteEvent> clearTiesAcrossSharedRests(
             List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
         if (rests.isEmpty()) return notes;
@@ -101909,6 +101979,32 @@ final class OmrScoreInterpreter {
         return result == null ? notes : result;
     }
 
+    // The first two attacks of a single beamed line can repeat the same pitch.
+    // A separately owned rest in its own slot breaks the tie even when other
+    // staves keep playing. Require the next subdivision to confirm the spacing.
+    private static boolean interruptedSixteenths(ScoreRestEvent rest, ScoreNoteEvent prior,
+            ScoreNoteEvent current, List<ScoreNoteEvent> notes) {
+        if (rest.staffCount() < 2 || rest.durationBeats() != .25 || prior.stemDirection() != -1
+                || prior.boundaryTies() != 0 || prior.tiedFromPrevious()
+                || current.leadingRestBeats() != 0 || prior.leadingRestBeats() != 0) return false;
+        float step = (current.positionInMeasure() - prior.positionInMeasure()) / 2;
+        if (Math.abs(rest.positionInMeasure() - prior.positionInMeasure() - step) > step * .15f) return false;
+        boolean next = false;
+        for (var n : notes) {
+            if (n.measureIndex() != prior.measureIndex() || n.staffIndex() != prior.staffIndex()
+                    || n.staffCount() != prior.staffCount()) continue;
+            float dx = n.positionInMeasure() - current.positionInMeasure();
+            if (dx > step * 1.2f) continue;
+            if (n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.stemDirection() != -1 || n.beamCount() != 2 || n.tupletDivisor() != 1
+                    || n.augmentationDots() != 0 || n.crossStaffBeam() || n.articulations() != 0) return false;
+            if (n == prior || n == current) continue;
+            if (next || dx < step * .8f) return false;
+            next = true;
+        }
+        return next;
+    }
+
     private static boolean sharesWrittenRestColumn(ScoreRestEvent rest, ScoreNoteEvent prior,
             ScoreNoteEvent current, List<ScoreNoteEvent> notes, List<ScoreRestEvent> rests) {
         if (rest.kind() != ScoreRestEvent.Kind.LITERAL || rest.measureIndex() != current.measureIndex()
@@ -101916,6 +102012,7 @@ final class OmrScoreInterpreter {
                 || rest.durationBeats() != prior.followingRestBeats()
                 || rest.positionInMeasure() <= prior.positionInMeasure() + .018f
                 || rest.positionInMeasure() >= current.positionInMeasure() - .018f) return false;
+        if (interruptedSixteenths(rest, prior, current, notes)) return true;
         for (int staff = 0; staff < rest.staffCount(); staff++) {
             if (staff == rest.staffIndex()) continue;
             int index = staff;
@@ -104304,13 +104401,16 @@ final class OmrScoreInterpreter {
                 && labels != null && labels.length == gray.length) {
             // Include the entire parabolic grid on each requested side and its ink-probe radius.
             float depth = gap * (compact ? 1.61f : 3f);
-            int center = Math.round(centerY);
+            // The parabolic grid interpolates between offset >= .2 and tip >= .12.
+            // Leave rounding slack and include the complete vertical probe radius.
+            float inset = gap * .119f;
+            int[] contrast = strictContrast ? contrastOffsets : null;
             boolean above = requiredSide <= 0 && straightRows.canSupplyVisibleVotes(labels, sampleColumns,
                     Math.max(0, Math.round(centerY - depth) - radius - 1),
-                    Math.min(height - 1, center + radius + 1), gap);
+                    Math.min(height - 1, Math.round(centerY - inset) + radius + 1), gap, contrast);
             boolean below = requiredSide >= 0 && straightRows.canSupplyVisibleVotes(labels, sampleColumns,
-                    Math.max(0, center - radius - 1),
-                    Math.min(height - 1, Math.round(centerY + depth) + radius + 1), gap);
+                    Math.max(0, Math.round(centerY + inset) - radius - 1),
+                    Math.min(height - 1, Math.round(centerY + depth) + radius + 1), gap, contrast);
             if (!above && !below) return false;
             // Keep the original side constraint for any independent strict-contrast retry.
             if (!above) searchSide = 1;
@@ -104374,25 +104474,8 @@ final class OmrScoreInterpreter {
                                         int shade = gray[at] & 255;
                                         if (shade > inkLimit
                                                 || labels[at] == OmrMeasurePostProcessor.NOTEHEAD) continue;
-                                        if (strictContrast && shade > 125) {
-                                            int paper = 0;
-                                            for (int distance : contrastOffsets) {
-                                                if (yy >= distance)
-                                                    paper =
-                                                            Math.max(
-                                                                    paper,
-                                                                    gray[(yy - distance) * width + x]
-                                                                            & 255);
-                                                if (yy + distance < height)
-                                                    paper =
-                                                            Math.max(
-                                                                    paper,
-                                                                    gray[(yy + distance) * width + x]
-                                                                            & 255);
-                                                if (paper >= shade + 20) break;
-                                            }
-                                            if (paper < shade + 20) continue;
-                                        }
+                                        if (strictContrast && !DenseTieArcContinuity.contrasted(
+                                                gray, width, height, at, yy, shade, contrastOffsets)) continue;
                                         // Semantic staff bands can cover a curved tie crest. Raw
                                         // straight rules stay occluded; the remaining thin stroke
                                         // must independently pass the returning-curve checks.

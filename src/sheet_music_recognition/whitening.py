@@ -129,16 +129,23 @@ class PaperBackgroundWhitening:
         paper = cv2.resize(paper, (width, height), interpolation=cv2.INTER_LINEAR)
         contrast = cv2.resize(contrast, (width, height), interpolation=cv2.INTER_LINEAR)
         # Reuse the resized paper field as scratch after its values are consumed.
-        paper *= 255
-        ink = np.divide(gray, paper, out=paper)
-        np.subtract(1, ink, out=ink)
-        np.maximum(0, ink, out=ink)
-        corrected = np.divide(ink, contrast, out=ink)
-        np.subtract(1, corrected, out=corrected)
-        corrected *= 255
-        np.rint(corrected, out=corrected)
-        np.clip(corrected, 0, 255, out=corrected)
-        output = corrected.astype(np.uint8)
+        # Apply the pointwise operations in cache-sized strips. Resizing stays
+        # page-wide so interpolation and field coordinates do not change.
+        output = np.empty(gray.shape, dtype=np.uint8)
+        rows = max(1, 262_144 // width)
+        for start in range(0, height, rows):
+            band = slice(start, start + rows)
+            ink = paper[band]
+            ink *= 255
+            np.divide(gray[band], ink, out=ink)
+            np.subtract(1, ink, out=ink)
+            np.maximum(0, ink, out=ink)
+            np.divide(ink, contrast[band], out=ink)
+            np.subtract(1, ink, out=ink)
+            ink *= 255
+            np.rint(ink, out=ink)
+            np.clip(ink, 0, 255, out=ink)
+            output[band] = ink
         self._darken_faded_ink(output, labels, kernel, in_place=True)
         return self._result(gray, output, raw_hash)
 

@@ -283,6 +283,7 @@ final class TupletNumeralInk {
         if (!anyInk) return new Window(pixels, ww, hh, left, top, possibleEdges);
         boolean changed = ruleEdges && possibleEdges
                 && levelRuleEdges(pixels, ww, hh, maxEdgeStroke, occupancy, false);
+        boolean preserveInk = !ruleEdges && possibleEdges;
         int maxLevelStroke = Math.max(2, Math.round(gap * .23f));
         for (int y = firstLevelRow; y < hh - 1; y++) {
             if (occupancy[y] < minimum) continue;
@@ -299,8 +300,10 @@ final class TupletNumeralInk {
                     if (crossing == 0) {
                         for (int at = above + ww + x; at < below; at += ww) {
                             if (pixels[at] != 0) continue;
-                            pixels[at] = ERASED_RULE;
-                            changed = true;
+                            // Distinct level runs have a non-rule row between them.
+                            // Only a pending edge check can still need the old ink.
+                            pixels[at] = preserveInk ? ERASED_RULE : PAPER;
+                            changed |= preserveInk;
                         }
                     }
                 }
@@ -312,7 +315,7 @@ final class TupletNumeralInk {
         if (!ruleEdges && possibleEdges)
             possibleEdges = levelRuleEdges(pixels, ww, hh, maxEdgeStroke, occupancy, true);
         if (changed) restorePaper(pixels);
-        removeSlopedRules(pixels, ww, hh, gap);
+        removeSlopedRules(pixels, ww, hh, gap, occupancy);
         return new Window(pixels, ww, hh, left, top, possibleEdges);
     }
 
@@ -379,32 +382,56 @@ final class TupletNumeralInk {
     }
 
     private static void removeSlopedRules(byte[] pixels, int w, int h, float gap) {
+        removeSlopedRules(pixels, w, h, gap, null);
+    }
+
+    private static void removeSlopedRules(byte[] pixels, int w, int h, float gap, int[] scratch) {
         int max = levelRuleThickness(gap);
         int first = max + 2, end = h - max - 2;
         if (first >= end || w <= 2) return;
         int missingLimit = w - (int) Math.ceil(w * .90f);
         int lastValidRow = h - 1 - max;
         if (tooFewInkColumns(pixels, w, max, lastValidRow, missingLimit)) return;
-        // The central 32 columns project at most two rows away, at every slope.
-        // A column empty throughout this band must miss at all eight angles.
-        // Paper is 255 and ink is zero. AND the low bits of five rows so
-        // only columns with no ink contribute to the missing count.
+        // A projected rule stays within two rows of its center over 32
+        // columns, or three rows over 64. A column white throughout this
+        // band must miss at all eight slopes. Reuse the spent row counts.
         int[] possible = null;
-        if (w >= 32 && missingLimit < 24 && end - first >= 10) {
-            possible = new int[h];
-            int x0 = (w - 32) / 2;
-            int r0 = 0, r1 = 0, r2 = 0, r3 = 0, count = 0;
-            for (int y = first - 2; y < end + 2; y++) {
-                int bits = 0;
+        // For a 64-column span the farthest offset is 3.25 rows.
+        // Keep float rounding below 0.25 when adding it to the center.
+        if (w >= 32 && missingLimit < 56 && end - first >= 10 && (missingLimit < 24 || h < (1 << 22))) {
+            possible = scratch != null ? scratch : new int[h];
+            boolean wide = missingLimit >= 24;
+            int span = wide ? 64 : 32, radius = wide ? 3 : 2;
+            int x0 = (w - span) / 2;
+            long r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0;
+            int count = 0;
+            for (int y = first - radius; y < end + radius; y++) {
                 int from = y * w + x0;
-                for (int at = from; at < from + 32; at++)
-                    bits = (bits << 1) | (pixels[at] & 1);
-                if (y >= first + 2 && Integer.bitCount(bits & r0 & r1 & r2 & r3) <= missingLimit)
-                    possible[count++] = y - 2;
-                r0 = r1;
-                r1 = r2;
-                r2 = r3;
-                r3 = bits;
+                long bits = 0;
+                // Output indices trail the input row, so a zero count is
+                // still a reliable promise of white paper after erasure.
+                if (scratch != null && scratch[y] == 0) {
+                    bits = wide ? -1L : 0xffffffffL;
+                } else if (PackedRasterBytes.PREFER_PACKED_TUPLET_WINDOW) {
+                    // Gather each binary paper byte's low bit into one byte.
+                    for (int at = from; at < from + span; at += Long.BYTES) {
+                        long paper = PackedRasterBytes.readLittleEndian(pixels, at) & ONE_PER_BYTE;
+                        bits = (bits << 8) | ((paper * 0x0102040810204080L) >>> 56);
+                    }
+                } else {
+                    for (int at = from; at < from + span; at++)
+                        bits = (bits << 1) | (pixels[at] & 1);
+                }
+                long missing = bits & r0 & r1 & r2 & r3;
+                if (wide) missing &= r4 & r5;
+                if (y >= first + radius && Long.bitCount(missing) <= missingLimit)
+                    possible[count++] = y - radius;
+                r5 = r4;
+                r4 = r3;
+                r3 = r2;
+                r2 = r1;
+                r1 = r0;
+                r0 = bits;
             }
             if (count == 0) return;
             first = 0;
@@ -499,7 +526,18 @@ final class TupletNumeralInk {
             int missingLimit) {
         int first = top * width, last = bottom * width;
         int needed = width - missingLimit;
-        for (int x = 0; x < width; x++) {
+        int x = 0;
+        for (; PackedRasterBytes.PREFER_PACKED_TUPLET_WINDOW && x <= width - Long.BYTES; x += Long.BYTES) {
+            long empty = ONE_PER_BYTE;
+            for (int at = first + x; at <= last + x && empty != 0; at += width)
+                empty &= PackedRasterBytes.readLittleEndian(pixels, at);
+            int missing = Long.bitCount(empty);
+            missingLimit -= missing;
+            if (missingLimit < 0) return true;
+            needed -= Long.BYTES - missing;
+            if (needed <= 0) return false;
+        }
+        for (; x < width; x++) {
             int end = last + x, at = first + x;
             while (at <= end && pixels[at] != 0) at += width;
             if (at <= end) {

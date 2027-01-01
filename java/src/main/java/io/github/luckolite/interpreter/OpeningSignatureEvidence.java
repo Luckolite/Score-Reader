@@ -133,9 +133,37 @@ final class OpeningSignatureEvidence {
             for (int x = from; x <= to; x++) if ((gray[y*w+x]&255)<175) ink++;
             if (ink < .75*(to-from)) continue;
             int mark = bowl(labels, gray, w, from, to, y, g);
-            if (mark != 0) return mark;
+            if (mark != 0) {
+                // A neighboring staff rule may also run through one of the figures.
+                int left = Math.abs(mark);
+                if (stackedFigures(labels, gray, w, left, y, g)
+                        || Math.abs(y - center) > .5f*g
+                                && stackedFigures(labels, gray, w, left, center, g)) return 0;
+                return mark;
+            }
         }
-        return cutStroke(labels, gray, w, edge, center, g);
+        int cut = cutStroke(labels, gray, w, edge, center, g);
+        if (cut == 0) return 0;
+        int left = Math.max(from, -cut - Math.round(.72f*g));
+        return stackedFigures(labels, gray, w, left, center, g) ? 0 : cut;
+    }
+
+    // The inner halves of two stacked digits can form a convincing C. Unlike
+    // the narrow cut-time stroke, both figures extend into the outer spaces.
+    private static boolean stackedFigures(byte[] labels, byte[] gray, int width, int left, int center, float gap) {
+        int right = Math.min(width, left + Math.round(1.5f*gap));
+        for (int side = -1; side <= 1; side += 2) {
+            int ink = 0;
+            for (int dy = Math.round(1.5f*gap); dy <= 1.85f*gap; dy++) {
+                int row = center + side*dy;
+                if (row < 0 || row >= gray.length / width) return false;
+                int base = row*width;
+                for (int x = left; x < right; x++)
+                    if (labels[base+x] == SYMBOL && (gray[base+x]&255) < 175) ink++;
+            }
+            if (ink < gap*gap*.035f) return false;
+        }
+        return true;
     }
 
     // A thick center stroke can fill the hollow tested below. The two

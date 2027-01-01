@@ -113,6 +113,22 @@ public class DetachedRisingSlurTest {
         return gray;
     }
 
+    @Test public void aSlopedBeamMeetingAStaffRuleDoesNotMakeABow() {
+        for (int side : new int[] {-1, 1}) {
+            byte[] gray = new byte[W * H];
+            Arrays.fill(gray, (byte) 240);
+            for (int x = 0; x < W; x++) {
+                gray[TIP * W + x] = gray[(TIP + 1) * W + x] = 50;
+            }
+            for (int y = TIP - 48; y <= TIP; y++) gray[y * W + X] = 20;
+            for (int dx = 0; dx < 64; dx++) {
+                int center = TIP - 3 + Math.round(.12f * (dx - 6));
+                for (int y = center - 3; y <= center + 4; y++) gray[y * W + X + side * dx] = 25;
+            }
+            assertFalse(DetachedRisingSlur.bowedAcrossTip(gray, W, H, X, TIP, GAP, 1));
+        }
+    }
+
     @Test public void longTiltedBowMustTurnAndReachBothSides() {
         byte[] ink = acrossTip(true);
         assertTrue(DetachedRisingSlur.bowedAcrossTip(ink, W, H, X, TIP, GAP, 1));

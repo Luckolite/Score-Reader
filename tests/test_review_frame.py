@@ -7,7 +7,7 @@ import unittest
 import numpy as np
 
 from sheet_music_recognition.reader import Interpreter
-from sheet_music_recognition.review_frame import raw_preview_trailer
+from sheet_music_recognition.review_frame import raw_preview_registration, raw_preview_trailer
 
 
 class ReviewFrameTest(unittest.TestCase):
@@ -17,6 +17,18 @@ class ReviewFrameTest(unittest.TestCase):
         labels, bounds = Interpreter._observed_prediction(gray, np.ones_like)
         self.assertEqual((36, 0, 604, 550), bounds)
         self.assertEqual((604 - 36) * 550, int(labels.sum()))
+
+    def test_each_packet_uses_the_current_preview_and_preserves_plane_validation(self):
+        preview = np.zeros((5, 10), np.uint8)
+        retry = np.ones((10, 20), np.uint8)
+        bounds = (0, 0, 10, 5), (0, 0, 20, 10)
+        for value in (0, 255):
+            preview[0, 0] = value
+            parent, trailer = raw_preview_registration(4, preview, retry, retry, retry, *bounds)
+            self.assertEqual(hashlib.sha256(preview).digest(), parent)
+            self.assertEqual(hashlib.sha256(parent + trailer[:-32] + retry.tobytes() * 3).digest(), trailer[-32:])
+        with self.assertRaises(ValueError):
+            raw_preview_registration(4, preview, retry, retry[:, ::-1], retry, *bounds)
 
     def test_registration_binds_parent_header_and_aligned_planes(self):
         before = np.zeros((5, 10), np.uint8)

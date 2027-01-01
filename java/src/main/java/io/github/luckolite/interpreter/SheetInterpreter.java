@@ -1711,6 +1711,7 @@ public final class SheetInterpreter {
         complete = DottedCompoundEntrances.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = CompoundClosingVoices.apply(complete, inheritedMeter, gray, annotationGray, width, height, physicalStaffs);
         complete = EnsembleRestColumns.retainRaisedEighth(complete, staffs, height);
+        complete = BeamedStaffRests.apply(complete, gray, annotationGray, width, height, staffs);
         complete = ScoreSharedUnison.capture(complete, gray, annotationGray, width, height);
         complete = PrintedLeftHandPizzicato.capture(complete, words, gray, annotationGray, width, height);
         var printedBraces = MixedStaffBrace.exportProof(tieBraces, geometry.sourceTracks(),

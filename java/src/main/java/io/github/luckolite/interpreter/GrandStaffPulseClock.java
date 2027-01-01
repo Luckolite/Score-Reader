@@ -1539,6 +1539,120 @@ final class GrandStaffPulseClock {
     }
 
 
+    // When every staff accounts for the whole bar, keep engraved spacing from
+    // stretching a short rest. Require independently aligned time columns.
+    static void alignedRestColumns(List<ScoreNoteEvent> row, List<ScoreRestEvent> rests,
+            int beats, Map<ScoreNoteEvent, Placement> out) {
+        if (beats < 2 || beats > 6 || row.size() < 5 || row.size() > 64 || rests.size() > 24) return;
+        int count = row.get(0).staffCount();
+        if (count < 2 || count > 3) return;
+        boolean shortRest = false;
+        for (var r : rests) {
+            if (r.staffCount() != count || r.staffIndex() < 0 || r.staffIndex() >= count
+                    || r.kind() != ScoreRestEvent.Kind.LITERAL) return;
+            shortRest |= r.durationBeats() == .5 || r.durationBeats() == .25;
+        }
+        if (!shortRest) return;
+        for (var n : row)
+            if (n.staffCount() != count || n.staffIndex() < 0 || n.staffIndex() >= count
+                    || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                    || n.tupletDivisor() != 1 || n.crossStaffBeam() || n.tiedFromPrevious()
+                    || n.stemDirection() == 0 || n.beamCount() == 0 && n.unbeamedDurationBeats() <= 0
+                    || ScoreNoteTiming.grace(n) || NoteOrnament.tremoloBeams(n.articulations()) != 0
+                    || out.containsKey(n)) return;
+        Lane[] lanes = new Lane[count];
+        for (int i = 0; i < count; i++) lanes[i] = new Lane();
+        var order = new ArrayList<Integer>(row.size() + rests.size());
+        for (int i = 0; i < row.size(); i++) order.add(i);
+        for (int i = 0; i < rests.size(); i++) order.add(~i);
+        order.sort(Comparator.comparingDouble(i -> i < 0 ? rests.get(~i).positionInMeasure()
+                : row.get(i).positionInMeasure()));
+        for (int i : order) {
+            if (i < 0) {
+                var r = rests.get(~i);
+                lanes[r.staffIndex()].add(r.positionInMeasure(), r.durationBeats(), -1, ~i);
+            } else {
+                var n = row.get(i);
+                lanes[n.staffIndex()].add(n.positionInMeasure(), ScoreNoteTiming.writtenDurationBeats(n), i, -1);
+            }
+        }
+        float[] left = new float[4 * beats], right = new float[4 * beats];
+        int[] hands = new int[left.length];
+        for (int hand = 0; hand < count; hand++) {
+            var lane = lanes[hand];
+            if (!lane.fills(beats) || lane.attacks.get(0).x > .2f) return;
+            int tick = 0;
+            double silence = 0, following = 0;
+            for (var a : lane.attacks) {
+                if (a.length < .25 || a.length * 4 != Math.rint(a.length * 4)) return;
+                // Note-level rest hints describe the same printed silence.
+                // Do not count it twice or discard a contradictory hint.
+                if (a.rest >= 0) silence += a.length;
+                else {
+                    if (following > silence) return;
+                    following = 0;
+                    int stem = row.get(a.owners.get(0)).stemDirection();
+                    for (int id : a.owners) {
+                        var n = row.get(id);
+                        if (n.stemDirection() != stem || n.leadingRestBeats() > silence) return;
+                        following = Math.max(following, n.followingRestBeats());
+                    }
+                    silence = 0;
+                }
+                // Compare the full column envelope. Three pairwise-close
+                // neighbors can otherwise drift farther than one chord.
+                float end = a.owners.isEmpty() ? a.x : row.get(a.owners.get(a.owners.size() - 1)).positionInMeasure();
+                left[tick] = hands[tick] == 0 ? a.x : Math.min(left[tick], a.x);
+                right[tick] = Math.max(right[tick], end);
+                // A leading rest is centered on a different glyph than the held
+                // chord. Allow a little more drift only for that first column.
+                if (right[tick] - left[tick] > .018f && !(tick == 0 && count == 2
+                        && right[tick] - left[tick] <= .020f
+                        && (underHold(lanes[0], lanes[1]) || underHold(lanes[1], lanes[0])))) return;
+                hands[tick] |= 1 << hand;
+                tick += (int) (4 * a.length);
+            }
+            if (following > silence || silence == beats) return;
+        }
+        // A different written onset must advance in print too. Each staff
+        // needs a shared column beyond the opening downbeat.
+        int all = (1 << count) - 1, anchored = 0;
+        float previous = -1;
+        for (int i = 0; i < left.length; i++) {
+            if (hands[i] == 0) continue;
+            if (left[i] - previous < .018f) return;
+            previous = right[i];
+            if (i > 0 && Integer.bitCount(hands[i]) > 1) anchored |= hands[i];
+        }
+        if (anchored != all && !(count == 2 && (underHold(lanes[0], lanes[1])
+                || underHold(lanes[1], lanes[0])))) return;
+        for (var lane : lanes) {
+            double time = 0;
+            for (var a : lane.attacks) {
+                for (int i : a.owners) out.put(row.get(i), new Placement(time, a.length, beats));
+                time += a.length;
+            }
+        }
+    }
+
+    // With no second shared onset, require a complete beamed line between
+    // rests under a held chord. The chord change must fall inside the final
+    // silence, and the column checks above must agree with that order.
+    private static boolean underHold(Lane moving, Lane held) {
+        if (held.attacks.size() != 2 || moving.attacks.size() < 5) return false;
+        var first = held.attacks.get(0);
+        var last = moving.attacks.get(moving.attacks.size() - 1);
+        if (first.owners.size() < 2 || held.attacks.get(1).owners.size() < 2
+                || first.length < 2 || moving.attacks.get(0).rest < 0
+                || moving.attacks.get(0).length != .25 || last.rest < 0
+                || last.length < 1 || moving.span - last.length >= first.length) return false;
+        for (int i = 1; i < moving.attacks.size() - 1; i++) {
+            var a = moving.attacks.get(i);
+            if (a.rest >= 0 || a.length != .25 && a.length != .5) return false;
+        }
+        return true;
+    }
+
     // When the staves interlock, a missing rest must not pull the next
     // attack backwards. Require every subdivision to be visible in at
     // least one hand and confirm the pulse against printed rests.
@@ -2997,6 +3111,14 @@ final class GrandStaffPulseClock {
             for (int hand = 0; hand < 2; hand++)
                 repeatedChordLane(entry.getValue(), rests.getOrDefault(bar, List.of()),
                         hand, meter == null ? 0 : span, result);
+            if (meter != null && rests.containsKey(bar) && bar >= 0 && bar < score.measures().size()
+                    && score.measures().get(bar).cadenceQuarterBeats() == 0) {
+                // The rest clock uses whole quarter beats. Never round a bar such as 9/8.
+                if (meter.denominator() == 4)
+                    alignedRestColumns(entry.getValue(), rests.get(bar), meter.numerator(), result);
+                else if (meter.denominator() == 8 && meter.numerator() % 2 == 0)
+                    alignedRestColumns(entry.getValue(), rests.get(bar), meter.numerator() / 2, result);
+            }
             if (!rests.containsKey(bar)) {
                 if ((meter == null || meter.numerator() == 3 && meter.denominator() == 8)
                         && bar >= 0 && bar < score.measures().size()

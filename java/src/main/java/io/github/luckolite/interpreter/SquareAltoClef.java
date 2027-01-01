@@ -287,11 +287,21 @@ final class SquareAltoClef {
     // Follow the two uprights through a sheared photograph. Both rasters must
     // show the same separated strokes, mirrored lobes and clear staff margins.
     static boolean slantedAlto(byte[] gray, byte[] source, int w, int h, float first, float bottom, float gap) {
+        return slantedAlto(gray, source, w, h, first, bottom, gap, 14, 2);
+    }
+
+    // A single signature sign is adjacent to the clef, unlike a later accidental.
+    static boolean besideAlto(byte[] gray, byte[] source, int w, int h, float x, float bottom, float gap) {
+        return source != gray && slantedAlto(gray, source, w, h, x, bottom, gap, 4, 2.75f);
+    }
+
+    private static boolean slantedAlto(byte[] gray, byte[] source, int w, int h, float first,
+            float bottom, float gap, float far, float near) {
         if (gray == null || source == null || gray.length != (long) w * h || source.length != gray.length
                 || !(gap >= 10 && gap <= 40 && first > 2 * gap && first < w)) return false;
         float mid = bottom - 2 * gap;
-        int start = Math.max(Math.round(.7f * gap), Math.round(first - 14 * gap));
-        int end = Math.min(Math.round(first - 2 * gap), w - Math.round(3 * gap));
+        int start = Math.max(Math.round(.7f * gap), Math.round(first - far * gap));
+        int end = Math.min(Math.round(first - near * gap), w - Math.round(3 * gap));
         for (int phase = -3; phase <= 3; phase++) {
             int y = Math.round(mid + phase * .1f * gap);
             if (y < 2.5f * gap || y + 2.5f * gap >= h) continue;

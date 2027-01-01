@@ -135,6 +135,25 @@ class RecognitionReviewTest(unittest.TestCase):
         self.assertEqual((result["width"], result["height"]), (1024, 50))
         self.assertEqual(result["paperWhitening"]["decoderRasterSha256"], digest)
 
+    def test_contrast_retry_preserves_every_tone_before_prediction(self):
+        from tempfile import TemporaryDirectory
+
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine._model_path = 'custom'
+        gray = np.tile(np.arange(256, dtype=np.uint8), (128, 1))
+        worker = Mock()
+        worker.predict.return_value = np.zeros_like(gray)
+        worker.paper_whitening.correct.return_value = WhiteningResult(gray, False, "raw", "raw")
+        labels = np.zeros_like(gray)
+        labels[:, 113] = 4
+        with TemporaryDirectory() as folder:
+            source, target = Path(folder, "source"), Path(folder, "target")
+            source.write_bytes(bytes(32) + struct.pack(">ii", 256, 128)
+                               + gray.tobytes() + labels.tobytes() + gray.tobytes())
+            self.assertTrue(engine._write_contrast_roster(worker, source, target, [(0, 256, 256, 128)]))
+        expected = (25 + (gray.astype(np.float32) - 113) * (220 / (230 - 113))).clip(0, 255)
+        np.testing.assert_array_equal(worker.predict.call_args.args[0], expected.astype(np.uint8))
+
     def test_faint_system_retries_once_and_only_changes_detection_input(self):
         from PIL import Image
 

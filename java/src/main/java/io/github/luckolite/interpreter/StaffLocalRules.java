@@ -25,6 +25,24 @@ final class StaffLocalRules {
                 : confirmedPhase(prepared, source, width, height, x, y, headLeft, headRight, floor, gap, 7.3f, nominalSlope);
     }
 
+    // Spacing error accumulates at the outer rules. An occluded estimate alone
+    // cannot supersede the printed frame. Require the same exterior space from
+    // a complete five-rule fit on both sides of the head and both image planes.
+    static float[] confirmedOuterSpace(byte[] labels, byte[] prepared, byte[] source, int w, int h,
+            float x, float y, int left, int right, float bottom, float gap) {
+        float step = 2 * (bottom - y) / gap;
+        if (!(step >= 8.25f && step < 8.5f || step > -.5f && step <= -.25f)
+                || gap < 9 || gap > 32) return null;
+        int target = step > 8 ? 9 : -1;
+        var partial = localOccludedRules(labels, prepared, w, h, x, left, right, bottom, gap);
+        if (partial == null || Math.abs(2 * (partial[0] - y) / partial[1] - target) > .2f) return null;
+        var fit = confirmedCurvedPhase(prepared, source, w, h, x, y, left, right, bottom, gap, 0);
+        if (fit == null || !Float.isFinite(fit.slope()) || Math.abs(fit.bottom() - partial[0]) > .12f * gap
+                || Math.abs(fit.gap() - partial[1]) > .035f * gap
+                || Math.abs(2 * (fit.bottom() - y) / fit.gap() - target) > .2f) return null;
+        return new float[] {fit.bottom(), fit.gap()};
+    }
+
     // A curved staff can flatten or reverse before the right barline.
     // Require a five-rule fit in both planes that disagrees with the tangent.
     static float[] closingUpperTrack(byte[] prepared, byte[] raw, int w, int h, float x, float y,

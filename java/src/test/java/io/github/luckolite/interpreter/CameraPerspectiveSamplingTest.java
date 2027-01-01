@@ -71,6 +71,31 @@ public class CameraPerspectiveSamplingTest {
         }
     }
 
+    @Test public void obliqueSamplesMatchScalarInterpolationAcrossBothPlanes() {
+        int w = 97, h = 141, outW = 125, outH = 189;
+        var frame = CameraPerspective.fromRollCorners(new CameraPerspective.Point(-.015, .07),
+                new CameraPerspective.Point(.86, .01), new CameraPerspective.Point(1.014, .97),
+                new CameraPerspective.Point(.09, .91), outW, outH);
+        byte[] labels = new byte[w * h], gray = new byte[w * h], prepared = new byte[w * h];
+        for (int i = 0; i < labels.length; i++) {
+            labels[i] = (byte) (1 + i % 5);
+            gray[i] = (byte) (i * 131);
+            prepared[i] = (byte) (i * 73);
+        }
+        var page = frame.rectify(labels, gray, prepared, w, h);
+        var crop = frame.crop(gray, w, h, outW);
+        assertArrayEquals(page.gray(), crop.gray());
+        for (int y = 0; y < outH; y++) for (int x = 0; x < outW; x++) {
+            var p = frame.source((x + .5) / outW, (y + .5) / outH);
+            double px = p.x() * w - .5, py = p.y() * h - .5;
+            int i = y * outW + x, sx = (int) Math.floor(px + .5), sy = (int) Math.floor(py + .5);
+            int label = sx < 0 || sx >= w || sy < 0 || sy >= h ? 0 : labels[sy * w + sx];
+            assertEquals(label, page.labels()[i]);
+            assertEquals(CameraPerspective.interpolate(gray, w, h, px, py), page.gray()[i]);
+            assertEquals(CameraPerspective.interpolate(prepared, w, h, px, py), page.corrected()[i]);
+        }
+    }
+
     private static byte[] filled(int value) {
         byte[] pixels = new byte[WIDTH * HEIGHT];
         Arrays.fill(pixels, (byte) value);

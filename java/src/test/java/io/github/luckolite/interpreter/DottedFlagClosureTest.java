@@ -201,4 +201,40 @@ public class DottedFlagClosureTest {
         var longer = page.withMeterChanges(List.of(new ScoreMeterChange(0, 3, 8)));
         assertSame(longer, DottedFlagClosure.shortFlags(longer, labels, ink, W, H, line));
     }
+
+    private void downFlag(int x, int flags) {
+        for (int y = 110; y <= 180; y++) ink[y * W + x - 11] = 0;
+        for (int f = 0; f < flags; f++)
+            for (int dx = 1; dx <= 19; dx++)
+                for (int i = 0; i < 10; i++)
+                    ink[(170 - 20 * f - Math.round(.75f * dx) + i) * W + x - 11 + dx] = 0;
+    }
+
+    private ScorePageInterpretation dottedPair(boolean tied, int beats) {
+        var line = List.of(new PlayingTechniqueDetector.Staff(90, 170, 20, 0, 1));
+        var notes = List.of(
+                new ScoreNoteEvent(0, .15f, 6, 0, 1, 110f / H, false, 0, 0, 2, 1).withStemDirection(-1),
+                new ScoreNoteEvent(0, .5f, 6, 0, 1, 110f / H, tied, 1, 0, 2, 1).withStemDirection(-1),
+                new ScoreNoteEvent(0, .8f, 6, 0, 1, 110f / H, false, 0, 2, 2, 0).withStemDirection(-1));
+        var page = new ScorePageInterpretation(List.of(new MeasureRegion(0, 1, 0, 1)), notes)
+                .withMeterChanges(List.of(new ScoreMeterChange(0, beats, 4)));
+        return DottedFlagClosure.shortFlags(page, new byte[ink.length], ink, W, H, line);
+    }
+
+    @Test public void aDottedEighthNeedsItsOwnFlagAndTheSeparateSixteenth() {
+        downFlag(200, 0);
+        downFlag(320, 2);
+        assertEquals(0, dottedPair(false, 2).notes().get(1).beamCount());
+        downFlag(200, 1);
+        assertEquals(0, dottedPair(true, 2).notes().get(1).beamCount());
+        assertEquals(0, dottedPair(false, 3).notes().get(1).beamCount());
+        var notes = dottedPair(false, 2).notes();
+        assertEquals(1, notes.get(1).beamCount());
+        assertEquals(.75, ScoreNoteTiming.writtenDurationBeats(notes.get(1)), 0);
+        assertEquals(2, notes.get(2).beamCount());
+        Arrays.fill(ink, (byte) 255);
+        downFlag(200, 1);
+        downFlag(320, 1);
+        assertEquals(0, dottedPair(false, 2).notes().get(1).beamCount());
+    }
 }

@@ -38,6 +38,7 @@ from .runtime import (
     ready_page_decoder,
     release_inference_runtime as _release_inference_runtime,
     run_page_decoder,
+    single_page_jvm_args,
 )
 from .whitening import PaperBackgroundWhitening, WhiteningResult, MODEL_SHA256 as PAPER_FIELD_SHA256, RASTER_POLICY
 
@@ -456,7 +457,7 @@ class Interpreter:
             elif mode == "joint":
                 previous_mix = (mix_path, _tile_decoder.WINDOW, column)
         if (mix_path is not None and sys.platform == "win32" and self.edge is _tile_edges()
-                and ch == cw == 320 and len(rows) * len(columns) >= 48):
+                and ch == cw == 320 and len(rows) * len(columns) >= 20):
             from . import _mixed_tile_decoder
 
             mixed = _mixed_tile_decoder.predict(self, gray, rows, columns, mix_path, previous_mix)
@@ -500,6 +501,10 @@ class Interpreter:
         bundled = getattr(self, "model_sha256", None) == MODEL_SHA256
         known_white = (bundled and getattr(self, "_sparse_pairs_enabled", False)
                        and type(self.runtime).__module__ == "ai_edge_litert.interpreter")
+        # Only the qualified model guarantees background for exact white.
+        if (known_white and gray[0, 0] == 255 and gray[::64, ::64].min() == 255
+                and gray.min() == 255):
+            return labels
         tensor_view = getattr(self.runtime, "tensor", None) if bundled else None
         if tensor_view is None:
             staging = np.empty((1, 3, 320, 320), dtype=np.float32)
@@ -554,16 +559,14 @@ class Interpreter:
                     cached = entry[1]
                     if keep:
                         repeated[key] = entry
-                elif keep:
-                    pixels = tile.copy(order="C")
             if cached is not None:
                 prediction = cached
             elif known_white and not pairs and tile[0, 0] == 255 and tile.min() == 255:
                 np.copyto(labels[region], 0, where=wins)
                 continue
             else:
-                if pixels is not None:
-                    tile = pixels
+                if plan is not None and keep:
+                    pixels = tile = tile.copy(order="C")
                 pair = pairs.get(index)
                 if pair is not None:
                     partner, first_box, second_box = pair
@@ -677,7 +680,9 @@ class Interpreter:
                         and not prepared.annotations.get("tabWords")):
                     # Keep the decoded preview available for a review of a large page.
                     try:
-                        pipe = stack.enter_context(_decoder_pipe([java_executable(), "-Xmx1g"], self.jar))
+                        java = java_executable()
+                        options = single_page_jvm_args(java, prepared.gray.size)
+                        pipe = stack.enter_context(_decoder_pipe([java, "-Xmx1g", *options], self.jar))
                     except OSError:
                         pass
                 if pipe is not None:
@@ -955,7 +960,10 @@ class Interpreter:
                 gray = np.fromfile(stream, np.uint8, size).reshape(height, width)
                 labels = np.fromfile(stream, np.uint8, size).reshape(height, width)
                 stream.seek(size, 1)
-                prepared = (25 + (gray.astype(np.float32) - low) * (220 / (high - low))).clip(0, 255).astype(np.uint8)
+                # Map the 256 possible tones with the same float32 arithmetic.
+                levels = np.arange(256, dtype=np.float32)
+                lookup = (25 + (levels - low) * (220 / (high - low))).clip(0, 255).astype(np.uint8)
+                prepared = lookup[gray]
                 mask = self._predict_review(worker, prepared)
                 changed |= not np.array_equal(mask, labels)
                 paper = worker.paper_whitening.correct(gray, mask)
@@ -1160,14 +1168,21 @@ class Interpreter:
                     paper = worker.paper_whitening.correct(review, mask)
                     response = Path(folder) / "review.bin"
                     with response.open("xb") as stream:
-                        stream.write(hashlib.sha256(memoryview(review_source)).digest())
-                        stream.write(struct.pack(">i", review.shape[0]))
-                        for raster in (review, mask, paper.decoder_gray):
-                            stream.write(memoryview(np.ascontiguousarray(raster)))
+                        decoder_plane = np.ascontiguousarray(paper.decoder_gray)
+                        trailer = None
                         if retry_bounds is not None:
-                            from .review_frame import raw_preview_trailer
-                            stream.write(raw_preview_trailer(page_index, review_source, review, mask,
-                                         np.ascontiguousarray(paper.decoder_gray), observed, retry_bounds))
+                            from .review_frame import raw_preview_registration
+                            parent, trailer = raw_preview_registration(
+                                page_index, review_source, review, mask, decoder_plane,
+                                observed, retry_bounds)
+                        else:
+                            parent = hashlib.sha256(memoryview(review_source)).digest()
+                        stream.write(parent)
+                        stream.write(struct.pack(">i", review.shape[0]))
+                        for raster in (review, mask, decoder_plane):
+                            stream.write(memoryview(np.ascontiguousarray(raster)))
+                        if trailer is not None:
+                            stream.write(trailer)
                     dispatched = True
                     option = "--review-crop-raster" if crop_structural else "--review-raster"
                     candidate = decode(arguments + crop_options + [option, str(response)],

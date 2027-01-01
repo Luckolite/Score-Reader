@@ -47,7 +47,7 @@ public class TupletRuleBudgetParityTest {
         cleanup = TupletNumeralInk.class.getDeclaredMethod(
                 "removeSlopedRules", byte[].class, int.class, int.class, float.class);
         cleanup.setAccessible(true);
-        for (int width : new int[] {32, 33, 111, 239, 240}) {
+        for (int width : new int[] {32, 33, 111, 239, 240, 241, 320, 511, 512}) {
             int missing = width - (int) Math.ceil(width * .90f);
             for (int direction : new int[] {-1, 1}) {
                 byte[] input = new byte[width * 64];

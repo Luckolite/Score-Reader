@@ -91,7 +91,7 @@ final class PrintedStemMetadata {
     }
 
     /** The 85th percentile reaches the cutoff iff enough samples reach it. */
-    private static boolean paperAtLeast(byte[] gray, int width, int left, int right,
+    static boolean paperAtLeast(byte[] gray, int width, int left, int right,
             int top, int bottom, int needed, int cutoff) {
         for (int y = top; y <= bottom; y++) {
             int end = y * width + right;

@@ -8,7 +8,7 @@ import zlib
 
 import numpy as np
 
-from ._tile_plan import affected_interval, repeated_tile_plan, sparse_pairs, tile_edges
+from ._tile_plan import affected_box, repeated_tile_plan, sparse_pairs, tile_edges
 
 WINDOW = 272
 TIGHT_WINDOW = 224
@@ -83,23 +83,24 @@ def _owned_mask(profiles, region, rows, columns):
                & (right[x.start][None, columns] < threshold))
 
 
+def _owner_key(profiles, region, rows, columns):
+    y, x = region
+    (v, below), (h, right), _ = profiles
+    return (rows.start, rows.stop, columns.start, columns.stop,
+            v[y][rows].tobytes(), below[y.start][rows].tobytes(),
+            h[x][columns].tobytes(), right[x.start][columns].tobytes())
+
+
 def _owned_spans(gray, profiles, region, box, span_cache=None):
     if box is None:
-        ink = gray[region] != 255
-        rows = affected_interval(ink.any(axis=1))
-        if rows is None:
+        box = affected_box(gray[region])
+        if box is None:
             return None, None
-        columns = affected_interval(ink.any(axis=0))
-    else:
-        rows, columns = box
+    rows, columns = box
     # Reuse only within a page. For the same local box and fixed edge weights,
     # the peak and later scores on each axis fully determine the owner mask.
     if span_cache is not None:
-        y, x = region
-        (v, below), (h, right), _ = profiles
-        key = (rows.start, rows.stop, columns.start, columns.stop,
-               v[y][rows].tobytes(), below[y.start][rows].tobytes(),
-               h[x][columns].tobytes(), right[x.start][columns].tobytes())
+        key = _owner_key(profiles, region, rows, columns)
         if key not in span_cache:
             span_cache[key] = _visible_spans(profiles, region, rows, columns)
         return span_cache[key]
@@ -116,30 +117,53 @@ def _visible_spans(profiles, region, rows, columns):
             (columns.start + int(retained_columns[0]), columns.start + int(retained_columns[-1]) + 1))
 
 
-def select(gray, rows, columns, edge, *, active_mode=None, active_column=None):
-    """Cover every affected final owner, including all recipients of a cached tile."""
+class _Layout(NamedTuple):
+    regions: list
+    profiles: tuple
+    decisions: list
+    pairs: dict
+    blank_tiles: set
+    boxes: list
+    spans: list
 
+
+def _layout(gray, rows, columns, edge):
+    """Scan each tile once for both compact and mixed decoder planning."""
     if min(gray.shape) < 320 or gray.size > MAX_PIXELS or len(rows) * len(columns) < 3 or edge is not tile_edges():
         return None
     regions = [(row, column) for row in rows for column in columns]
-    decisions = list(repeated_tile_plan(gray, rows, columns))
-    pairs, blank_tiles = sparse_pairs(gray, regions, decisions)
-    followers = {partner for partner, *_ in pairs.values()}
+    boxes = [affected_box(gray[region]) for region in regions]
+    decisions = list(repeated_tile_plan(gray, rows, columns, boxes=boxes))
+    pairs, blank_tiles = sparse_pairs(gray, regions, decisions, boxes=boxes)
     axis = edge.max(axis=0)
     profiles = (_axis_profile(gray.shape[0], rows, axis),
                 _axis_profile(gray.shape[1], columns, axis), edge)
 
-    primary, repeated, span_cache = {}, {}, {}
-    for index, (region, (key, _)) in enumerate(zip(regions, decisions)):
+    span_cache = {}
+    spans = [(None, None) if box is None else _owned_spans(gray, profiles, region, box, span_cache)
+             for region, box in zip(regions, boxes)]
+    return _Layout(regions, profiles, decisions, pairs, blank_tiles, boxes, spans)
+
+
+def select(gray, rows, columns, edge, *, active_mode=None, active_column=None):
+    layout = _layout(gray, rows, columns, edge)
+    return None if layout is None else _select(layout, active_mode, active_column)
+
+
+def _select(layout, active_mode=None, active_column=None):
+    """Cover every affected final owner, including all recipients of a cached tile."""
+    decisions, pairs = layout.decisions, layout.pairs
+    followers = {partner for partner, *_ in pairs.values()}
+    primary, repeated = {}, {}
+    for index, (key, _) in enumerate(decisions):
         if index in followers:
             continue
+        row_span, column_span = layout.spans[index]
         if index in pairs:
-            partner, first, second = pairs[index]
-            a, b = _owned_spans(gray, profiles, region, first)
-            c, d = _owned_spans(gray, profiles, regions[partner], second)
-            primary[index] = _union(a, c), _union(b, d)
+            a, b = layout.spans[pairs[index][0]]
+            primary[index] = _union(row_span, a), _union(column_span, b)
         else:
-            row_span, column_span = primary[index] = _owned_spans(gray, profiles, region, None, span_cache)
+            primary[index] = row_span, column_span
             if key is not None:
                 a, b = repeated.get(key, (None, None))
                 repeated[key] = _union(a, row_span), _union(b, column_span)
@@ -172,7 +196,7 @@ def select(gray, rows, columns, edge, *, active_mode=None, active_column=None):
         return None
     if active_mode is not None and mode != active_mode:
         return None
-    return Selection(mode, offsets if rows_fit else None, column, decisions, pairs, blank_tiles)
+    return Selection(mode, offsets if rows_fit else None, column, decisions, pairs, layout.blank_tiles)
 
 
 def specialize(content, selection):

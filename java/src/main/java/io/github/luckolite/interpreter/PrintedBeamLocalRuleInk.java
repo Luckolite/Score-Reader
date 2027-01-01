@@ -15,8 +15,20 @@ final class PrintedBeamLocalRuleInk {
     private final int width, height;
     private final float bottom, gap;
     private final java.util.function.LongConsumer singleRowCharge;
-    private final Map<Long, Optional<Profile>> profiles = new HashMap<>();
-    private final Map<Integer, List<Reference>> columns = new HashMap<>();
+    private record Column(int x, List<Reference> refs, boolean fitted, Profile[] profiles) {}
+
+    // The lane normally owns one helper per x. Keep the first column inline
+    // and retain any others so revisits never repeat charged flank reads.
+    private Column first;
+    private Map<Integer, Column> others;
+    private static final Profile UNPROVED = new Profile(0, List.of());
+    // Interpolation excludes one of the five lines. Only the filled prefix is sorted.
+    private final float[] samples = new float[4];
+
+    private Column column(int x) {
+        if (first != null && first.x() == x) return first;
+        return others == null ? null : others.get(x);
+    }
 
     PrintedBeamLocalRuleInk(
             byte[] ignoredLabels, byte[] gray, int width, int height, float bottom, float gap) {
@@ -42,38 +54,53 @@ final class PrintedBeamLocalRuleInk {
     boolean carrier(int x, int y) {
         int original = gray[y * width + x] & 255;
         if (original >= 165) return false;
-        var refs = columns.computeIfAbsent(x, this::references);
-        if (fits(refs)) for (var r : refs) if (y >= r.first() && y <= r.last()) return true;
+        var column = column(x);
+        if (column == null) {
+            var refs = references(x);
+            column = new Column(x, refs, fits(refs), new Profile[5]);
+            if (first == null) first = column;
+            else {
+                if (others == null) others = new HashMap<>();
+                others.put(x, column);
+            }
+        }
+        var refs = column.refs();
+        if (column.fitted()) {
+            for (int i = 0; i < refs.size(); i++) {
+                var r = refs.get(i);
+                if (y >= r.first() && y <= r.last()) return true;
+            }
+        }
         float top = bottom - 4 * gap;
         int line = Math.round((y - top) / gap);
         if (line < 0 || line > 4 || Math.abs(y - top - line * gap) > gap * .45f) return false;
-        long key = ((long) x << 3) | line;
-        var cached = profiles.get(key);
-        if (cached == null) {
-            var other = refs.stream().filter(r -> r.line() != line).toList();
-            cached =
-                    Optional.ofNullable(
-                            fits(other)
-                                    ? new Profile(fittedTop(other) + line * fittedGap(other), other)
-                                    : null);
-            profiles.put(key, cached);
+        var p = column.profiles()[line];
+        if (p == null) {
+            p = UNPROVED;
+            if (refs.size() >= 3) {
+                var other = new ArrayList<Reference>(4);
+                for (var r : refs) if (r.line() != line) other.add(r);
+                if (fits(other)) p = new Profile(fittedTop(other) + line * fittedGap(other), other);
+            }
+            column.profiles()[line] = p;
         }
-        if (cached.isEmpty()) return false;
-        var p = cached.get();
-        float[] samples = new float[p.references().size()];
-        for (int i = 0; i < samples.length; i++)
+        if (p == UNPROVED) return false;
+        int count = p.references().size();
+        for (int i = 0; i < count; i++)
             samples[i] = interpolate(x, p.references().get(i).center() + y - p.center());
-        Arrays.sort(samples);
-        float reference = samples[samples.length / 2];
+        Arrays.sort(samples, 0, count);
+        float reference = samples[count / 2];
         return Math.min(255, Math.round(original + Math.max(0, 255 - reference))) >= 165;
     }
 
     boolean provedAt(int x, int y) {
         float top = bottom - 4 * gap;
         int line = Math.round((y - top) / gap);
-        return line >= 0
-                && line < 5
-                && profiles.getOrDefault(((long) x << 3) | line, Optional.empty()).isPresent();
+        if (line < 0 || line >= 5) return false;
+        var column = column(x);
+        if (column == null) return false;
+        var profile = column.profiles()[line];
+        return profile != null && profile != UNPROVED;
     }
 
     /** All closed thin-run rivals are inspected. A second eligible run refuses this reference;

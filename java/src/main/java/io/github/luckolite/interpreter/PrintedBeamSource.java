@@ -2593,6 +2593,9 @@ public final class PrintedBeamSource {
         return rows >= Math.max(2, Math.ceil(gap * .18f));
     }
 
+    private static final PrintedBeamRuleWitness.Witness NO_RULE_WITNESS =
+            new PrintedBeamRuleWitness.Witness(List.of(), 0, 0);
+
     private static boolean headContact(
             byte[] raw,
             int w,
@@ -2626,7 +2629,8 @@ public final class PrintedBeamSource {
         boolean[] seen = new boolean[cw * ch];
         int[] queue = new int[cw * ch];
         int from = 0, to = 0;
-        var bodyRows = new HashMap<Integer, int[]>();
+        // Row bounds are inclusive/exclusive. An unproved row stays [0, 0).
+        int[] body = new int[2 * ch];
         int bl = Math.max(0, (int) Math.floor(head.x() - gap * .8f)),
                 br = Math.min(w - 1, (int) Math.ceil(head.x() + gap * .8f));
         for (int yy = t; yy <= b; yy++)
@@ -2640,61 +2644,60 @@ public final class PrintedBeamSource {
                     }
                 if (last - first + 1 >= gap * .5f
                         && last - first + 1 <= gap * 1.8f
-                        && dark >= Math.max(3, Math.ceil(gap * .25f)))
-                    bodyRows.put(yy, new int[] {first, last});
+                        && dark >= Math.max(3, Math.ceil(gap * .25f))) {
+                    int row = (yy - t) * 2;
+                    body[row] = first;
+                    body[row + 1] = last + 1;
+                }
             }
-        java.util.function.BiPredicate<Integer, Integer> ownedBody =
-                (x, y) -> {
-                    var band = bodyRows.get(y);
-                    return band != null && x >= band[0] && x <= band[1];
-                };
-        var witnesses = new HashMap<Integer, Optional<PrintedBeamRuleWitness.Witness>>();
-        java.util.function.BiPredicate<Integer, Integer> carrier =
-                (x, y) -> {
-                    var at = witnesses.get(x);
-                    if (at == null) {
-                        float bottom = context.bottom(), staffGap = context.gap();
-                        if (context.lane().track() != null
-                                && context.lane().track().verifiedAt(x)) {
-                            var local = context.lane().track().at(x);
-                            bottom = local[0];
-                            staffGap = local[1];
-                        }
-                        budget.take((long) Math.ceil(staffGap * 10));
-                        at =
-                                Optional.ofNullable(
-                                        faintMode
-                                                ? PrintedBeamContrastWitness.at(
-                                                        raw,
-                                                        w,
-                                                        h,
-                                                        x,
-                                                        bottom,
-                                                        staffGap,
-                                                        budget::take)
-                                                : PrintedBeamRuleWitness.at(
-                                                        raw, w, h, x, bottom, staffGap));
-                        witnesses.put(x, at);
+        // A failed witness still requires the faint UNKNOWN check on each visit.
+        // Cache it separately from an unqueried column, preserving first-use charges.
+        class Contact {
+            final PrintedBeamRuleWitness.Witness[] witnesses = new PrintedBeamRuleWitness.Witness[cw];
+
+            boolean blocked(int x, int y) {
+                int row = (y - t) * 2;
+                return carrier(x, y) && (x < body[row] || x >= body[row + 1]);
+            }
+
+            boolean carrier(int x, int y) {
+                var at = witnesses[x - l];
+                if (at == null) {
+                    float bottom = context.bottom(), staffGap = context.gap();
+                    if (context.lane().track() != null
+                            && context.lane().track().verifiedAt(x)) {
+                        var local = context.lane().track().at(x);
+                        bottom = local[0];
+                        staffGap = local[1];
                     }
-                    if (at.isPresent()) return at.get().contains(y);
-                    if (faintMode && (raw[y * w + x] & 255) >= 165) {
-                        float bottom = context.bottom(), staffGap = context.gap();
-                        if (context.lane().track() != null
-                                && context.lane().track().verifiedAt(x)) {
-                            budget.take(16);
-                            var local = context.lane().track().at(x);
-                            bottom = local[0];
-                            staffGap = local[1];
-                        }
-                        double top = bottom - 4 * staffGap;
-                        int line = (int) Math.round((y - top) / staffGap);
-                        if (line >= 0
-                                && line <= 4
-                                && Math.abs(y - top - line * staffGap) <= staffGap * .35)
-                            return true; // UNKNOWN blocks the same unowned path as carrier ink.
+                    budget.take((long) Math.ceil(staffGap * 10));
+                    at = faintMode
+                            ? PrintedBeamContrastWitness.at(raw, w, h, x, bottom, staffGap, budget::take)
+                            : PrintedBeamRuleWitness.at(raw, w, h, x, bottom, staffGap);
+                    witnesses[x - l] = at == null ? NO_RULE_WITNESS : at;
+                }
+                if (at != null && at != NO_RULE_WITNESS) return at.contains(y);
+                if (faintMode && (raw[y * w + x] & 255) >= 165) {
+                    float bottom = context.bottom(), staffGap = context.gap();
+                    if (context.lane().track() != null
+                            && context.lane().track().verifiedAt(x)) {
+                        budget.take(16);
+                        var local = context.lane().track().at(x);
+                        bottom = local[0];
+                        staffGap = local[1];
                     }
-                    return false;
-                };
+                    double top = bottom - 4 * staffGap;
+                    int line = (int) Math.round((y - top) / staffGap);
+                    if (line >= 0
+                            && line <= 4
+                            && Math.abs(y - top - line * staffGap) <= staffGap * .35)
+                        return true; // UNKNOWN blocks the same unowned path as carrier ink.
+                }
+                return false;
+            }
+        }
+        var contact = new Contact();
+        var columns = shaft.columns();
         for (int y = t; y <= b; y++)
             for (int x = l; x <= r; x++)
                 if (Math.abs(x - head.x()) <= gap * .35f
@@ -2703,14 +2706,15 @@ public final class PrintedBeamSource {
                                 || faintMode
                                         && (headForeground(raw, w, h, x, y, gap, budget)
                                                 || savedPixel(shaft, raw, w, h, x, y)))
-                        && (!carrier.test(x, y) || ownedBody.test(x, y))) {
+                        && !contact.blocked(x, y)) {
                     int at = (y - t) * cw + x - l;
                     seen[at] = true;
                     queue[to++] = at;
                 }
         while (from < to) {
             int at = queue[from++], x = l + at % cw, y = t + at / cw;
-            for (var col : shaft.columns())
+            for (int i = 0; i < columns.size(); i++) {
+                var col = columns.get(i);
                 if (x == col.x()
                         && (shaft.direction() > 0
                                 ? y >= shaft.startY() && y <= col.endY()
@@ -2724,6 +2728,7 @@ public final class PrintedBeamSource {
                     }
                     return true;
                 }
+            }
             for (int dy = -1; dy <= 1; dy++)
                 for (int dx = -1; dx <= 1; dx++) {
                     int nx = x + dx, ny = y + dy;
@@ -2738,12 +2743,14 @@ public final class PrintedBeamSource {
                                                     || savedPixel(shaft, raw, w, h, nx, ny))))
                         continue;
                     boolean spine = false;
-                    for (var col : shaft.columns())
+                    for (int i = 0; i < columns.size(); i++) {
+                        var col = columns.get(i);
                         if (nx == col.x()
                                 && (shaft.direction() > 0
                                         ? ny >= shaft.startY() && ny <= col.endY()
                                         : ny <= shaft.startY() && ny >= col.endY())) spine = true;
-                    if (!spine && carrier.test(nx, ny) && !ownedBody.test(nx, ny)) continue;
+                    }
+                    if (!spine && contact.blocked(nx, ny)) continue;
                     int next = (ny - t) * cw + nx - l;
                     if (!seen[next]) {
                         seen[next] = true;

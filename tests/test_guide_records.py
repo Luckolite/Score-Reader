@@ -25,6 +25,19 @@ class GuideRecordsTest(unittest.TestCase):
             with self.subTest(rows=rows), self.assertRaises(ValueError):
                 guide_records.write_rows(io.BytesIO(), rows, (("x", "f"),), 1)
 
+    def test_multi_field_rows_validate_before_writing_each_record(self):
+        fields = (("x", "i"), ("y", "f"), ("visible", "?"))
+        valid = dict(y=.25, visible=False, x=7)
+        for invalid, error in (
+            (dict(x=3, visible=True), "Missing guide field: y"),
+            (dict(x=3, y=float("inf"), visible=True), "Non-finite guide value"),
+            (dict(x=3, y=.5, visible=float("nan")), "Non-finite guide value"),
+        ):
+            stream = io.BytesIO()
+            with self.subTest(row=invalid), self.assertRaisesRegex(ValueError, error):
+                guide_records.write_rows(stream, [valid, invalid], fields, 2)
+            self.assertEqual(stream.getvalue(), struct.pack(">iif?", 2, 7, .25, False))
+
     def test_fields_are_in_wire_order_at_each_revision(self):
         previous = guide_records.note_fields(260)
         for version, names in (

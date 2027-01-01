@@ -181,6 +181,36 @@ final class DottedFlagClosure {
                 .withClockContextSource(page.clockContextSource());
     }
 
+    // A missing flag on a dotted eighth adds exactly three sixteenths.
+    // The separate sixteenth must independently show both returning strokes.
+    private static long dottedPair(ScorePageInterpretation page, List<Integer> ids,
+            BitSet owned, Raster ink, MeasureRegion bar, float gap) {
+        if (gap < 10 || gap > 24) return 0;
+        var notes = page.notes();
+        float span = (bar.right() - bar.left()) * ink.w;
+        long candidate = 0;
+        for (int j = 0; j + 1 < ids.size(); j++) {
+            int a = ids.get(j), b = ids.get(j + 1);
+            var n = notes.get(a);
+            var next = notes.get(b);
+            if (n.beamCount() != 0 || n.unbeamedDurationBeats() != 1 || n.augmentationDots() != 1
+                    || next.beamCount() != 2 || next.augmentationDots() != 0
+                    || n.stemDirection() != -1 || next.stemDirection() != -1
+                    || n.tiedFromPrevious() || next.tiedFromPrevious()
+                    || n.boundaryTies() != 0 || next.boundaryTies() != 0
+                    || owned.get(a) || owned.get(b) || page.clockContextSource().ownsNote(a)
+                    || page.clockContextSource().ownsNote(b)
+                    || (next.positionInMeasure() - n.positionInMeasure()) * span < 3 * gap
+                    || j > 0 && (n.positionInMeasure() - notes.get(ids.get(j-1)).positionInMeasure()) * span < gap
+                    || j + 2 < ids.size() && (notes.get(ids.get(j+2)).positionInMeasure()
+                            - next.positionInMeasure()) * span < gap) continue;
+            if (ink.returns(bar, n, gap) != 1 || ink.returns(bar, next, gap) != 2) continue;
+            if (candidate != 0) return 0;
+            candidate = 1L << j;
+        }
+        return candidate;
+    }
+
     private static void checkHooks(ScorePageInterpretation page, List<Integer> ids, BitSet owned,
             BitSet changes, BitSet thirds, byte[] labels, Raster ink, MeasureRegion bar, float gap, double beats) {
         var notes = page.notes();
@@ -263,6 +293,10 @@ final class DottedFlagClosure {
         }
         // Only inspect additional strokes when the written clock is
         // still overfull. Never adjust a partial, complete or tied group.
+        if (mask == 0 && time == beats + .75) {
+            mask = dottedPair(page, ids, owned, ink, bar, gap);
+            if (mask != 0) time -= .75;
+        }
         long extra = 0;
         if (time > beats && (time - beats) % .125 == 0 && gap >= 9 && gap <= 24) {
             for (int j = 0; j < ids.size(); j++) {
@@ -571,6 +605,14 @@ final class DottedFlagClosure {
     }
 
     private record Raster(byte[] gray, int w, int h) {
+        int returns(MeasureRegion bar, ScoreNoteEvent n, float gap) {
+            int x = Math.round(w * (bar.left() + (bar.right() - bar.left()) * n.positionInMeasure()));
+            int y = Math.round(h * n.pageY());
+            var stem = PairedTremoloInk.stem(gray, w, h, x, y, gap, -1);
+            if (stem == null || stem.endY() - y < 3 * gap || stem.endY() - y > 4.3f * gap) return 0;
+            return ReturningDownFlags.count(gray, w, h, x, y, gap);
+        }
+
         boolean doubleHook(byte[] labels, float x, float y, float gap, int direction) {
             if (!Float.isFinite(x + y) || Math.abs(direction) != 1) return false;
             int axis = Math.round(x + direction * .58f * gap);

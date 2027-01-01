@@ -26,7 +26,7 @@ public class PackedMeterPlacementTest {
         for (int width : new int[] {1, 7, 32, 60, 63, 64, 65, 67, 96, 127, 128, 129, 151, 191, 192, 193, 257}) {
             int words = (width + Long.SIZE - 1) / Long.SIZE;
             int[] glyphWidths = words == 1
-                    ? new int[] {1, width, Math.min(Long.SIZE, width + 4)}
+                    ? new int[] {1, Math.max(1, width / 2), width, Math.min(Long.SIZE, width + 4)}
                     : new int[] {1, Long.SIZE, Long.SIZE + 1, width, width + 4, width + 8};
             for (int gw : glyphWidths) {
                 int h = 12, gh = 14, sourceCount = 0;

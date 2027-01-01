@@ -112,6 +112,17 @@ Exact matches require the correct staff, measure, onset, pitch and duration. The
 
 [Scoring method and benchmark runner](benchmarks/corpus/README.md)
 
+### Follow-up on unseen scores
+
+On 24 new generated scores (72 images), the optimized reader matched **3,947 of 4,143 reference notes** on its first pass. Both builds exported all 72 images. Neither received a clef, meter or key hint.
+
+| Reader build | Exact-note F1 | Pitch F1 | Rhythm F1 | Perfect images |
+| --- | ---: | ---: | ---: | ---: |
+| Previous build (`2f8ec00c`) | 94.36% | 95.15% | 95.23% | 44/72 |
+| Optimized build (decoder SHA-256 `13dc71da6f06`) | 95.15% | 95.81% | 95.81% | 52/72 |
+
+This set used the same generator and three image conditions with a fresh seed (`202701010212`). The other engines were tested only on the earlier set. A misread time signature and a split trio accounted for 115 of the 196 missed matches.
+
 ## Integration and model
 
 Use `Interpreter` and `write_musicxml` from Python, or `SheetInterpreter.analyze()`

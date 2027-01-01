@@ -83,6 +83,18 @@ public class OpeningSignatureEvidenceTest {
         assertSame(score, read(score));
     }
 
+    @Test public void pairedInnerDigitCurvesDoNotImplyCommonOrCutTime() {
+        var score = new ScorePageInterpretation(List.of(new MeasureRegion(.5f,.9f,.03f,.74f)),List.of());
+        for (int y : new int[]{50,140}) {
+            common(y);
+            ink(144, y-18, 9, 3, SYMBOL);
+            ink(144, y+16, 9, 3, SYMBOL);
+        }
+        assertSame(score, read(score));
+        for (int y : new int[]{50,140}) ink(148, y-14, 1, 29, SYMBOL);
+        assertSame(score, read(score));
+    }
+
     @Test public void cutTimeWithFilledBowlRequiresTwoShortProjectingStrokes() {
         var page = new ScorePageInterpretation(List.of(new MeasureRegion(.5f,.9f,.03f,.74f)),List.of());
         for (int y : new int[]{50,140}) {

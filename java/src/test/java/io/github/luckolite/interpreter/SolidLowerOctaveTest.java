@@ -27,8 +27,39 @@ public class SolidLowerOctaveTest {
         assertEquals(List.of(0, 0, 0), shifts(true, false, true, 0, 2));
     }
 
+    @Test
+    public void nextClefLoopAndStaffRailDoNotLowerThePreviousSystem() {
+        byte[] gray = new byte[WIDTH * HEIGHT];
+        Arrays.fill(gray, (byte) 255);
+        int upper = 102, lower = upper + 6 * GAP;
+        for (int top : new int[] {upper, lower})
+            for (int line = 0; line < 5; line++) {
+                int row = (top + line * GAP) * WIDTH;
+                Arrays.fill(gray, row + 20, row + 286, (byte) 0);
+            }
+        for (int y = upper; y <= upper + 4 * GAP; y++) gray[y * WIDTH + 285] = 0;
+        // A single loop crossing the next top line forms two closed counters.
+        for (int y = lower - 13; y <= lower + 10; y++)
+            for (int x = 76; x <= 86; x++)
+                if (x <= 77 || x >= 85 || y <= lower - 12 || y >= lower + 9) gray[y * WIDTH + x] = 0;
+        var staffs = List.of(new PlayingTechniqueDetector.Staff(upper, upper + 4 * GAP, GAP, 0, 1),
+                new PlayingTechniqueDetector.Staff(lower, lower + 4 * GAP, GAP, 0, 1));
+        assertEquals(List.of(), OctaveMarkDetector.printedWords(gray, WIDTH, HEIGHT, staffs));
+    }
+
+    @Test
+    public void nearbyStaffPreservesOpenAndHookedLowerMarks() {
+        assertEquals(List.of(0, -1, -1), shifts(true, false, true, 0, 1, true));
+        assertEquals(List.of(0, -1, 0), shifts(false, true, true, 0, 1, true));
+    }
+
     private static List<Integer> shifts(boolean longRule, boolean hook, boolean edge,
                                         int staffIndex, int staffCount) {
+        return shifts(longRule, hook, edge, staffIndex, staffCount, false);
+    }
+
+    private static List<Integer> shifts(boolean longRule, boolean hook, boolean edge,
+                                        int staffIndex, int staffCount, boolean nearby) {
         byte[] gray = new byte[WIDTH * HEIGHT];
         Arrays.fill(gray, (byte) 255);
         int bottom = TOP + 4 * GAP;
@@ -46,8 +77,16 @@ public class SolidLowerOctaveTest {
         Arrays.fill(gray, 180 * WIDTH + 81, 180 * WIDTH + right + 1, (byte) 0);
         if (hook)
             for (int y = 169; y < 180; y++) gray[y * WIDTH + right] = 0;
-        return OctaveMarkDetector.apply(List.of(),
-                        List.of(new PlayingTechniqueDetector.Staff(TOP, bottom, GAP, staffIndex, staffCount)),
+        var staff = new PlayingTechniqueDetector.Staff(TOP, bottom, GAP, staffIndex, staffCount);
+        var staffs = List.of(staff);
+        if (nearby) {
+            for (int line = 0; line < 5; line++) {
+                int row = (195 + line * GAP) * WIDTH;
+                Arrays.fill(gray, row + 20, row + 286, (byte) 0);
+            }
+            staffs = List.of(staff, new PlayingTechniqueDetector.Staff(195, 195 + 4 * GAP, GAP, 0, 1));
+        }
+        return OctaveMarkDetector.apply(List.of(), staffs,
                         List.of(new MeasureRegion(0, 1, 0, 1)),
                         List.of(note(38, staffIndex, staffCount), note(92, staffIndex, staffCount),
                                 note(222, staffIndex, staffCount)), gray, WIDTH, HEIGHT)

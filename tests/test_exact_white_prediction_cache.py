@@ -316,6 +316,24 @@ class ExactWhitePredictionCacheTest(unittest.TestCase):
             np.testing.assert_array_equal(fallback.predict(blank), known.predict(blank))
             self.assertEqual(expected_calls, known.runtime.calls)
 
+        large_blank = np.full((832, 960), 255, np.uint8)
+        with patch.object(reader, "_repeated_tile_plan", side_effect=AssertionError("unnecessary scan")):
+            labels = known.predict(large_blank)
+        self.assertFalse(labels.any())
+        large_blank[17, 37] = 254
+        np.testing.assert_array_equal(fallback.predict(large_blank), known.predict(large_blank))
+
+    def test_white_checksum_reuse_requires_all_pixels_even_between_samples(self):
+        gray = np.full((320, 4 * 320), 255, np.uint8)
+        gray[7, 320 + 9] = 254
+        rows = [slice(0, 320)]
+        columns = [slice(x, x + 320) for x in range(0, gray.shape[1], 320)]
+        with patch.object(reader.zlib, "crc32", wraps=reader.zlib.crc32) as crc:
+            keys = list(reader._repeated_tile_plan(gray, rows, columns))
+        self.assertEqual(2, crc.call_count)
+        expected = [reader.zlib.crc32(np.ascontiguousarray(gray[:, col])) for col in columns]
+        self.assertEqual(list(reader._tile_cache_plan(expected)), keys)
+
     def test_sparse_pair_limits_and_white_reference_cost(self):
         gray = np.full((320, 320 * 34), 160, np.uint8)
         regions = [(slice(0, 320), slice(i * 320, (i + 1) * 320)) for i in range(34)]

@@ -214,6 +214,10 @@ public class SquareAltoClefTest {
             int shift = Math.round((y - 236) * .07f);
             System.arraycopy(g, y * W + 10, tilted, y * W + 10 + shift, W - 20);
         }
+        assertTrue(SquareAltoClef.besideAlto(tilted, tilted.clone(), W, H, 109, 276, 20));
+        assertFalse(SquareAltoClef.besideAlto(tilted, tilted, W, H, 109, 276, 20));
+        assertFalse(SquareAltoClef.besideAlto(tilted, tilted.clone(), W, H, 145, 276, 20));
+        assertFalse(SquareAltoClef.besideAlto(tilted, tilted.clone(), W, H, 75, 276, 20));
         assertTrue(SquareAltoClef.slantedAlto(tilted, tilted.clone(), W, H, 180, 276, 20));
         Arrays.fill(g, (byte) 255);
         assertFalse(SquareAltoClef.slantedAlto(tilted, g, W, H, 180, 276, 20));

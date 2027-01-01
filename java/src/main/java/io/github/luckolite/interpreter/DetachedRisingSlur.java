@@ -136,6 +136,7 @@ final class DetachedRisingSlur {
         int start = Math.round(gap * .36f), middle = Math.round(gap * 1.9f);
         int left = count == 2 ? tip - Math.round(.4f * gap) : tip, right = left;
         int first = 0, mid = 0, total = 0, primary = 0;
+        int firstLeft = 0, leftInk = 0;
         int end = Math.min(Math.round(gap * 6.5f), Math.min(x, width - 1 - x));
         for (int d = start; d <= end; d++) {
             for (int side = -1; side <= 1; side += 2) {
@@ -156,8 +157,10 @@ final class DetachedRisingSlur {
                 int next = (lo + hi) / 2;
                 if (Math.abs(next - tip) > 2 * gap || d != start && Math.abs(next - center) > 2) return false;
                 total += thickness;
-                if (side < 0) left = next;
-                else right = next;
+                if (side < 0) {
+                    left = next;
+                    leftInk += thickness;
+                } else right = next;
                 if (d == start || d == Math.round(gap * .65f)) {
                     // Subtracting a second rail requires one visible primary beam.
                     int dark = 0;
@@ -172,6 +175,7 @@ final class DetachedRisingSlur {
             }
             if (d == start) {
                 if (Math.abs(left - right) > gap * .25f || Math.abs(primary) != count - 1) return false;
+                firstLeft = left;
                 first = left + right;
             }
             if (d == middle) mid = left + right;
@@ -179,8 +183,13 @@ final class DetachedRisingSlur {
             int bend = left + right - first;
             float fraction = (middle - start) / (float) (d - start);
             if (Math.abs(bend) >= .30f * gap && Math.abs(bend) <= 1.6f * gap
-                    && Math.abs(mid - first - fraction * fraction * bend) <= .13f * gap)
+                    && Math.abs(mid - first - fraction * fraction * bend) <= .13f * gap) {
+                // One arm may be a staff rule continued by a much thicker,
+                // sloping beam. Their combined center moves like a bow.
+                if (count == 1 && (left == firstLeft && 4 * leftInk <= total
+                        || right == first - firstLeft && 4 * (total - leftInk) <= total)) continue;
                 return true;
+            }
         }
         return false;
     }

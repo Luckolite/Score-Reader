@@ -113,6 +113,23 @@ public class ShortDyadBeamTest {
         assertFalse(accepts(single, broken));
     }
 
+    @Test public void ownedSixteenthBetweenRepeatedAttacksBreaksOnlyOneUnopposedLine() throws Exception {
+        var method = OmrScoreInterpreter.class.getDeclaredMethod("clearTiesAcrossSharedRests",
+                List.class, List.class);
+        method.setAccessible(true);
+        var a = new ScoreNoteEvent(0, .08f, 5, 1, 2, .5f, false, 0, 2)
+                .withStemDirection(-1).withFollowingRest(.25f);
+        var b = new ScoreNoteEvent(0, .24f, 5, 1, 2, .5f, true, 0, 2).withStemDirection(-1);
+        var c = new ScoreNoteEvent(0, .32f, 7, 1, 2, .49f, false, 0, 2).withStemDirection(-1);
+        var rest = List.of(new ScoreRestEvent(0, .16f, .5f, .03f, 1, 2, .25));
+        assertEquals(List.of(a, b.withoutIncomingTie(), c), method.invoke(null, List.of(a, b, c), rest));
+        for (var notes : List.of(List.of(a, b), List.of(a, b, c.withStemDirection(1)),
+                List.of(a.withFollowingRest(0), b, c), List.of(a, b, c.withPositionInMeasure(.39f)),
+                List.of(a, c.withPositionInMeasure(.16f), b, c),
+                List.of(c.withPositionInMeasure(.03f).withBeamAndStem(0, 1, 2), a, b, c)))
+            assertSame(notes, method.invoke(null, notes, rest));
+    }
+
     @Test public void literalInterruptionRequiresBothSlotsAndOneVoice() throws Exception {
         var method = OmrScoreInterpreter.class.getDeclaredMethod("clearTiesAcrossSharedRests",
                 List.class, List.class);

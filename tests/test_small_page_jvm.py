@@ -330,6 +330,45 @@ class SmallPageJvmTest(unittest.TestCase):
             self.assertTrue(calls[2][-1].startswith("-XX:SharedArchiveFile="))
             self.assertEqual([(), ()], calls[3:])
 
+    def test_single_page_tier_never_expands_archive_or_reusable_decoder_eligibility(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            java = home / "bin" / "java.exe"
+            pixels = 2048 * 1024
+            with patch.object(runtime.sys, "platform", "win32"), patch.dict(
+                    runtime.os.environ, {"LOCALAPPDATA": folder}, clear=True):
+                for build in runtime._SINGLE_PAGE_BUILDS:
+                    (home / "release").write_text("\n".join(build), encoding="utf-8")
+                    self.assertEqual(("-XX:TieredStopAtLevel=1",), runtime.single_page_jvm_args(java, pixels))
+                    self.assertEqual((), runtime.small_page_jvm_args(java, pixels))
+                    with patch.object(runtime, "_archive_marked_ready", side_effect=AssertionError), \
+                            patch.object(runtime, "_run_java") as run:
+                        runtime.run_page_decoder(java, "reader.jar", pixels, [])
+                        self.assertIn("-XX:TieredStopAtLevel=1", run.call_args.args[0])
+                        with runtime.ready_page_decoder("reader.jar", pixels, short_tier=False) as command:
+                            self.assertIsNone(command)
+                    self.assertFalse(runtime.single_page_jvm_args(java, runtime._SINGLE_PAGE_MAX_PIXELS + 1))
+                    for key in ("_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "JAVA_TOOL_OPTIONS"):
+                        with patch.dict(runtime.os.environ, {key: "-Xmx512m"}):
+                            self.assertFalse(runtime.single_page_jvm_args(java, pixels))
+                (home / "release").write_text('IMPLEMENTOR="unqualified"', encoding="utf-8")
+                self.assertFalse(runtime.single_page_jvm_args(java, pixels))
+
+    def test_review_pipe_uses_the_same_single_page_options(self):
+        engine = reader.Interpreter.__new__(reader.Interpreter)
+        engine.jar = Path("reader.jar")
+        engine._retry_uncertain = True
+        gray = SimpleNamespace(shape=(1024, 2048), size=1024 * 2048)
+        prepared = SimpleNamespace(gray=gray, annotations={})
+        with (patch.object(engine, "_prepare_page", return_value=prepared),
+              patch.object(engine, "_decode_page", return_value="score"),
+              patch.object(reader, "java_executable", return_value="java"),
+              patch.object(reader, "single_page_jvm_args", return_value=("-XX:TieredStopAtLevel=1",)) as tier,
+              patch.object(document, "_decoder_pipe", return_value=nullcontext((Mock(), Mock()))) as launch):
+            engine.interpret(None)
+        tier.assert_called_once_with("java", gray.size)
+        launch.assert_called_once_with(["java", "-Xmx1g", "-XX:TieredStopAtLevel=1"], engine.jar)
+
     def test_only_short_runs_on_the_qualified_runtime_use_first_tier(self):
         with tempfile.TemporaryDirectory() as folder:
             home = Path(folder)

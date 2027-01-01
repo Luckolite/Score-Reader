@@ -75,15 +75,31 @@ def tile_windows(height, width, weights, rows, columns):
             yield (row, column), wins
 
 
-def repeated_tile_plan(gray, rows, columns):
+def repeated_tile_plan(gray, rows, columns, *, boxes=None):
     # Identical tiles must match on the sample grid. Check every pixel of candidate pairs
     # before reuse, including thin staff rules and marks between sample points.
     samples = [hash(gray[row, column][::16, ::16].tobytes())
                for row in rows for column in columns]
     frequency = Counter(samples)
     positions = ((row, column) for row in rows for column in columns)
-    keys = [zlib.crc32(np.ascontiguousarray(gray[row, column])) if frequency[sample] > 1 else None
-            for sample, (row, column) in zip(samples, positions)]
+    # Tiles within a page have equal dimensions. Reuse a white checksum
+    # only after proving that every byte is 255, never from the sample.
+    white_key = None
+    keys = []
+    for index, (sample, region) in enumerate(zip(samples, positions)):
+        if frequency[sample] == 1:
+            keys.append(None)
+            continue
+        tile = gray[region]
+        white = (boxes[index] is None if boxes is not None
+                 else tile[0, 0] == 255 and tile.min() == 255)
+        if white and white_key is not None:
+            keys.append(white_key)
+        else:
+            key = zlib.crc32(np.ascontiguousarray(tile))
+            keys.append(key)
+            if white:
+                white_key = key
     return tile_cache_plan(keys)
 
 
@@ -99,7 +115,18 @@ def affected_interval(ink):
     return slice(first * 8, (last + 1) * 8)
 
 
-def sparse_pairs(gray, regions, decisions):
+def affected_box(tile):
+    # Opposite corners containing ink certify a full receptive field on
+    # both axes. This is common on shaded scans. White is exactly 255.
+    if tile[0, 0] != 255 and tile[-1, -1] != 255:
+        return slice(0, 320), slice(0, 320)
+    rows = affected_interval(tile.min(axis=1) != 255)
+    if rows is None:
+        return None
+    return rows, affected_interval(tile.min(axis=0) != 255)
+
+
+def sparse_pairs(gray, regions, decisions, *, boxes=None):
     """Pair single-use tiles whose nonwhite pixels affect disjoint output rectangles."""
     frequencies = Counter(key for key, _ in decisions if key is not None)
     pairs = {}
@@ -109,20 +136,19 @@ def sparse_pairs(gray, regions, decisions):
         available = []
         for index in range(start, min(start + 32, len(regions))):
             key, _ = decisions[index]
-            tile = gray[regions[index]]
-            if key is not None and frequencies[key] > 1:
+            repeated = key is not None and frequencies[key] > 1
+            if boxes is None and repeated:
+                tile = gray[regions[index]]
                 if tile[0, 0] == 255 and tile.min() == 255:
                     white.add(index)
                 continue
-            ink = tile != 255
-            rows = affected_interval(ink.any(axis=1))
-            if rows is None:
+            bounds = boxes[index] if boxes is not None else affected_box(gray[regions[index]])
+            if bounds is None:
                 white.add(index)
                 continue
-            columns = affected_interval(ink.any(axis=0))
-            if rows == columns == slice(0, 320):
+            rows, columns = bounds
+            if repeated or rows == columns == slice(0, 320):
                 continue
-            bounds = rows, columns
             for slot, (earlier, other) in enumerate(available):
                 y, x = other
                 if (y.stop <= rows.start or rows.stop <= y.start or

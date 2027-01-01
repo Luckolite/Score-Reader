@@ -303,6 +303,10 @@ final class GrandStaffDynamics {
         int start = Math.max(tolerance, Math.round(beforeX - reach));
         int end = Math.min(width - 1 - tolerance, Math.round(beforeX - clearance));
         int best = -1, support = 0;
+        int span = b - a + 1;
+        // A column cannot recover once even an all-ink suffix falls short.
+        float required = span * (gapLimit > 0 ? .96f : .94f);
+        columns:
         for (int x = start; x <= end; x++) {
             int ink = 0, run = 0, longest = 0, blank = 0, longestBlank = 0;
             for (int y = a; y <= b; y++) {
@@ -315,16 +319,17 @@ final class GrandStaffDynamics {
                     longest = Math.max(longest, ++run);
                     blank = 0;
                 } else {
+                    if (ink + (b - y) < required) continue columns;
                     run = 0;
                     longestBlank = Math.max(longestBlank, ++blank);
                 }
             }
-            int span = b - a + 1;
-            boolean continuous = gapLimit > 0 ? longestBlank <= gapLimit && ink >= span * .96f
+            boolean continuous = gapLimit > 0 ? longestBlank <= gapLimit
                     : longest >= span * .68f;
-            if (continuous && ink >= support && ink >= span * .94f) {
+            if (continuous && ink >= support && ink >= required) {
                 best = x;
                 support = ink;
+                required = ink;
             }
         }
         return best;

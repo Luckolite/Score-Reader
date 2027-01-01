@@ -48,8 +48,9 @@ final class PrintedInkComponents {
             int seedX = ((word - seedY * stride) << 6) + Long.numberOfTrailingZeros(words[word]);
             int queued = enqueue(seedX, seedY, stride, columns, 0), minX = columns, maxX = 0;
             int minY = seedY, maxY = minY, count = 0;
-            for (int i = 0; i < queued; i += 2) {
+            for (int i = 0; i < queued;) {
                 int first = queue[i], last = queue[i + 1], y = first / columns;
+                i += 2;
                 int x = first - y * columns;
                 minX = Math.min(minX, x);
                 maxX = Math.max(maxX, x + (last - first));
@@ -66,6 +67,13 @@ final class PrintedInkComponents {
                         long bits;
                         while ((bits = words[base + block] & mask) != 0) {
                             int nextX = (block << 6) + Long.numberOfTrailingZeros(bits);
+                            // Only pending runs belong to the frontier. Reclaim a
+                            // consumed half before growing on tall connected marks.
+                            if (queued == queue.length && i >= queue.length / 2) {
+                                queued -= i;
+                                System.arraycopy(queue, i, queue, 0, queued);
+                                i = 0;
+                            }
                             queued = enqueue(nextX, near, stride, columns, queued);
                         }
                     }

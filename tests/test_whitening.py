@@ -42,17 +42,24 @@ class WhiteningTest(unittest.TestCase):
         np.testing.assert_array_equal(gray, before)
 
     def test_shaded_page_matches_reference_float_operations(self):
+        self._shaded_page_reference(64, 96)
+        # Odd width and a short final band, with resampling in both axes.
+        self._shaded_page_reference(1051, 863)
+
+    def _shaded_page_reference(self, height, width):
         import cv2
 
-        gray = np.arange(64 * 96, dtype=np.uint8).reshape(64, 96) // 2
-        paper = np.broadcast_to(np.linspace(.3, .9, 96, dtype=np.float32), gray.shape).copy()
-        contrast = np.broadcast_to(np.linspace(.36, .95, 64, dtype=np.float32)[:, None], gray.shape).copy()
+        gray = np.arange(height * width, dtype=np.uint8).reshape(height, width) // 2
+        scale = min(1., 960 / max(height, width))
+        shape = round(height * scale), round(width * scale)
+        paper = np.broadcast_to(np.linspace(.3, .9, shape[1], dtype=np.float32), shape).copy()
+        contrast = np.broadcast_to(np.linspace(.36, .95, shape[0], dtype=np.float32)[:, None], shape).copy()
         original_paper = paper.copy()
         original_contrast = contrast.copy()
         owner = PaperBackgroundWhitening()
         owner._inference = lambda features: (paper, contrast)
-        resized_paper = cv2.resize(paper, (96, 64), interpolation=cv2.INTER_LINEAR)
-        resized_contrast = cv2.resize(contrast, (96, 64), interpolation=cv2.INTER_LINEAR)
+        resized_paper = cv2.resize(paper, (width, height), interpolation=cv2.INTER_LINEAR)
+        resized_contrast = cv2.resize(contrast, (width, height), interpolation=cv2.INTER_LINEAR)
         ink = np.maximum(0, 1 - gray / (255 * resized_paper))
         expected = np.rint(255 * (1 - ink / resized_contrast)).clip(0, 255).astype(np.uint8)
         result = owner.correct(gray)

@@ -153,6 +153,35 @@ public class RawBeamedTwoBulbRestTest {
     }
 
     @Test
+    public void interiorProposalNeedsTwoBulbsAndAnOwnedBeamInBothImages() {
+        var s = new Scene(1, -8, true);
+        var staff = new SixteenthRestDetector.Staff(80, 136, 14, 1, 2);
+        var heads = new ArrayList<ScoreNoteEvent>();
+        for (int x : new int[] {165, 250})
+            heads.add(new ScoreNoteEvent(0, x / 440f, -1, 1, 2, 145f / 300, false, x == 165 ? 1 : 0, 2));
+        var rest = new ScoreRestEvent(0, 207f / 440, 127f / 300, 39f / 300, 1, 2, 1);
+        var proposals = List.of(rest);
+        var clean = s.g.clone();
+        var result = RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                proposals, heads, s.bars, List.of(staff), clean, s.g, s.w, s.h);
+        assertEquals(.25, result.get(0).durationBeats(), 0);
+        s.erase(195, 105, 211, 116);
+        assertSame(proposals, RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                proposals, heads, s.bars, List.of(staff), clean, s.g, s.w, s.h));
+        s.g = clean.clone();
+        s.erase(184, 208, 222, 216);
+        assertSame(proposals, RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                proposals, heads, s.bars, List.of(staff), s.g, clean, s.w, s.h));
+        s.g = clean.clone();
+        s.oval(227, 114, 3, 3);
+        assertSame(proposals, RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                proposals, heads, s.bars, List.of(staff), clean, s.g, s.w, s.h));
+        heads.add(new ScoreNoteEvent(0, 206f / 440, 2, 1, 2, 126f / 300, false, 0, 2));
+        assertSame(proposals, RawBeamedTwoBulbRests.refineClosingQuarterProposals(
+                proposals, heads, s.bars, List.of(staff), clean, clean, s.w, s.h));
+    }
+
+    @Test
     public void openingSixteenthRestNeedsBothOriginalBulbs() {
         var scene = new Scene();
         assertNotNull(RawBeamedTwoBulbRests.openingRest(scene.g, scene.w, scene.h, 236, 122, 14));

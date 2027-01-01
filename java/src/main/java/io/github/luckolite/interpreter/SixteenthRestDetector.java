@@ -141,6 +141,8 @@ final class SixteenthRestDetector {
         }
         var resolved = resolveRepeatedInterstaffEighths(resolveRaisedOverlap(resolveDottedFoot(found, measures, width, height), notes),
                 gray, width, height, measures, staffs, notes);
+        resolved = raisedSixteenths(resolved, gray, width, height, measures, staffs, notes);
+        resolved = beamRestOwners(resolved, gray, width, height, measures, staffs, notes);
         return RawBeamedTwoBulbRests.repeated(resolved, gray, width, height, measures);
     }
 
@@ -215,6 +217,88 @@ final class SixteenthRestDetector {
     }
 
 
+    // A flagged rest can sit nearer the opposite staff, or touch the beam below
+    // its own staff. Resolve only when the actual beam supports the reading.
+    static Detection beamRestOwners(Detection found, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, List<Staff> staffs, List<ScoreNoteEvent> notes) {
+        if (gray == null || width <= 0 || height <= 0 || gray.length != (long) width * height
+                || staffs.size() < 2 || notes.isEmpty()) return found;
+        java.util.Map<ScoreRestEvent, ScoreRestEvent> changed = null;
+        for (var r : found.rests()) {
+            boolean raised = r.staffCount() == 2 && r.staffIndex() == 0 && r.durationBeats() == .5;
+            if (r.isFullMeasure() || !raised && (r.staffCount() < 2 || r.durationBeats() != 1)
+                    || r.measureIndex() < 0 || r.measureIndex() >= measures.size()) continue;
+            var bar = measures.get(r.measureIndex());
+            int owner = raised ? 1 : r.staffIndex();
+            Staff frame = null;
+            for (var staff : staffs) {
+                if (staff.index() != owner || staff.count() != r.staffCount()) continue;
+                float mid = (staff.top() + staff.bottom()) * .5f / height;
+                if (mid <= bar.top() || mid >= bar.bottom()) continue;
+                if (frame != null) { frame = null; break; }
+                frame = staff;
+            }
+            if (frame == null || frame.pitchTrack() != null) continue;
+            float gap = frame.gap(), y = r.pageY() * height;
+            if (!(gap >= 10 && gap <= 32)) continue;
+            float span = (bar.right() - bar.left()) * width;
+            float x = bar.left() * width + r.positionInMeasure() * span;
+            if (!(x >= gap && x + gap < width && y >= 0 && y < height)) continue;
+            if (raised && (y > frame.top() + gap || y < frame.top() - 1.5f * gap)
+                    || !raised && !FlaggedRestContourEvidence.doublePost(gray, width, x, y, gap)) continue;
+            ScoreNoteEvent left = null, right = null;
+            for (var n : notes) {
+                if (n.measureIndex() != r.measureIndex() || n.staffIndex() != owner
+                        || n.staffCount() != r.staffCount()) continue;
+                if (n.positionInMeasure() < r.positionInMeasure()) {
+                    if (left == null || left.positionInMeasure() < n.positionInMeasure()) left = n;
+                } else if (right == null || right.positionInMeasure() > n.positionInMeasure()) right = n;
+            }
+            if (right == null || right.crossStaffBeam() || right.beamCount() != (raised ? 1 : 2)
+                    || right.stemDirection() > 0) continue;
+            var replacement = new ScoreRestEvent(r.measureIndex(), r.positionInMeasure(), r.pageY(),
+                    r.pageHeight(), owner, r.staffCount(), raised ? .5 : .25);
+            if (raised) {
+                if (left != null || found.rests().stream().anyMatch(s -> s.measureIndex() == r.measureIndex()
+                        && s.staffIndex() == owner && s.positionInMeasure() >= r.positionInMeasure() - .018f))
+                    continue;
+                float head = bar.left() * width + right.positionInMeasure() * span;
+                if (!leftBeamEnd(gray, width, height, x, head, right.pageY() * height, frame)) continue;
+            } else if (left == null || left.beamCount() != 2 || left.stemDirection() > 0
+                    || !BeamedRestVoice.owns(replacement, left, notes, bar, gray, width, height, gap)) continue;
+            if (found.dots().stream().anyMatch(d -> d.rest().equals(r))) continue;
+            if (changed == null) changed = new java.util.HashMap<>();
+            changed.put(r, replacement);
+        }
+        return changed == null ? found : moveRests(found, changed);
+    }
+
+    private static boolean leftBeamEnd(byte[] gray, int width, int height, float x,
+            float head, float headY, Staff frame) {
+        float gap = frame.gap();
+        if (head - x < 1.9f * gap || head - x > 4 * gap || x < gap || head >= width
+                || !(headY >= 0 && headY >= frame.top() - 5 * gap && frame.bottom() + gap < height)) return false;
+        int first = Math.round(x + .35f * gap), last = Math.round(head - .85f * gap);
+        for (int y = Math.round(Math.max(headY + 2 * gap, frame.top() + 2 * gap));
+                y <= frame.bottom() + .6f * gap; y++) {
+            if ((gray[y * width + Math.round(x - gap * .45f)] & 255) < 150) continue;
+            int col = first;
+            while (col <= last && (gray[y * width + col] & 255) < 150) col++;
+            if (col <= last) continue;
+            int end = y + 1;
+            while (end < height && (gray[end * width + first] & 255) < 150
+                    && (gray[end * width + last] & 255) < 150) end++;
+            if (end - y < .34f * gap || end - y > .72f * gap) continue;
+            for (int shaft = last; shaft <= head - .35f * gap; shaft++) {
+                if (shaft > last && (gray[y * width + shaft] & 255) >= 150) break;
+                int row = y;
+                while (row > headY && (gray[row * width + shaft] & 255) < 150) row--;
+                if (row <= headY) return true;
+            }
+        }
+        return false;
+    }
+
     /** An isolated raised crop can claim an upper-voice eighth rest for the bass.
      * Require repeated printed geometry and the surrounding chord/rest placement. */
     static Detection resolveRepeatedInterstaffEighths(Detection found, byte[] gray, int width,
@@ -280,6 +364,80 @@ final class SixteenthRestDetector {
             reassigned.put(rest, new ScoreRestEvent(rest.measureIndex(), rest.positionInMeasure(),
                     rest.pageY(), rest.pageHeight(), 0, rest.staffCount(), rest.durationBeats(), rest.kind()));
         }
+        return moveRests(found, reassigned);
+    }
+
+    // A lowered search window can reach the next staff's raised rests. Require
+    // two matching short attacks with a rest in each following slot.
+    static Detection raisedSixteenths(Detection found, byte[] gray, int width, int height,
+            List<MeasureRegion> measures, List<Staff> staffs, List<ScoreNoteEvent> notes) {
+        if (found.rests().size() < 2 || staffs.size() < 2 || gray == null) return found;
+        java.util.Map<ScoreRestEvent, ScoreRestEvent> moves = null;
+        for (int i = 1; i < found.rests().size(); i++) {
+            var first = found.rests().get(i - 1);
+            var second = found.rests().get(i);
+            int m = first.measureIndex(), owner = first.staffIndex() + 1;
+            if (owner >= first.staffCount() || m < 0 || m >= measures.size() || second.measureIndex() != m
+                    || second.staffIndex() != first.staffIndex() || second.staffCount() != first.staffCount()
+                    || first.durationBeats() != .25 || second.durationBeats() != .25
+                    || first.kind() != ScoreRestEvent.Kind.LITERAL || second.kind() != first.kind()) continue;
+            var bar = measures.get(m);
+            float span = (bar.right() - bar.left()) * width;
+            float stride = (second.positionInMeasure() - first.positionInMeasure()) * span;
+            Staff upper = null, lower = null;
+            for (var staff : staffs) {
+                if (staff.count() != first.staffCount() || staff.top() < bar.top() * height
+                        || staff.bottom() > bar.bottom() * height) continue;
+                if (staff.index() == owner - 1) upper = staff;
+                if (staff.index() == owner) lower = staff;
+            }
+            if (upper == null || lower == null || stride < lower.gap() * 2 || stride > lower.gap() * 7
+                    || !raisedSlot(first, upper, lower, bar, width, height, notes, stride)
+                    || !raisedSlot(second, upper, lower, bar, width, height, notes, stride)
+                    || occupiedPair(found.rests(), owner, first, second)) continue;
+            float x = bar.left() * width + first.positionInMeasure() * span;
+            if (!provedRestRules(gray, width, height, x, upper, PrintedRestFrameEvidence.restFrame(upper, x))
+                    || !provedRestRules(gray, width, height, x, lower, PrintedRestFrameEvidence.restFrame(lower, x))) continue;
+            if (moves == null) moves = new java.util.HashMap<>();
+            for (var r : List.of(first, second))
+                moves.put(r, new ScoreRestEvent(m, r.positionInMeasure(), r.pageY(), r.pageHeight(),
+                        owner, r.staffCount(), r.durationBeats()));
+        }
+        return moves == null ? found : moveRests(found, moves);
+    }
+
+    private static boolean occupiedPair(List<ScoreRestEvent> rests, int owner,
+            ScoreRestEvent first, ScoreRestEvent second) {
+        for (var r : rests)
+            if (r.measureIndex() == first.measureIndex() && r.staffIndex() == owner
+                    && (sameRestBody(r, first) || sameRestBody(r, second))) return true;
+        return false;
+    }
+
+    private static boolean raisedSlot(ScoreRestEvent r, Staff upper, Staff lower, MeasureRegion bar,
+            int width, int height, List<ScoreNoteEvent> notes, float stride) {
+        float span = (bar.right() - bar.left()) * width;
+        float x = bar.left() * width + r.positionInMeasure() * span;
+        float y = r.pageY() * height;
+        var from = PrintedRestFrameEvidence.restFrame(upper, x);
+        var to = PrintedRestFrameEvidence.restFrame(lower, x);
+        float gap = to[1];
+        if (!(gap > 0) || y < from[0] + 3 * from[1] || Math.abs(y - (to[0] - 4 * gap)) > gap * 1.6f
+                || r.pageHeight() * height < gap * 2 || r.pageHeight() * height > gap * 3.5f) return false;
+        boolean attack = false;
+        for (var n : notes) {
+            if (n.measureIndex() != r.measureIndex() || n.staffCount() != r.staffCount()) continue;
+            float dx = (r.positionInMeasure() - n.positionInMeasure()) * span;
+            if (n.staffIndex() == upper.index() && Math.abs(y - n.pageY() * height) < 3 * gap) return false;
+            if (n.staffIndex() != lower.index() || Math.abs(dx) > stride * .75f) continue;
+            if (Math.abs(dx) < .65f * gap) return false;
+            if (Math.abs(dx - stride * .5f) < .4f * gap && n.beamCount() == 2
+                    && n.stemDirection() <= 0 && Math.abs(y - n.pageY() * height) < 1.3f * gap) attack = true;
+        }
+        return attack;
+    }
+
+    private static Detection moveRests(Detection found, java.util.Map<ScoreRestEvent, ScoreRestEvent> reassigned) {
         if (reassigned.isEmpty()) return found;
         var rests = new ArrayList<ScoreRestEvent>();
         for (var rest : found.rests()) rests.add(reassigned.getOrDefault(rest, rest));
@@ -3023,6 +3181,12 @@ final class SixteenthRestDetector {
         return collected(result, restDots);
     }
 
+    private static boolean sameRestBody(ScoreRestEvent a, ScoreRestEvent b) {
+        return a.staffCount() == b.staffCount()
+                && Math.abs(a.positionInMeasure() - b.positionInMeasure()) < .018f
+                && Math.abs(a.pageY() - b.pageY()) < Math.max(.001f, Math.max(a.pageHeight(), b.pageHeight()) * .5f);
+    }
+
     static Detection collected(List<ScoreRestEvent> result, List<RestDot> restDots) {
         if (result.isEmpty()) return new Detection(List.of(), List.of());
         var byMeasure = new java.util.HashMap<Integer, List<ScoreRestEvent>>();
@@ -3033,12 +3197,7 @@ final class SixteenthRestDetector {
             int duplicate = -1;
             for (int i = 0; i < measure.size(); i++) {
                 ScoreRestEvent r = measure.get(i);
-                if (r.staffIndex() == rest.staffIndex()
-                        && r.staffCount() == rest.staffCount()
-                        && Math.abs(r.positionInMeasure() - rest.positionInMeasure()) < .018f
-                        && Math.abs(r.pageY() - rest.pageY())
-                                < Math.max(
-                                        .001f, Math.max(r.pageHeight(), rest.pageHeight()) * .5f)) {
+                if (r.staffIndex() == rest.staffIndex() && sameRestBody(r, rest)) {
                     duplicate = i;
                     break;
                 }

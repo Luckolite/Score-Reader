@@ -21,7 +21,10 @@ _BINARY_VALUES = tuple(sorted((int(v) for v in _WRITTEN_VALUES if v.denominator 
 
 
 def element(parent, tag, value=None, **attributes):
-    node = ET.SubElement(parent, tag, {key: str(value) for key, value in attributes.items()})
+    if attributes:
+        node = ET.SubElement(parent, tag, {key: str(value) for key, value in attributes.items()})
+    else:
+        node = ET.SubElement(parent, tag)
     if value is not None:
         node.text = str(value)
     return node

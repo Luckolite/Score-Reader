@@ -52,4 +52,26 @@ public final class RestDotContinuityTest {
             assertEquals(2, dots(direction, 2, 6, true, budget));
         }
     }
+
+    @Test public void shortBudgetRefusesAtTheSamePixelWithOrWithoutParentCallbacks() {
+        var staff = new SixteenthRestDetector.Staff(24, 104, 20, 0, 1);
+        byte[] image = new byte[W * H];
+        // The crop spans x=84..130 and y=45..63. Stop halfway through the first rule row.
+        int pixels = 47 * 19;
+        long limit = 1 + 2 * (pixels + 1) + 3 + W / 2;
+        long[] callbacks = {0};
+        for (var budget : List.of(new FaintQuarterRestInk.Budget(limit, 500_000),
+                new FaintQuarterRestInk.Budget(limit, 500_000, (work, bytes) -> callbacks[0]++))) {
+            try {
+                PrintedRestDotEvidence.augmentationDots(image, W, H, staff, 82,
+                        new MeasureRegion(0, 1, 0, 1), List.of(), 0, budget);
+                fail("The first rule row must exhaust the local budget");
+            } catch (FaintQuarterRestInk.Refusal expected) {
+                assertTrue(budget.exhausted);
+                assertEquals(limit, budget.workUsed);
+                assertEquals(2 * (32 + 8 * pixels), budget.bytesUsed);
+            }
+        }
+        assertEquals(1 + 2 + 3 + W / 2, callbacks[0]);
+    }
 }

@@ -150,184 +150,156 @@ final class PrintedRestDotEvidence {
         if (left >= right || top >= bottom)
             return (quarterBudget == null || quarterBudget.allocate(1, 128) ? List.of() : null);
         int w = right - left + 1, h = bottom - top + 1;
-        boolean[] seen =
-                (quarterBudget == null
-                                || quarterBudget.allocate(
-                                        (Math.max(0L, (long) (w * h))) + 1,
-                                        32L * 1 + 8L * (Math.max(0L, (long) (w * h))))
-                        ? new boolean[w * h]
-                        : null);
-        int[] stack =
-                (quarterBudget == null
-                                || quarterBudget.allocate(
-                                        (Math.max(0L, (long) (w * h))) + 1,
-                                        32L * 1 + 8L * (Math.max(0L, (long) (w * h))))
-                        ? new int[w * h]
-                        : null);
-        // A dot can touch the antialiased edge of a thick staff rule. Exclude
-        // only long rows at the expected rule height before tracing components;
-        // otherwise that small round mark becomes a crop-wide rejected component.
-        {
-            if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-            for (int y = top; y <= bottom; y++) {
-                if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
+        int pixels = w * h;
+        long capacity = Math.max(0L, pixels);
+        if (quarterBudget != null) quarterBudget.allocate(capacity + 1, 32L + 8L * capacity);
+        boolean[] seen = new boolean[pixels];
+        if (quarterBudget != null) quarterBudget.allocate(capacity + 1, 32L + 8L * capacity);
+        int[] stack = new int[pixels];
+        maskRules(gray, width, staff, top, bottom, w, seen, quarterBudget);
 
-                float nearestLine = staff.top() + Math.round((y - staff.top()) / gap) * gap;
-                if (Math.abs(y - nearestLine) > gap * .2f) continue;
-                int dark = 0;
-                {
-                    if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                    for (int x = 0; x < width; x++) {
-                        if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                        if ((gray[y * width + x] & 255) < 170) dark++;
+        if (quarterBudget != null) quarterBudget.allocate(1, 256);
+        List<InkDot> dots = new ArrayList<>();
+        FaintQuarterRestInk.charge(quarterBudget, 1, 0);
+        for (int y = 0, seed = 0; y < h; y++) {
+            int row = (top + y) * width + left;
+            for (int x = 0; x < w; x++, seed++) {
+                FaintQuarterRestInk.charge(quarterBudget, 1, 0);
+                if (seen[seed] || (gray[row + x] & 255) >= 170) continue;
+                inspectComponent(gray, width, height, staff, left, top, w, h, seed, seen, stack,
+                        region, notes, measure, dots, quarterBudget);
+            }
+        }
+        return adjacentDots(dots, restRight, gap, quarterBudget);
+    }
+
+    // A dot can touch the antialiased edge of a thick staff rule. Exclude
+    // only long rows at the expected rule height before tracing components.
+    private static void maskRules(byte[] gray, int width, Staff staff, int top, int bottom,
+            int w, boolean[] seen, FaintQuarterRestInk.Budget budget) {
+        float gap = staff.gap();
+        FaintQuarterRestInk.charge(budget, 1, 0);
+        for (int y = top; y <= bottom; y++) {
+            FaintQuarterRestInk.charge(budget, 1, 0);
+            float nearestLine = staff.top() + Math.round((y - staff.top()) / gap) * gap;
+            if (Math.abs(y - nearestLine) > gap * .2f) continue;
+            if (longRule(gray, y * width, width, budget))
+                FaintQuarterRestInk.fill(budget, seen, (y - top) * w, (y - top + 1) * w, true);
+        }
+    }
+
+    private static boolean longRule(byte[] gray, int row, int width, FaintQuarterRestInk.Budget budget) {
+        FaintQuarterRestInk.charge(budget, 1, 0);
+        int dark = 0;
+        // A local budget can pay for a complete row. Preserve pixel-by-pixel
+        // callbacks and the exact refusal point for every other budget.
+        if (budget == null || budget.tryPrepayLocal(width)) {
+            for (int x = 0; x < width; x++)
+                if ((gray[row + x] & 255) < 170) dark++;
+        } else {
+            for (int x = 0; x < width; x++) {
+                FaintQuarterRestInk.charge(budget, 1, 0);
+                if ((gray[row + x] & 255) < 170) dark++;
+            }
+        }
+        return dark > width * .25f;
+    }
+
+    private static void inspectComponent(byte[] gray, int width, int height, Staff staff,
+            int left, int top, int w, int h, int seed, boolean[] seen, int[] stack,
+            MeasureRegion region, List<ScoreNoteEvent> notes, int measure, List<InkDot> dots,
+            FaintQuarterRestInk.Budget budget) {
+        float gap = staff.gap();
+        int size = 0;
+        stack[size++] = seed;
+        seen[seed] = true;
+        int area = 0, minX = w, maxX = -1, minY = h, maxY = -1;
+        FaintQuarterRestInk.charge(budget, 1, 0);
+        while (size > 0) {
+            FaintQuarterRestInk.charge(budget, 1, 0);
+            int at = stack[--size], x = at % w, y = at / w;
+            area++;
+            minX = Math.min(minX, x);
+            maxX = Math.max(maxX, x);
+            minY = Math.min(minY, y);
+            maxY = Math.max(maxY, y);
+            FaintQuarterRestInk.charge(budget, 1, 0);
+            for (int dy = -1; dy <= 1; dy++) {
+                FaintQuarterRestInk.charge(budget, 1, 0);
+                FaintQuarterRestInk.charge(budget, 1, 0);
+                for (int dx = -1; dx <= 1; dx++) {
+                    FaintQuarterRestInk.charge(budget, 1, 0);
+                    int nx = x + dx, ny = y + dy;
+                    if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+                    int next = ny * w + nx;
+                    if (!seen[next] && (gray[(top + ny) * width + left + nx] & 255) < 170) {
+                        seen[next] = true;
+                        stack[size++] = next;
                     }
                 }
-
-                if (dark > width * .25f)
-                    FaintQuarterRestInk.fill(
-                            quarterBudget, seen, (y - top) * w, (y - top + 1) * w, true);
             }
         }
 
-        List<InkDot> dots =
-                (quarterBudget == null || quarterBudget.allocate(1, 256)
-                        ? new ArrayList<>()
-                        : null);
-        {
-            if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-            for (int seed = 0; seed < seen.length; seed++) {
-                if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
+        int dw = maxX - minX + 1, dh = maxY - minY + 1;
+        if (minX == 0
+                || maxX == w - 1
+                || minY == 0
+                || maxY == h - 1
+                || dw < gap * .16f
+                || dh < gap * .16f
+                || dw > gap * .7f
+                || dh > gap * .7f
+                || dw > dh * 2
+                || dh > dw * 2
+                || area < gap * gap * .025f
+                || area > gap * gap * .32f
+                || area < dw * dh * .5f) return;
+        float x = left + (minX + maxX) * .5f, y = top + (minY + maxY) * .5f;
+        if (Math.abs(y - (staff.top() + gap * 1.5f)) > gap * .25f) return;
+        // Removing a long rule can cut the vertical strokes of a sharp
+        // or stem into apparently isolated dots. Check the unmasked ink.
+        if (crossesRule(gray, width, height, left + minX, left + maxX, top + minY,
+                        staff.top() + gap, -1, gap, budget)
+                || crossesRule(gray, width, height, left + minX, left + maxX, top + maxY,
+                        staff.top() + 2 * gap, 1, gap, budget)) return;
+        if (ownedByNote(x, width, staff, region, notes, measure, budget)) return;
+        if (budget != null) budget.allocate(1, 256);
+        FaintQuarterRestInk.add(budget, dots, new InkDot(x, y));
+    }
 
-                int sx = seed % w, sy = seed / w;
-                if (seen[seed] || (gray[(top + sy) * width + left + sx] & 255) >= 170) continue;
-                int size = 0;
-                stack[size++] = seed;
-                seen[seed] = true;
-                int area = 0, minX = w, maxX = -1, minY = h, maxY = -1;
-                {
-                    if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                    while (size > 0) {
-                        if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-
-                        int at = stack[--size], x = at % w, y = at / w;
-                        area++;
-                        minX = Math.min(minX, x);
-                        maxX = Math.max(maxX, x);
-                        minY = Math.min(minY, y);
-                        maxY = Math.max(maxY, y);
-                        {
-                            if (quarterBudget != null)
-                                FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                            for (int dy = -1; dy <= 1; dy++) {
-                                if (quarterBudget != null)
-                                    FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                                {
-                                    if (quarterBudget != null)
-                                        FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                                    for (int dx = -1; dx <= 1; dx++) {
-                                        if (quarterBudget != null)
-                                            FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-
-                                        int nx = x + dx, ny = y + dy;
-                                        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
-                                        int next = ny * w + nx;
-                                        if (!seen[next]
-                                                && (gray[(top + ny) * width + left + nx] & 255)
-                                                        < 170) {
-                                            seen[next] = true;
-                                            stack[size++] = next;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                int dw = maxX - minX + 1, dh = maxY - minY + 1;
-                if (minX == 0
-                        || maxX == w - 1
-                        || minY == 0
-                        || maxY == h - 1
-                        || dw < gap * .16f
-                        || dh < gap * .16f
-                        || dw > gap * .7f
-                        || dh > gap * .7f
-                        || dw > dh * 2
-                        || dh > dw * 2
-                        || area < gap * gap * .025f
-                        || area > gap * gap * .32f
-                        || area < dw * dh * .5f) continue;
-                float x = left + (minX + maxX) * .5f, y = top + (minY + maxY) * .5f;
-                if (Math.abs(y - (staff.top() + gap * 1.5f)) > gap * .25f) continue;
-                // Removing a long rule can cut the vertical strokes of a sharp
-                // or stem into apparently isolated dots. Check the unmasked ink.
-                if (crossesRule(gray, width, height, left + minX, left + maxX, top + minY,
-                                staff.top() + gap, -1, gap, quarterBudget)
-                        || crossesRule(gray, width, height, left + minX, left + maxX, top + maxY,
-                                staff.top() + 2 * gap, 1, gap, quarterBudget)) continue;
-                boolean ownedByNote = false;
-                {
-                    if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 64);
-                    for (ScoreNoteEvent note : notes) {
-                        if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-                        if (note.measureIndex() == measure
-                                && note.staffIndex() == staff.index()
-                                && note.staffCount() == staff.count()) {
-                            float nx =
-                                    (region.left()
-                                                    + note.positionInMeasure()
-                                                            * (region.right() - region.left()))
-                                            * width;
-                            if (Math.abs(nx - x) < gap * .65f) {
-                                ownedByNote = true;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                if (!ownedByNote)
-                    FaintQuarterRestInk.add(
-                            quarterBudget,
-                            dots,
-                            (quarterBudget == null || quarterBudget.allocate(1, 256)
-                                    ? new InkDot(x, y)
-                                    : null));
-            }
+    private static boolean ownedByNote(float x, int width, Staff staff, MeasureRegion region,
+            List<ScoreNoteEvent> notes, int measure, FaintQuarterRestInk.Budget budget) {
+        FaintQuarterRestInk.charge(budget, 1, 64);
+        for (ScoreNoteEvent note : notes) {
+            FaintQuarterRestInk.charge(budget, 1, 0);
+            if (note.measureIndex() != measure || note.staffIndex() != staff.index()
+                    || note.staffCount() != staff.count()) continue;
+            float nx = (region.left() + note.positionInMeasure() * (region.right() - region.left())) * width;
+            if (Math.abs(nx - x) < staff.gap() * .65f) return true;
         }
+        return false;
+    }
 
-        FaintQuarterRestInk.sort(
-                quarterBudget,
-                dots,
-                (quarterBudget == null || quarterBudget.allocate(1, 256)
-                        ? java.util.Comparator.comparingDouble(InkDot::x)
-                        : null));
-        List<InkDot> accepted =
-                (quarterBudget == null || quarterBudget.allocate(1, 256)
-                        ? new ArrayList<>()
-                        : null);
+    private static List<InkDot> adjacentDots(List<InkDot> dots, int restRight, float gap,
+            FaintQuarterRestInk.Budget budget) {
+        if (budget != null) budget.allocate(1, 256);
+        FaintQuarterRestInk.sort(budget, dots, java.util.Comparator.comparingDouble(InkDot::x));
+        if (budget != null) budget.allocate(1, 256);
+        List<InkDot> accepted = new ArrayList<>();
         float previous = restRight;
-        {
-            if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 64);
-            for (InkDot dot : dots) {
-                if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
-
-                float distance = dot.x() - previous;
-                if (accepted.isEmpty()
-                        ? distance < gap * .25f || distance > gap * 1.3f
-                        : distance < gap * .4f || distance > gap * 1.1f) continue;
-                FaintQuarterRestInk.add(quarterBudget, accepted, dot);
-                previous = dot.x();
-                if (accepted.size() == 2) break;
-            }
+        FaintQuarterRestInk.charge(budget, 1, 64);
+        for (InkDot dot : dots) {
+            FaintQuarterRestInk.charge(budget, 1, 0);
+            float distance = dot.x() - previous;
+            if (accepted.isEmpty()
+                    ? distance < gap * .25f || distance > gap * 1.3f
+                    : distance < gap * .4f || distance > gap * 1.1f) continue;
+            FaintQuarterRestInk.add(budget, accepted, dot);
+            previous = dot.x();
+            if (accepted.size() == 2) break;
         }
-
-        return (quarterBudget == null
-                        || quarterBudget.allocate(
-                                1L + 4L * (accepted).size(), 128L + 32L * (accepted).size())
-                ? List.copyOf(accepted)
-                : null);
+        if (budget != null) budget.allocate(1L + 4L * accepted.size(), 128L + 32L * accepted.size());
+        return List.copyOf(accepted);
     }
 
     private static boolean crossesRule(byte[] gray, int width, int height, int left, int right,

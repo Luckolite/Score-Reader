@@ -50,9 +50,9 @@ final class FlaggedRestContourEvidence {
                 || left < gap || right + gap >= width || first < 0 || last >= gray.length / width)
             return false;
         int pad = Math.round(.37f * gap);
-        float upper = flagPost(gray, width, left - pad, right + pad, top, gap);
+        float upper = flagPost(gray, width, left - pad, right + pad, top, gap, 145);
         if (upper < 0) return false;
-        float lower = flagPost(gray, width, left - pad, right + pad, top + gap, gap);
+        float lower = flagPost(gray, width, left - pad, right + pad, top + gap, gap, 145);
         if (lower < 0 || upper - lower < .22f * gap || upper - lower > .66f * gap) return false;
         // A staff rule may connect unrelated marks. Between the bulbs the
         // post must carry through every row on its own diagonal.
@@ -75,18 +75,46 @@ final class FlaggedRestContourEvidence {
         return narrow >= .29f * gap;
     }
 
-    private static float flagPost(byte[] gray, int width, int lo, int hi, float top, float gap) {
+    // A quarter-rest proposal spanning from the first bulb to the adjacent
+    // beam can include an extra staff space below the two staggered hooks.
+    static boolean doublePost(byte[] gray, int width, float x, float y, float gap) {
+        return doublePost(gray, width, x, y, gap, .75f);
+    }
+
+    static boolean doublePost(byte[] gray, int width, float x, float y, float gap, float depth) {
+        return doublePost(gray, width, x, y, gap, depth, 145);
+    }
+
+    static boolean doublePost(byte[] gray, int width, float x, float y, float gap, float depth, int cutoff) {
+        int left = Math.round(x - .83f * gap), right = Math.round(x + .83f * gap);
+        float top = y - 2.15f * gap;
+        if (left < 0 || right >= width || top < 0 || y + gap >= gray.length / width) return false;
+        float a = flagPost(gray, width, left, right, top, gap, cutoff);
+        float b = flagPost(gray, width, left, right, top + gap, gap, cutoff);
+        if (b < 0 || a - b < .18f * gap || a - b > .57f * gap) return false;
+        for (int row = Math.round(y + .08f * gap); row < y + depth * gap; row++) {
+            int lo = left, hi = right;
+            while (lo <= hi && (gray[row * width + lo] & 255) >= cutoff) lo++;
+            while (lo <= hi && (gray[row * width + hi] & 255) >= cutoff) hi--;
+            if (hi - lo + 1 < .08f * gap || hi - lo + 1 > .34f * gap
+                    || Math.abs((lo + hi) * .5f - (b - .33f * (row - top - 1.7f * gap))) > .26f * gap)
+                return false;
+        }
+        return true;
+    }
+
+    private static float flagPost(byte[] gray, int width, int lo, int hi, float top, float gap, int cutoff) {
         for (int y = Math.round(top + .85f * gap); y >= Math.round(top + .54f * gap); y--) {
             int row = y * width, x = lo;
-            while (x <= hi && (gray[row + x] & 255) >= 145) x++;
+            while (x <= hi && (gray[row + x] & 255) >= cutoff) x++;
             int bulb = x;
-            while (x <= hi && (gray[row + x] & 255) < 145) x++;
+            while (x <= hi && (gray[row + x] & 255) < cutoff) x++;
             if (x - bulb < .37f * gap || x - bulb > .86f * gap) continue;
             int end = x;
-            while (x <= hi && (gray[row + x] & 255) >= 145) x++;
+            while (x <= hi && (gray[row + x] & 255) >= cutoff) x++;
             if (x - end < .13f * gap || x - end > .64f * gap) continue;
             int shaft = x;
-            while (x <= hi && (gray[row + x] & 255) < 145) x++;
+            while (x <= hi && (gray[row + x] & 255) < cutoff) x++;
             if (x - shaft >= .13f * gap && x - shaft <= .46f * gap) return (shaft + x - 1) * .5f;
         }
         return -1;

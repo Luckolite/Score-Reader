@@ -11,6 +11,7 @@ final class ClosedHeadBarlineGuard {
     private static final class Workspace {
         boolean[] seen = new boolean[0];
         int[] queue = new int[0];
+        final int[] tones = new int[256];
 
         void ensure(int pixels) {
             if (seen.length < pixels) {
@@ -246,25 +247,7 @@ final class ClosedHeadBarlineGuard {
             int startColumn = Math.max(firstColumn, left + maxX - reach + 1);
             int endColumn = Math.min(lastColumn, left + minX + reach - 1);
             if (startColumn > endColumn) continue;
-            int[] shades = new int[end];
-            for (int i = 0; i < end; i++)
-                shades[i] = gray[(top + queue[i] / w) * width + left + queue[i] % w] & 255;
-            java.util.Arrays.sort(shades);
-            if (shades[end / 2] > 205) continue;
-            int[] surrounding = new int[256];
-            int sampleCount = 0;
-            for (int sy = Math.max(0, Math.round(cy - gap));
-                    sy <= Math.min(height - 1, Math.round(cy + gap));
-                    sy++)
-                for (int sx = Math.max(0, Math.round(cx - gap * 2));
-                        sx <= Math.min(width - 1, Math.round(cx + gap * 2));
-                        sx++) {
-                    surrounding[gray[sy * width + sx] & 255]++;
-                    sampleCount++;
-                }
-            int paper = 0, paperCount = surrounding[0], paperTarget = (sampleCount * 3 + 3) / 4;
-            while (paperCount < paperTarget && paper < 255) paperCount += surrounding[++paper];
-            if (paper - shades[end / 2] < 25) continue;
+            if (!headContrast(gray, width, height, left, top, w, queue, end, cx, cy, gap)) continue;
             // A filled oval's sides bend back; rectangular spaces beside a real
             // barline or between two note stems cannot veto that barline.
             int[] rowLeft = new int[ph], rowRight = new int[ph];
@@ -298,6 +281,40 @@ final class ClosedHeadBarlineGuard {
                 }
                 if (connected >= Math.max(2, total * .35f)) return true;
             }
+        }
+        return false;
+    }
+
+    private static boolean headContrast(
+            byte[] gray, int width, int height, int left, int top, int w,
+            int[] queue, int end, float cx, float cy, float gap) {
+        int[] tones = WORKSPACE.get().tones;
+        java.util.Arrays.fill(tones, 0);
+        for (int i = 0; i < end; i++) {
+            int p = queue[i];
+            tones[gray[(top + p / w) * width + left + p % w] & 255]++;
+        }
+        // Upper median, including for an even number of interior pixels.
+        int rank = end / 2, median = 0;
+        while (median <= 205 && rank >= tones[median]) rank -= tones[median++];
+        if (median > 205) return false;
+
+        // Paper needs to reach median + 25 at the original one-based 75th
+        // percentile. Count samples on either side of that cutoff directly.
+        int x0 = Math.max(0, Math.round(cx - gap * 2));
+        int x1 = Math.min(width - 1, Math.round(cx + gap * 2));
+        int y0 = Math.max(0, Math.round(cy - gap));
+        int y1 = Math.min(height - 1, Math.round(cy + gap));
+        int samples = (x1 - x0 + 1) * (y1 - y0 + 1);
+        int target = (samples * 3 + 3) / 4;
+        int below = 0, remaining = samples;
+        for (int y = y0; y <= y1; y++) {
+            int row = y * width;
+            for (int x = x0; x <= x1; x++)
+                if ((gray[row + x] & 255) < median + 25) below++;
+            remaining -= x1 - x0 + 1;
+            if (below >= target) return false;
+            if (below + remaining < target) return true;
         }
         return false;
     }
