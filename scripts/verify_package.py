@@ -4,6 +4,7 @@
 """Check public assets, source boundary and license material before packaging."""
 
 import argparse
+from email.parser import BytesParser
 import hashlib
 import json
 import re
@@ -60,7 +61,9 @@ def file_digest(stream):
 
 
 def verify_wheel(wheel, tracked, root=ROOT):
-    """Reject obsolete build/lib entries and changed generated assets before installation."""
+    """Verify the single universal distribution and its runtime files."""
+    if not wheel.name.endswith("-py3-none-any.whl"):
+        raise SystemExit("Expected a universal py3-none-any wheel")
     expected = {name[4:]: root / name for name in tracked if name.startswith("src/")}
     package = "sheet_music_recognition/"
     expected[package + "interpreter.jar"] = root / "src" / package / "interpreter.jar"
@@ -74,6 +77,12 @@ def verify_wheel(wheel, tracked, root=ROOT):
         names = archive.namelist()
         if len(names) != len(set(names)):
             raise SystemExit("Duplicate wheel entry")
+        wheel_metadata = [name for name in names if name.endswith(".dist-info/WHEEL")]
+        if len(wheel_metadata) != 1:
+            raise SystemExit("Missing or duplicate wheel metadata")
+        metadata = BytesParser().parsebytes(archive.read(wheel_metadata[0]))
+        if metadata.get_all("Tag") != ["py3-none-any"] or metadata.get("Root-Is-Purelib") != "true":
+            raise SystemExit("Expected universal wheel metadata")
         runtime = {name for name in names if not name.partition("/")[0].endswith(".dist-info")}
         if runtime != set(expected):
             raise SystemExit("Wheel runtime inventory mismatch: " + ", ".join(sorted(runtime ^ set(expected))))
@@ -85,7 +94,7 @@ def verify_wheel(wheel, tracked, root=ROOT):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--wheel", type=Path, help="Check a portable wheel before optional native repacking")
+    parser.add_argument("--wheel", type=Path, help="Check the universal standalone wheel")
     args = parser.parse_args()
     tracked = (
         subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)

@@ -88,7 +88,7 @@ class WheelBoundaryTests(unittest.TestCase):
         folder = TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
-        self.wheel = self.root / "test.whl"
+        self.wheel = self.root / "score_reader-1-py3-none-any.whl"
         package = "sheet_music_recognition/"
         self.tracked = ["src/" + package + "__init__.py", "src/" + package + "score-engraver.jar"]
         files = {path[4:]: path for path in self.tracked}
@@ -98,7 +98,10 @@ class WheelBoundaryTests(unittest.TestCase):
         files[package + "data/LICENSE"] = "LICENSE"
         files[package + "data/NOTICE"] = "NOTICE"
         files[package + "data/scale.png"] = "examples/scale.png"
-        self.contents = {"score_reader-1.dist-info/METADATA": b"metadata"}
+        self.contents = {
+            "score_reader-1.dist-info/METADATA": b"metadata",
+            "score_reader-1.dist-info/WHEEL": b"Root-Is-Purelib: true\nTag: py3-none-any\n",
+        }
         for name, source in files.items():
             path = self.root / source
             path.parent.mkdir(parents=True, exist_ok=True)
@@ -114,6 +117,17 @@ class WheelBoundaryTests(unittest.TestCase):
     def test_complete_runtime(self):
         self.check()
 
+    def test_reject_platform_specific_wheel(self):
+        self.wheel = self.root / "score_reader-1-py3-none-win_amd64.whl"
+        with self.assertRaisesRegex(SystemExit, "universal"):
+            self.check()
+
+    def test_reject_platform_specific_tag_even_with_universal_filename(self):
+        self.contents["score_reader-1.dist-info/WHEEL"] = (
+            b"Root-Is-Purelib: true\nTag: py3-none-win_amd64\n"
+        )
+        with self.assertRaisesRegex(SystemExit, "universal wheel metadata"):
+            self.check()
     def test_stale_build_or_untracked_weights(self):
         for extra in ("obsolete.py", "data/old.onnx", "data/extra.tflite"):
             with self.subTest(extra=extra):

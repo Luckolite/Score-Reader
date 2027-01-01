@@ -67,7 +67,7 @@ Import a PDF or image, then generate a play-along track. Download on [Google Pla
 ### Install the command-line tool
 
 Use **Python 3.10 or 3.11** and **Java 17+** on your PATH (or set `JAVA_HOME`).
-Run these commands in a folder where you can save files.
+The standalone distribution uses one platform-independent wheel, including on Windows. Run these commands in a folder where you can save files.
 
 ```sh
 python -m pip install "score-reader[pdf,audio]"

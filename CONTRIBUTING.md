@@ -21,6 +21,8 @@ python scripts/build_java.py
 python -m pip install ".[pdf,audio]"
 ```
 
+Release the same universal `py3-none-any` wheel for supported platforms. The package verification step enforces this wheel name and metadata.
+
 ## Share interpreter changes across platforms
 
 When a feature, fix, or optimization applies to Music Sheets, reuse or port
