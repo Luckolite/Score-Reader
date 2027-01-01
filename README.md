@@ -96,17 +96,21 @@ Processing runs locally. Run `score-reader --help` for all options.
 
 ## Benchmarks
 
-### Score Reader at `68415f20`
+### Score Reader at `a8c6a671`
 
-24 original rendered scores with one clean and one degraded view per work. The panel includes melody, chords, and polyphony in two engraving fonts.
+The universal Python wheel exported MusicXML for **72 of 72 images** and matched **3,618 of 4,119 reference notes**. It scored 88.32% pitch F1 and 92.39% rhythm F1. Median time through export was 21.94 seconds on the Windows CPU test host.
 
-| Views | MusicXML exports | Exact matches | Exact-note F1 | Pitch F1 | Rhythm F1 | Median through export |
+Each engine received the same 24 original scores in three forms — clean, faded and simulated phone photo. The set covers solo, piano and trio layouts in Bravura and Leipzig. Each condition contains 24 images.
+
+| Engine | Scorable exports | Exact-note F1 | Clean | Faded | Photo | Perfect images |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| All 48 views | 48/48 | 2,178/2,264 | 95.97% | 96.63% | 96.72% | 12.0s |
-| 24 clean | 24/24 | 1,090/1,132 | 96.12% | 97.00% | 96.56% | 12.1s |
-| 24 degraded | 24/24 | 1,088/1,132 | 95.82% | 96.26% | 96.87% | 11.8s |
+| HOMR 1.0.0 | 72/72 | 98.98% | 99.09% | 99.60% | 98.25% | 61/72 |
+| **Score Reader 0.3.0** | **72/72** | **87.71%** | **91.63%** | **96.18%** | **75.34%** | **43/72** |
+| Audiveris 5.11.0 | 67/72 | 64.76% | 87.96% | 37.32% | 62.99% | 6/72 |
 
-[Full results, selection, and build receipt](benchmarks/corpus/fresh-git-20261229/README.md)
+Exact matches require the correct staff, measure, onset, pitch and duration. The first pass used no supplied clef, meter or key. Five faded images produced no Audiveris export and counted as missed notes. These results describe this generated set. The largest drop for Score Reader came from simulated photos.
+
+[Scoring method and benchmark runner](benchmarks/corpus/README.md)
 
 ## Integration and model
 
