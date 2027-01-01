@@ -1,16 +1,16 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Runtime lookup for score inference and Java decoding."""
+"""Java decoder launch and archive handling; re-export inference runtime helpers."""
 from contextlib import contextmanager
 from hashlib import sha256
 import os
-import platform
 import shutil
 import stat
 import subprocess
 import sys
 from pathlib import Path
 from .page_processing_budget import DECODER_TIMEOUT_SECONDS, decoder_timeout_seconds
+from ._inference_runtime import inference_interpreter, release_inference_runtime
 
 
 _SHORT_DECODER_MAX_PIXELS = 1_200_000
@@ -21,18 +21,6 @@ _SHORT_DECODER_BUILDS = (
     ('IMPLEMENTOR="Eclipse Adoptium"', 'JAVA_RUNTIME_VERSION="17.0.20.1+1"'),
     ('IMPLEMENTOR="Oracle Corporation"', 'JAVA_VERSION="19.0.1"', 'SOURCE=".:git:aa986c51a096"'),
 )
-
-
-def release_inference_runtime(engine):
-    """Drop a cached inference runtime and release its optional page arena."""
-    try:
-        runtime = engine.runtime
-    except AttributeError:
-        return
-    del engine.runtime
-    release = getattr(runtime, "_release_page_arena", None)
-    if release is not None:
-        release()
 
 
 def java_executable():
@@ -249,28 +237,3 @@ def _use_or_train_archive(command, java, cache, state):
     except OSError:
         _set_archive_state(cache, state + ":disabled")
     return result
-
-
-def inference_interpreter(*, bundled):
-    """Use the qualified Windows CPU runtime for the bundled model."""
-    if bundled and sys.platform == "win32" and platform.machine() == "AMD64":
-        from importlib.metadata import version
-        try:
-            if version("ai-edge-litert") == "2.3.0":
-                from ai_edge_litert.interpreter import Interpreter
-                if Path(__file__).with_name("_score_sparse_avx2.dll").is_file():
-                    try:
-                        from ._sparse_litert import factory_for
-                        return factory_for(Interpreter)
-                    except (AttributeError, ImportError, OSError, RuntimeError, ValueError):
-                        pass
-                return Interpreter
-        except (ImportError, OSError):
-            # Source installs and older workers can still use their TensorFlow runtime.
-            pass
-
-    try:
-        import tensorflow as tf
-    except ImportError as error:
-        raise RuntimeError("Recognition dependencies are missing. Run: pip install --upgrade score-reader") from error
-    return tf.lite.Interpreter

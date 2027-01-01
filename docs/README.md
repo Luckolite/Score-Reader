@@ -181,7 +181,7 @@ to write MusicXML, MIDI, audio, or an engraved PDF.
 | To work on | Start here |
 | --- | --- |
 | CLI options and supported file types | [CLI](../src/sheet_music_recognition/cli.py), [public Python package](../src/score_reader/) |
-| PDF pages, model inference, and decoder orchestration | [Document reader](../src/sheet_music_recognition/document.py), [page reader](../src/sheet_music_recognition/reader.py), [runtime selection](../src/sheet_music_recognition/runtime.py) |
+| PDF pages, model inference, and decoder orchestration | [Document reader](../src/sheet_music_recognition/document.py), [page reader](../src/sheet_music_recognition/reader.py), [inference engine selection](../src/sheet_music_recognition/_inference_runtime.py), [Java decoder launch](../src/sheet_music_recognition/runtime.py) |
 | Note recognition and score assembly | [Java entry point](../java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java), [score interpreter](../java/src/main/java/io/github/luckolite/interpreter/OmrScoreInterpreter.java), [decoder internals](runtime/decoder-reference.md) |
 | Retained score data and host integration | [Guide writer](../src/sheet_music_recognition/guide_writer.py), [score schema](schema/score-v1.json), [Android adapters](../android-adapters/), [optional runtimes](../optional/) |
 | MusicXML and notation | [Export planning](../src/sheet_music_recognition/musicxml.py), [XML element writers](../src/sheet_music_recognition/_musicxml_elements.py), [voice evidence](../src/sheet_music_recognition/_musicxml_voice_evidence.py), [notation and durations](../src/sheet_music_recognition/musicxml_notation.py) |
@@ -190,6 +190,13 @@ to write MusicXML, MIDI, audio, or an engraved PDF.
 
 ## Repository layout
 
+Score Reader builds one universal Python wheel from the same source tree on all
+supported platforms. Platform-specific acceleration belongs in installed
+inference dependencies or host adapters. Windows uses the same public Python
+API, Java decoder, bundled model weights, and export code as the other supported
+platforms. The optional Android and desktop integration experiments are outside
+the wheel and are qualified separately.
+
 | Folders | Purpose |
 | --- | --- |
 | [src/](../src/), [java/](../java/) | Python reader and export packages, Java decoder, and Java assets and tests |
@@ -197,7 +204,7 @@ to write MusicXML, MIDI, audio, or an engraved PDF.
 | [integrations/](../integrations/) | [Browser engraving adapter](../integrations/browser-engraving/) and [Music Sheets patch](../integrations/music-sheets/) |
 | [data/](../data/), [models/](../models/), [training/](../training/) | Licensed metadata catalogue, model weights and evaluation, and training tools |
 | [tests/](../tests/), [benchmarks/](../benchmarks/), [examples/](../examples/) | Python regression tests, benchmark suites, and runnable demo inputs |
-| [scripts/](../scripts/), [packaging/](../packaging/), [.github/](../.github/) | Build and fixture tools, optional package sources, and CI workflows |
+| [scripts/](../scripts/), [.github/](../.github/) | Universal package build and verification, fixture tools, and CI workflows |
 | [docs/](./) | Developer reference, integration guides, and source provenance |
 
 The local \`build/\` and \`dist/\` directories contain generated outputs and are

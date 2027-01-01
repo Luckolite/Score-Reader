@@ -117,6 +117,19 @@ class WheelBoundaryTests(unittest.TestCase):
     def test_complete_runtime(self):
         self.check()
 
+    def test_reject_native_library_even_if_tracked_and_tagged_universal(self):
+        for name in ("legacy.dll", "legacy.pyd", "liblegacy.so", "liblegacy.so.1", "liblegacy.dylib"):
+            with self.subTest(name=name):
+                path = "sheet_music_recognition/" + name
+                with self.assertRaisesRegex(SystemExit, "Native binary"):
+                    verification.require_portable_runtime([path])
+        path = "sheet_music_recognition/legacy.dll"
+        self.contents[path] = b"retired native library"
+        self.tracked.append("src/" + path)
+        (self.root / "src" / path).write_bytes(self.contents[path])
+        with self.assertRaisesRegex(SystemExit, "Native binary"):
+            self.check()
+
     def test_reject_platform_specific_wheel(self):
         self.wheel = self.root / "score_reader-1-py3-none-win_amd64.whl"
         with self.assertRaisesRegex(SystemExit, "universal"):

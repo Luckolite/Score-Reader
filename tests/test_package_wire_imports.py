@@ -31,6 +31,24 @@ assert set(package.__all__) <= set(dir(package))
                                 capture_output=True, text=True, timeout=30)
         self.assertEqual(0, result.returncode, result.stderr)
 
+    def test_public_package_aliases_do_not_import_recognition_on_initial_import(self):
+        code = """
+import sys
+import score_reader
+import sheet_interpreter
+import sheet_music_recognition as core
+for package in (score_reader, sheet_interpreter):
+    assert package.__version__ == core.__version__
+    assert set(core.__all__) <= set(dir(package))
+assert not {'numpy', 'PIL', 'sheet_music_recognition.reader',
+            'sheet_music_recognition.audio', 'sheet_music_recognition.musicxml'} & sys.modules.keys()
+"""
+        src = str(Path(sheet_music_recognition.__file__).resolve().parents[1])
+        code = f"import sys; sys.path.insert(0, {src!r})\n" + code
+        result = subprocess.run([sys.executable, "-S", "-B", "-c", code],
+                                capture_output=True, text=True, timeout=30)
+        self.assertEqual(0, result.returncode, result.stderr)
+
     def test_public_exports_and_console_entry_point(self):
         import score_reader
         import sheet_interpreter

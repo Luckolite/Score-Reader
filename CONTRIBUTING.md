@@ -21,7 +21,7 @@ python scripts/build_java.py
 python -m pip install ".[pdf,audio]"
 ```
 
-Release the same universal `py3-none-any` wheel for supported platforms. The package verification step enforces this wheel name and metadata.
+Release the same universal `py3-none-any` wheel for supported platforms. The package verification step enforces the wheel name, metadata, and runtime inventory. Keep inference backend selection in `_inference_runtime.py` and decoder launch policy in `runtime.py`. Optional host adapters stay outside the distribution.
 
 ## Share interpreter changes across platforms
 

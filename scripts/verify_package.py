@@ -60,11 +60,21 @@ def file_digest(stream):
         return digest.digest()
 
 
+def require_portable_runtime(paths):
+    """A universal wheel must not ship platform-specific executable libraries."""
+    native_suffixes = {".dll", ".pyd", ".so", ".dylib", ".exe"}
+    for path in paths:
+        relative = Path(path)
+        if relative.suffix.lower() in native_suffixes or ".so." in relative.name.lower():
+            raise SystemExit("Native binary in universal runtime: " + path)
+
+
 def verify_wheel(wheel, tracked, root=ROOT):
     """Verify the single universal distribution and its runtime files."""
     if not wheel.name.endswith("-py3-none-any.whl"):
         raise SystemExit("Expected a universal py3-none-any wheel")
     expected = {name[4:]: root / name for name in tracked if name.startswith("src/")}
+    require_portable_runtime(expected)
     package = "sheet_music_recognition/"
     expected[package + "interpreter.jar"] = root / "src" / package / "interpreter.jar"
     data = package + "data/"
@@ -84,6 +94,7 @@ def verify_wheel(wheel, tracked, root=ROOT):
         if metadata.get_all("Tag") != ["py3-none-any"] or metadata.get("Root-Is-Purelib") != "true":
             raise SystemExit("Expected universal wheel metadata")
         runtime = {name for name in names if not name.partition("/")[0].endswith(".dist-info")}
+        require_portable_runtime(runtime)
         if runtime != set(expected):
             raise SystemExit("Wheel runtime inventory mismatch: " + ", ".join(sorted(runtime ^ set(expected))))
         for name, path in expected.items():
@@ -109,6 +120,7 @@ def main():
     if args.wheel:
         verify_wheel(args.wheel, tracked)
         return
+    require_portable_runtime(path for path in tracked if path.startswith("src/"))
     banned = re.compile(
         r"(^|/)(?:\.venv[^/]*|build|dist|tmp|\.signing|backups|diagnostic-export)(/|$)|\.(?:apk|keystore|jks|bundle|page\.gz)$",
         re.I,
