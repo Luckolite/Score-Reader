@@ -1,6 +1,6 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-"""Exercise the packaged native backend and its ordinary LiteRT fallback."""
+"""Compare the optional legacy native kernels against the standalone runtime."""
 from pathlib import Path
 import sys
 import unittest
@@ -13,7 +13,7 @@ from sheet_music_recognition import runtime
 
 @unittest.skipUnless(
     sys.platform == "win32" and Path(runtime.__file__).with_name("_score_sparse_avx2.dll").is_file(),
-    "Windows native wheel required",
+    "Optional legacy native kernel assets are absent",
 )
 class NativeLiteRtTest(unittest.TestCase):
     def setUp(self):
