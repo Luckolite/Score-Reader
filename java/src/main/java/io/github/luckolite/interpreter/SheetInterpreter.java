@@ -776,14 +776,14 @@ public final class SheetInterpreter {
         }
         var beatGlyphs = new java.util.ArrayList<TempoChangeDetector.BeatGlyph>();
         var tempoChanges = TempoChangeDetector.detectWithWords(
-                        TempoChangeDetector.withIsolatedDigits(
+                        TempoChangeDetector.withPrintedDigits(
                                 annotations.tempoNumbers.stream()
                                         .map(NumberToken::internal)
                                         .toList(),
-                                tempoWords,
+                                tempoWords, tabWords,
                                 gray,
                                 width,
-                                height),
+                                height, measures),
                         tempoWords,
                         gray,
                         width,
