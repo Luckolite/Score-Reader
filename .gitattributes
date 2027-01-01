@@ -10,3 +10,14 @@ benchmarks/corpus/piano-holdout-v2-manifest.json -text -whitespace
 benchmarks/corpus/polish-historical-manifest.json -text -whitespace
 # Preserve frozen fresh-work benchmark and first-pass receipt bytes.
 benchmarks/corpus/fresh-v025/*.json -text -whitespace
+
+# The same universal wheel is verified on Linux and Windows. Keep package
+# text bytes identical across checkouts, including bundled legal notices.
+src/**/*.py text eol=lf
+/LICENSE text eol=lf
+/NOTICE text eol=lf
+src/**/*.jar -text
+src/**/*.recipe -text
+models/*.onnx -text
+models/*.tflite -text
+examples/scale.png -text
