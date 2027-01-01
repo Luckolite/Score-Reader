@@ -214,6 +214,28 @@ final class MeterHeaderInkGuard {
                 }
             }
         }
+        var cClef = PrintedCClef.meterCropBody(gray, width, height, crop);
+        if (cClef != null) {
+            var selected = new java.util.ArrayList<Integer>();
+            boolean rival = false;
+            for (var glyph : glyphs) {
+                if (glyph.right() < crop.left() || glyph.left() > crop.right()
+                        || glyph.bottom() < crop.top() || glyph.top() > crop.bottom()) continue;
+                if (glyph.clipped() || glyph.left() < cClef.left() - gap * .5f
+                        || glyph.right() > cClef.right() + gap * .25f
+                        || glyph.top() < cClef.center() - gap * 2.45f
+                        || glyph.bottom() > cClef.center() + gap * 2.45f) {
+                    rival = true;
+                    break;
+                }
+                for (int pixel : glyph.pixels()) selected.add(pixel);
+            }
+            if (!rival && selected.size() >= gap * gap) {
+                java.util.Collections.sort(selected);
+                return new Explanation("EXISTING_PAIRED_CLEF_BODY_GEOMETRIC_MODEL",
+                        java.util.List.copyOf(selected));
+            }
+        }
         // Bass candidates wait for the entire component traversal. A separate digit, clipped
         // body or unexplained source component remains a rival, even beside convincing dots.
         for (var body : glyphs) {

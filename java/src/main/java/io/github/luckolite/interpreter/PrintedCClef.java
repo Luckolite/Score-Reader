@@ -109,6 +109,30 @@ final class PrintedCClef {
         return ScoreNoteEvent.CLEF_UNKNOWN;
     }
 
+    /** Bounded stacked-meter alternative with the identical paired C-clef shape probes.
+     * A separate neighboring numerator or denominator must not be swallowed by a clef body. */
+    static OpeningBody meterCropBody(byte[] gray, int width, int height, MeterChangeDetector.Crop crop) {
+        float gap = crop.gap();
+        if (gray == null || gray.length != (long) width * height || !Float.isFinite(gap)
+                || gap < 9 || gap > 48 || crop.right() - crop.left() < gap * 1.75f
+                || crop.right() - crop.left() > gap * 3.45f) return null;
+        float center = crop.firstLine() + 2 * gap;
+        if (crop.top() > center - 1.7f * gap || crop.bottom() < center + 1.7f * gap) return null;
+        for (float x = Math.max(0, crop.left() - gap * .12f); x < crop.left() + gap * .65f; x += .5f) {
+            for (int stretch = 9; stretch <= 11; stretch++) {
+                float sx = gap * stretch * .1f;
+                int right = Math.round(x + 2.6f * sx);
+                if (right < crop.right() - gap * .65f || right > crop.right() + gap * .15f) continue;
+                for (int shift = -1; shift <= 1; shift++) {
+                    float mid = center + shift * .06f * gap;
+                    if (matches(gray, width, height, x, mid, sx, gap, 165))
+                        return new OpeningBody(ScoreNoteEvent.CLEF_ALTO, Math.round(x), right, mid);
+                }
+            }
+        }
+        return null;
+    }
+
     /** Checks a narrow photographed glyph against a fresh local five-rule reading. */
     static int detectCompressed(
             byte[] gray, int width, int height, int minX, int maxX, int minY, int maxY,
