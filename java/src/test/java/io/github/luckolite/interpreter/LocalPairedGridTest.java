@@ -13,6 +13,71 @@ public final class LocalPairedGridTest {
     private static final int UPPER = 230, LOWER = 390;
     private static final List<Integer> CUTS = List.of(100, START, CLOSING, FAR);
 
+    @Test public void pairedRuleNeedsPhysicalConnectorAndIndependentVotes() {
+        var source = new byte[WIDTH * HEIGHT];
+        var labels = new byte[source.length];
+        Arrays.fill(source, (byte) 245);
+        for (int x : new int[]{350, 540, 820}) {
+            for (int y = UPPER - 4 * GAP; y <= LOWER; y++) {
+                labels[y * WIDTH + x] = OmrMeasurePostProcessor.STEM_OR_REST;
+                source[y * WIDTH + x] = 35;
+            }
+        }
+        for (int y = LOWER - 4 * GAP; y <= LOWER; y++) {
+            labels[y * WIDTH + DIVIDER] = OmrMeasurePostProcessor.STEM_OR_REST;
+            source[y * WIDTH + DIVIDER] = 35;
+        }
+        var upper = new OmrMeasurePostProcessor.StaffRun(UPPER - 4 * GAP, UPPER, GAP, 100, FAR,
+                List.of(100, 350, 820, FAR), .03f, StaffPitchTrack.linear(WIDTH, UPPER, GAP, .03f));
+        var lower = new OmrMeasurePostProcessor.StaffRun(LOWER - 4 * GAP, LOWER, GAP, 100, FAR,
+                List.of(100, 350, 540, DIVIDER, 820, FAR), .03f, StaffPitchTrack.linear(WIDTH, LOWER, GAP, .03f));
+        var system = new OmrMeasurePostProcessor.SystemRun(upper);
+        system.members.add(lower);
+        system.lastStaff = lower;
+        system.bottom = lower.bottom();
+        var initial = List.of(100, 350, DIVIDER, 820, FAR);
+        system.boundaries = initial;
+        CurvedSystemOpening.reconcileTrackedPair(system, labels, source.clone(), source, WIDTH, HEIGHT);
+        assertEquals(List.of(100, 350, 540, 820, FAR), system.boundaries);
+
+        byte[] raw = source.clone();
+        for (int y = UPPER; y <= LOWER - 4 * GAP; y++) {
+            raw[y * WIDTH + 540] = (byte) 245;
+            raw[y * WIDTH + DIVIDER] = 35;
+        }
+        system.boundaries = initial;
+        CurvedSystemOpening.reconcileTrackedPair(system, labels, source, raw, WIDTH, HEIGHT);
+        assertEquals(initial, system.boundaries);
+    }
+
+    @Test public void clippedPairRequiresBothClefsAndMissedMusic() {
+        byte[] source = new byte[WIDTH * HEIGHT], labels = new byte[source.length];
+        Arrays.fill(source, (byte) 245);
+        var cuts = List.of(START, 540, 820, FAR);
+        var upper = new OmrMeasurePostProcessor.StaffRun(UPPER - 4 * GAP, UPPER, GAP, START, FAR,
+                cuts, -.04f, StaffPitchTrack.linear(WIDTH, UPPER, GAP, -.04f));
+        var lower = new OmrMeasurePostProcessor.StaffRun(LOWER - 4 * GAP, LOWER, GAP, START, FAR,
+                cuts, -.04f, StaffPitchTrack.linear(WIDTH, LOWER, GAP, -.04f));
+        var system = new OmrMeasurePostProcessor.SystemRun(upper);
+        system.members.add(lower);
+        system.lastStaff = lower;
+        system.bottom = LOWER;
+        for (int x : new int[]{100, 540, 820})
+            for (int y = UPPER - 4 * GAP; y <= LOWER; y++) {
+                labels[y * WIDTH + x] = OmrMeasurePostProcessor.STEM_OR_REST;
+                source[y * WIDTH + x] = 35;
+            }
+        for (int y : new int[]{160, 330})
+            for (int r = y; r < y + GAP; r++)
+                Arrays.fill(labels, r * WIDTH + 115, r * WIDTH + 135, OmrMeasurePostProcessor.CLEF_OR_KEY);
+        CurvedSystemOpening.reconcileTrackedPair(system, labels, source.clone(), source, WIDTH, HEIGHT);
+        assertEquals(cuts, system.boundaries);
+        for (int y = 185; y < 202; y++)
+            Arrays.fill(labels, y * WIDTH + 225, y * WIDTH + 240, OmrMeasurePostProcessor.NOTEHEAD);
+        CurvedSystemOpening.reconcileTrackedPair(system, labels, source.clone(), source, WIDTH, HEIGHT);
+        assertEquals(List.of(100, 540, 820, FAR), system.boundaries);
+    }
+
     @Test public void checksLocalRailsBeforeRestoringDividerOrDroppingOuterEdge() {
         byte[] source = printedPair(CLOSING);
         var repaired = repair(source, source.clone(), new byte[source.length]);

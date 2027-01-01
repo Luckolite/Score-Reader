@@ -95,6 +95,7 @@ final class OmrMeasurePostProcessor {
         removeBroadInteriorAliases(staffs, gray, source, width, height);
         addClippedStaff(staffs, labels, gray, width, height);
         List<SystemRun> systems = mergeAlignedStaffs(staffs, labels, gray, source, width, height);
+        RepeatedStaffPairs.recover(systems, labels, gray, source, width, height, origins);
         CurvedSystemOpening.recover(systems, staffs, labels, gray, source, width, height, origins);
         if (gray != null) recoverLeadingInsetStack(systems, gray, width, height);
         recoverIndependentGrandStaffBars(systems, labels, gray, width, height);
@@ -168,6 +169,7 @@ final class OmrMeasurePostProcessor {
         proveInteriorSegments(systems, gray, source, width, height, origins);
         proveDisplacedStaffTails(systems, gray, source, width, height, origins);
         reviewPairedBars(systems, labels, gray, source, width, height);
+        MarginStaffEvidence.trim(systems, labels, gray, source, width, height);
         return new StaffSystems(systems, gray, width, height);
     }
 
@@ -476,13 +478,61 @@ final class OmrMeasurePostProcessor {
                 boolean edge = atMemberEdge(u, x, tolerance) != atMemberEdge(l, x, tolerance);
                 boolean croppedHead = edge && countLabel(labels, w, h, NOTEHEAD, x - tolerance,
                         x + tolerance, top, bottom) >= .2f * gap * gap;
-                if (!croppedHead && (glyph + symbol < gap * gap || glyph < .12f * gap * gap)) continue;
                 if (countLabel(labels, w, h, STEM_OR_REST, x - radius, x + radius, from, to)
                         >= (to - from) * .46f) continue;
+                if (!croppedHead && (glyph + symbol < gap * gap || glyph < .12f * gap * gap)
+                        && !unsharedRestCut(row, labels, raw, prepared, w, h, x, tolerance)) continue;
             }
             keep.remove(i);
         }
         if (keep.size() != cuts.size()) row.boundaries = List.copyOf(keep);
+    }
+
+    // A flagged rest can receive a full-height shaft vote. Require the same
+    // descending bulbs and narrow foot in both rasters, with no rule on the peer.
+    private static boolean unsharedRestCut(SystemRun row, byte[] labels, byte[] raw, byte[] prepared,
+            int w, int h, int x, int tolerance) {
+        boolean upper = ownsInteriorCut(row.firstStaff.boundaries, x, tolerance);
+        if (upper == ownsInteriorCut(row.lastStaff.boundaries, x, tolerance)) return false;
+        var owner = upper ? row.firstStaff : row.lastStaff;
+        var peer = upper ? row.lastStaff : row.firstStaff;
+        float gap = dividerStaffGap(owner, x);
+        int bottom = Math.round(dividerStaffFloor(owner, x, w)), top = Math.round(bottom - 4 * gap);
+        if (!(gap >= 8 && gap <= 32) || top < 0 || bottom >= h || x < gap || x + gap >= w
+                || countLabel(labels, w, h, STEM_OR_REST, x - tolerance, x + tolerance, top, bottom) < gap * gap)
+            return false;
+        // Sixteenth rests begin one space down. A slur can cross the empty first space.
+        int first = countLabel(labels, w, h, STEM_OR_REST, x - tolerance, x + tolerance, top,
+                top + Math.round(gap)) < .1f * gap * gap ? 1 : 0;
+        if (!flaggedRest(raw, w, x, top, gap, first) || !flaggedRest(prepared, w, x, top, gap, first))
+            return false;
+        int from = row.firstStaff.bottom, to = row.lastStaff.top;
+        // A note in the other voice can put a short stem under the rest.
+        boolean head = first == 1 && countLabel(labels, w, h, NOTEHEAD, x - tolerance, x + tolerance,
+                peer.top - tolerance, peer.top + tolerance) >= .45f * gap * gap;
+        float peerLimit = head ? .5f : .2f;
+        return axisQuarterSupport(raw, w, h, x, from, to, gap) <= .2f
+                && axisQuarterSupport(prepared, w, h, x, from, to, gap) <= .2f
+                && axisQuarterSupport(raw, w, h, x, peer.top, peer.bottom, gap) <= peerLimit
+                && axisQuarterSupport(prepared, w, h, x, peer.top, peer.bottom, gap) <= peerLimit;
+    }
+
+    private static boolean flaggedRest(byte[] image, int width, int x, int top, float gap, int first) {
+        int radius = Math.round(gap), previous = 0;
+        for (int space = first; space < 4; space++) {
+            float offset = space == 3 && first == 1 ? .6f : .5f;
+            int row = width * Math.round(top + (space + offset) * gap);
+            int left = x - radius, right = x + radius;
+            while (left <= right && (image[row + left] & 255) >= 150) left++;
+            while (right >= left && (image[row + right] & 255) >= 150) right--;
+            int span = right - left + 1;
+            if (space == 3) return span >= .1f * gap && span <= .45f * gap
+                    && previous - right >= .1f * gap && previous - right <= .55f * gap;
+            if (span < .62f * gap || span > 1.3f * gap
+                    || space > first && (previous - right < .06f * gap || previous - right > .5f * gap)) return false;
+            previous = right;
+        }
+        return false;
     }
 
     private static boolean beamAcrossCut(byte[] raw, int w, int h, int x, int bottom, float gap) {
@@ -9839,6 +9889,7 @@ final class OmrMeasurePostProcessor {
                         || paleLeftConnector
                         || recoveredDivider >= 0
                         || insetCue
+                        || RepeatedStaffPairs.interrupted(previous, staff, gray, source, width, height)
                         || previous.members.size() == 1 && verticalGap > 0
                             && verticalGap <= gap * MAX_CONNECTED_STAFF_SEPARATION_GAPS
                             && Math.abs(previous.lastStaff.gap - staff.gap) <= gap * .12f

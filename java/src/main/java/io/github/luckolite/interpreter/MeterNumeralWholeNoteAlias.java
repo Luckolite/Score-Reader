@@ -62,18 +62,31 @@ final class MeterNumeralWholeNoteAlias {
         for (int i = 0; i < notes.size(); i++) {
             var note = notes.get(i);
             if (note.measureIndex() < 0 || note.measureIndex() >= measures.size()) continue;
-            if (InlineMeterLowerDigit.candidate(note) || aliasShape(note) || numericReader != null && historicalDenominatorAlias(note)
+            if (PairedNumeratorAlias.candidate(note) || InlineMeterLowerDigit.candidate(note)
+                    || aliasShape(note) || numericReader != null && historicalDenominatorAlias(note)
                     || stemlessQuarterAlias(note)
                     && note.measureIndex() > 0 && beginsStaff(measures, note.measureIndex()))
                 candidates.add(i);
         }
         if (candidates.isEmpty()) return new Capture(notes, openingMeters);
         var cropCandidates = MeterChangeDetector.candidates(labels, geometryGray, width, height);
+        List<MeterChangeDetector.Crop> printedCandidates = null;
         var removed = new java.util.HashSet<Integer>();
         var inlineMeters = new ArrayList<>(openingMeters);
         for (int i : candidates) {
             var note = notes.get(i);
             int bar = note.measureIndex();
+            if (PairedNumeratorAlias.candidate(note)) {
+                if (printedCandidates == null) printedCandidates = sourceGray == geometryGray
+                        ? cropCandidates : MeterChangeDetector.candidates(labels, sourceGray, width, height);
+                var recovered = PairedNumeratorAlias.recover(note, notes, measures, printedCandidates,
+                        sourceGray, width, height);
+                if (recovered != null) {
+                    removed.add(i);
+                    inlineMeters.add(recovered);
+                }
+                continue;
+            }
             if (InlineMeterLowerDigit.candidate(note)) {
                 var change = InlineMeterLowerDigit.recover(
                         note, notes, measures, labels, geometryGray, sourceGray, width, height);

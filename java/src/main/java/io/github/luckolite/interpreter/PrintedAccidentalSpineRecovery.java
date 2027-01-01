@@ -942,6 +942,65 @@ final class PrintedAccidentalSpineRecovery {
         return true;
     }
 
+    /** Two flats a third apart can touch on a staff line and form one semantic component.
+     * The lower sign sits one column farther left. Require both bowls, two independently
+     * labelled spines and a cancellation on the following attack of the same voice. */
+    private static boolean cancelledFlatPair(List<ScoreNoteEvent> notes, int index, MeasureRegion bar,
+            byte[] labels, byte[] raw, byte[] gray, int width, int height) {
+        var a = notes.get(index);
+        var b = notes.get(index + 1);
+        if (a.beamCount() == 0 || b.beamCount() != a.beamCount()
+                || a.stemDirection() * b.stemDirection() < 0
+                || a.stemDirection() + b.stemDirection() == 0 || a.measureIndex() != b.measureIndex()
+                || a.staffIndex() != b.staffIndex() || a.staffCount() != b.staffCount()
+                || a.clefBottomDiatonic() != b.clefBottomDiatonic()
+                || a.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || b.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_FROM_KEY
+                || a.tiedFromPrevious() || b.tiedFromPrevious() || a.crossStaffBeam() || b.crossStaffBeam()
+                || ScoreNoteTiming.grace(a) || ScoreNoteTiming.grace(b)
+                || Math.abs(a.staffStep() - b.staffStep()) != 2) return false;
+        var high = a.staffStep() > b.staffStep() ? a : b;
+        var low = high == a ? b : a;
+        float gap = (low.pageY() - high.pageY()) * height;
+        float x = headX(bar, high, width);
+        if (gap < 9 || gap > 27 || Math.abs(x - headX(bar, low, width)) > gap * .15f
+                || x - bar.left() * width < 3.25f * gap) return false;
+        float next = Float.NaN;
+        for (int j = index + 2; j < notes.size() && j < index + 12; j++) {
+            var n = notes.get(j);
+            if (n.measureIndex() != a.measureIndex()) break;
+            if (n.staffIndex() != a.staffIndex()) continue;
+            float distance = headX(bar, n, width) - x;
+            if (distance < .3f * gap) continue;
+            if (Float.isNaN(next)) next = distance;
+            if (distance > next + .3f * gap || distance > 6 * gap) break;
+            if (n.staffStep() == high.staffStep() && n.clefBottomDiatonic() == high.clefBottomDiatonic()
+                    && n.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_NATURAL) {
+                return flatColumn(labels, raw, gray, width, height, x - 2.15f * gap, high.pageY() * height, gap)
+                        && flatColumn(labels, raw, gray, width, height, x - 3.15f * gap, low.pageY() * height, gap);
+            }
+        }
+        return false;
+    }
+
+    private static boolean flatColumn(byte[] labels, byte[] raw, byte[] gray, int width, int height,
+            float start, float y, float gap) {
+        if (labels == null || raw == null || gray == null || raw.length != (long) width * height
+                || labels.length != raw.length || gray.length != raw.length) return false;
+        int left = Math.round(start), right = Math.round(start + .94f * gap);
+        int top = Math.round(y - 1.65f * gap), bottom = Math.round(y + .67f * gap);
+        if (left < 0 || right >= width || top < 0 || bottom >= height) return false;
+        for (int x = left; x <= left + .45f * gap; x++) {
+            int count = 0;
+            for (int row = top; row <= bottom; row++)
+                if (labels[row * width + x] == OmrMeasurePostProcessor.CLEF_OR_KEY) count++;
+            if (count >= gap * 1.2f)
+                return PrintedFlatGlyph.matches(raw, width, height, left, top, right, bottom, gap)
+                        && PrintedFlatGlyph.matches(gray, width, height, left, top, right, bottom, gap);
+        }
+        return false;
+    }
+
     /** Recover label-supported flats in aligned, shared-stem sixths. */
     static ScorePageInterpretation reconcileDyadFlats(
             ScorePageInterpretation score, byte[] labels, byte[] raw, byte[] normalized, int width, int height,
@@ -952,6 +1011,17 @@ final class PrintedAccidentalSpineRecovery {
             var first = notes.get(i);
             var second = notes.get(i + 1);
             int measure = first.measureIndex();
+            if (measure >= 0 && measure < score.measures().size() && first.beamCount() > 0
+                    && cancelledFlatPair(notes, i, score.measures().get(measure), labels, raw, normalized, width, height)) {
+                if (edited == null) edited = new ArrayList<>(notes);
+                for (int owner = i; owner <= i + 1; owner++) {
+                    var changed = notes.get(owner).withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FLAT);
+                    edited.set(owner, changed);
+                    printed.accept(new SourceLocalAccidental.ProvedMark(changed, changed.writtenAccidental(), false));
+                }
+                i++;
+                continue;
+            }
             if (first.staffCount() == 2 && first.staffIndex() == 0 && first.augmentationDots() == 1) {
                 var high = first.staffStep() > second.staffStep() ? first : second;
                 var low = high == first ? second : first;

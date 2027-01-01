@@ -577,6 +577,55 @@ final class OmrScoreInterpreter {
     }
 
 
+    // Strongly printed paired pages can still have a slur or a hairpin mistaken
+    // for another staff by the independent note pass. Keep the two matched rows.
+    static void rejectUnprintedPairAliases(List<Staff> decoded,
+            List<List<SelectedMeasureOrigins.PhysicalMember>> systems,
+            byte[] source, byte[] prepared, int width, int height) {
+        if (systems.size() < 3 || systems.size() > 24 || systems.stream().anyMatch(s -> s.size() != 2)
+                || source == null || prepared == null || source == prepared
+                || source.length != (long) width * height || source.length != prepared.length) return;
+        for (int i = 0; i < decoded.size(); i++) {
+            Staff first = decoded.get(i);
+            if (first.index != 0 || first.count < 3 || first.count > 4 || i + first.count > decoded.size()) continue;
+            var group = decoded.subList(i, i + first.count);
+            for (var pair : systems) {
+                var upper = pair.get(0);
+                var lower = pair.get(1);
+                if (Math.abs(first.top - upper.rows[0]) > upper.gap || !matchesPhysicalFrame(first, upper, width)) continue;
+                Staff bass = null;
+                boolean valid = true;
+                for (var row : group) {
+                    boolean matched = row == first;
+                    if (matchesPhysicalFrame(row, lower, width)) {
+                        if (bass != null || matched) { valid = false; break; }
+                        bass = row;
+                        matched = true;
+                    }
+                    if (!matched && (row.gap >= .88f * Math.max(upper.gap, lower.gap)
+                            || row.bottom > lower.rows[4] + 4 * lower.gap)) { valid = false; break; }
+                    PrintedStaffAdmission.Rules rules = (line, x) -> staffRuleAt(row, line, x, width);
+                    for (byte[] image : List.of(source, prepared)) {
+                        var ink = PrintedStaffAdmission.railEvidence(image, width, height, 0, width - 1, row.pitchGap, rules);
+                        if (matched ? ink.alignedColumns() < width * .65f || ink.longestRun() < row.gap * 6
+                                : ink.alignedColumns() > width * .01f || ink.longestRun() >= row.gap) {
+                            valid = false;
+                            break;
+                        }
+                    }
+                    if (!valid) break;
+                }
+                if (!valid || bass == null) continue;
+                group.clear();
+                decoded.add(i, first);
+                decoded.add(i + 1, bass);
+                applyPhysicalFrame(first, upper, 0, 2);
+                applyPhysicalFrame(bass, lower, 1, 2);
+                break;
+            }
+        }
+    }
+
     private static boolean useResolvedSystems(List<Staff> decoded,List<List<SelectedMeasureOrigins.PhysicalMember>> systems,
             byte[] raw,byte[] prepared,int width,int height) {
         if (systems.isEmpty()) {
@@ -675,6 +724,8 @@ final class OmrScoreInterpreter {
             List<List<SelectedMeasureOrigins.PhysicalMember>> resolvedSystems) {
         var staffs = findStaffs(labels, gray, width, height, measures);
         resolveCurvedStaffAliases(staffs, measures, annotationGray, width, height);
+        RepeatedStaffPairs.resolveFragments(staffs, resolvedSystems);
+        rejectUnprintedPairAliases(staffs, resolvedSystems, annotationGray, gray, width, height);
         if (!useResolvedSystems(staffs,resolvedSystems,annotationGray,gray,width,height)) {
             staffs = reconcilePhysicalTracks(staffs, tracks, measures, annotationGray, width, height);
             if (!useResolvedSystems(staffs, resolvedSystems, annotationGray, gray, width, height))
@@ -7062,7 +7113,9 @@ final class OmrScoreInterpreter {
             clockFinalHeads.add(printed.head);
         }
         restoreBassCounterstems(joined,voicedNotes,clockFinalHeads,labels,gray,voiceSource,width,height);
-        var retainedPairs = retainedTremoloPairs(pairedProbe, pairedComponents, joined, width, height);
+        List<PairedTremoloInk.Pair> retainedPhysicalPairs = new ArrayList<>();
+        var retainedPairs = retainedTremoloPairs(pairedProbe, pairedComponents, joined, width, height,
+                retainedPhysicalPairs);
         retainStemlessOpeningHalfHeads(voicedNotes, joined, rests,
                 annotationGray == null ? gray : annotationGray, width, height);
         retainFloatingTremolos(labels, annotationGray == null ? gray : annotationGray, gray,
@@ -7072,7 +7125,7 @@ final class OmrScoreInterpreter {
         var ambiguousClockBarRoles =
                 java.util.Collections.newSetFromMap(
                         new java.util.IdentityHashMap<Object, Boolean>());
-        for (var physicalPair : pairedProbe)
+        for (var physicalPair : retainedPhysicalPairs)
             for (int id : physicalPair.railHeadIds()) {
                 var component = pairedComponents.get(id);
                 var head = pairedProbeHeads.get(id);
@@ -7750,24 +7803,21 @@ final class OmrScoreInterpreter {
 
     private static List<ScoreTremoloSource.Pair> retainedTremoloPairs(
             List<PairedTremoloInk.Pair> pairedProbe, Map<Integer, Component> pairedComponents,
-            List<DetectedNote> joined, int width, int height) {
+            List<DetectedNote> joined, int width, int height, List<PairedTremoloInk.Pair> retainedPhysicalPairs) {
         List<ScoreTremoloSource.Pair> retainedPairs = new ArrayList<>();
+        if (pairedProbe.isEmpty()) return retainedPairs;
+        // A probe precedes note merging and rejection. Only a complete pair with
+        // unique physical owners can supply either playback or clock evidence.
+        var owners = new java.util.IdentityHashMap<Component, Integer>();
+        for (int i = 0; i < joined.size(); i++)
+            owners.merge(joined.get(i).head, i, (a, b) -> -1);
         for (var pair : pairedProbe) {
+            if (!pair.retained(id -> owners.getOrDefault(pairedComponents.get(id), -1))) continue;
             List<ScoreTremoloSource.Anchor> first = new ArrayList<>(), second = new ArrayList<>();
-            for (int id : pair.firstIds()) {
-                int retained = retainedTremoloAnchor(joined, pairedComponents.get(id));
-                if (retained < 0)
-                    throw new IllegalArgumentException(
-                            "Paired tremolo endpoint lost after recognition");
-                first.add(new ScoreTremoloSource.Anchor(0, retained));
-            }
-            for (int id : pair.secondIds()) {
-                int retained = retainedTremoloAnchor(joined, pairedComponents.get(id));
-                if (retained < 0)
-                    throw new IllegalArgumentException(
-                            "Paired tremolo endpoint lost after recognition");
-                second.add(new ScoreTremoloSource.Anchor(0, retained));
-            }
+            for (int id : pair.firstIds())
+                first.add(new ScoreTremoloSource.Anchor(0, owners.get(pairedComponents.get(id))));
+            for (int id : pair.secondIds())
+                second.add(new ScoreTremoloSource.Anchor(0, owners.get(pairedComponents.get(id))));
             var mark = pair.marks().get(0);
             double top = height, bottom = 0;
             for (var band : mark.bands()) {
@@ -7795,6 +7845,7 @@ final class OmrScoreInterpreter {
                             (float) Math.max(0, top / height),
                             mark.right() / (float) width,
                             (float) Math.min(1, bottom / height));
+            retainedPhysicalPairs.add(pair);
             retainedPairs.add(
                     tremoloSourcePair(
                             "tremolo:" + first.get(0).noteIndex() + ":" + second.get(0).noteIndex(),
@@ -7806,16 +7857,6 @@ final class OmrScoreInterpreter {
         return retainedPairs;
     }
 
-    private static int retainedTremoloAnchor(List<DetectedNote> joined, Component exactHead) {
-        if (exactHead == null) return -1;
-        int retained = -1;
-        for (int i = 0; i < joined.size(); i++)
-            if (joined.get(i).head == exactHead) {
-                if (retained >= 0) return -1;
-                retained = i;
-            }
-        return retained;
-    }
 
     /** A narrow slanted half head can share a chord's duration without its own shaft. */
     private static void retainStemlessOpeningHalfHeads(

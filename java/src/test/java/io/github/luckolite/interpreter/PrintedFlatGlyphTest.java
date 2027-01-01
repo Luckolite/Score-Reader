@@ -33,6 +33,52 @@ public class PrintedFlatGlyphTest {
     }
 
     @Test
+    public void joinedFlatsRequireBothSignsAndTheFollowingCancellation() {
+        flat();
+        var ink = new byte[w * h];
+        Arrays.fill(ink, (byte) 255);
+        var labels = new byte[ink.length];
+        for (int y = 50; y <= 90; y++)
+            for (int x = 60; x <= 74; x++)
+                if (gray[y * w + x] == 0)
+                    for (int offset : new int[]{16, 16 * w}) {
+                        int pixel = y * w + x + offset;
+                        ink[pixel] = 0;
+                        labels[pixel] = OmrMeasurePostProcessor.CLEF_OR_KEY;
+                    }
+        var high = new ScoreNoteEvent(0, 110f / w, 6, 0, 2, 78f / h, false, 0, 1)
+                .withClef(ScoreNoteEvent.CLEF_TREBLE).withBeamAndStem(1, -1, 0);
+        var low = new ScoreNoteEvent(0, 110f / w, 4, 0, 2, 94f / h, false, 0, 1)
+                .withClef(ScoreNoteEvent.CLEF_TREBLE).withBeamAndStem(1, -1, 0);
+        var next = new ScoreNoteEvent(0, 148f / w, 6, 0, 2, 78f / h, false, 0, 0)
+                .withClef(ScoreNoteEvent.CLEF_TREBLE);
+        var bar = new MeasureRegion(0, 1, .1f, .9f);
+        var marks = new ArrayList<SourceLocalAccidental.ProvedMark>();
+        for (int sign : new int[]{ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.ACCIDENTAL_NATURAL}) {
+            var cancel = next.withWrittenAccidental(sign);
+            var score = new ScorePageInterpretation(List.of(bar), List.of(high, low, cancel), 1,
+                    List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+            var missing = ink.clone();
+            for (int row = 0; row < h; row++)
+                Arrays.fill(missing, row * w + 60, row * w + 75, (byte) 255);
+            assertSame(score, PrintedAccidentalSpineRecovery.reconcileDyadFlats(
+                    score, labels, ink, missing, w, h, marks::add));
+            assertTrue(marks.isEmpty());
+            var changed = PrintedAccidentalSpineRecovery.reconcileDyadFlats(
+                    score, labels, ink, ink.clone(), w, h, marks::add);
+            if (sign == ScoreNoteEvent.ACCIDENTAL_FROM_KEY) {
+                assertSame(score, changed);
+                assertTrue(marks.isEmpty());
+            } else {
+                assertEquals(2, marks.size());
+                assertEquals(-1, changed.notes().get(0).writtenAccidental());
+                assertEquals(-1, changed.notes().get(1).writtenAccidental());
+                assertSame(cancel, changed.notes().get(2));
+            }
+        }
+    }
+
+    @Test
     public void courtesyOctaveNeedsBothPrintedFlatsAndMatchingKey() {
         flat();
         var ink = new byte[260 * 240];

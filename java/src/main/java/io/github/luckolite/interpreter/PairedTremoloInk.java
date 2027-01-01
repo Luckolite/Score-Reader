@@ -224,6 +224,18 @@ final class PairedTremoloInk {
             List<Mark> marks,
             int strokeCount,
             boolean unresolvedPhysicalSource) {
+        boolean retained(java.util.function.IntUnaryOperator owner) {
+            if (firstIds.isEmpty() || secondIds.isEmpty()) return false;
+            var used = new java.util.HashSet<Integer>();
+            for (var side : List.of(firstIds, secondIds)) {
+                for (int id : side) {
+                    int note = owner.applyAsInt(id);
+                    if (note < 0 || !used.add(note)) return false;
+                }
+            }
+            return true;
+        }
+
         Pair {
             firstIds = List.copyOf(firstIds);
             secondIds = List.copyOf(secondIds);

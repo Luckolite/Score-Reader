@@ -2887,6 +2887,10 @@ final class GrandStaffPulseClock {
             if (bar >= 0 && bar < score.measures().size() && score.measures().get(bar).cadenceQuarterBeats() == 0
                     && parallelTuplets(entry.getValue(), meter, result)) continue;
             if (meter != null) {
+                if (meter.denominator() == 4 && rests.containsKey(bar)
+                        && score.measures().get(bar).cadenceQuarterBeats() == 0
+                        && RestSeparatedAttacks.place(entry.getValue(), rests.get(bar), meter.numerator(), result))
+                    continue;
                 if (meter.numerator() == 6 && meter.denominator() == 8 && !rests.containsKey(bar)
                         && score.measures().get(bar).cadenceQuarterBeats() == 0
                         && dividedCompound(entry.getValue(), result)) continue;

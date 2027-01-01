@@ -189,6 +189,7 @@ final class CurvedSystemOpening {
                 revised.add(cut);
             }
             if (revised.size() > cuts.size()) system.boundaries = List.copyOf(revised);
+            reconcileTrackedPair(system, labels, prepared, source, width, height);
         }
     }
 
@@ -931,5 +932,127 @@ final class CurvedSystemOpening {
         extended.set(0, opening);
         system.boundaries = List.copyOf(extended);
         return true;
+    }
+
+    // Bending can hide a bar on one member or promote a clipped edge to a cut.
+    // Arbitrate only on a row whose other shared bars prove the connected layout.
+    static void reconcileTrackedPair(SystemRun system, byte[] labels, byte[] prepared, byte[] source,
+            int width, int height) {
+        if (!curvedPair(system) || labels == null || source == null || prepared == null
+                || labels.length != (long) width * height || prepared.length != labels.length
+                || source.length != labels.length || system.boundaries.size() < 4
+                || system.boundaries.size() > 24) return;
+        var u = system.firstStaff;
+        var l = system.lastStaff;
+        float gap = system.gap;
+        int from = u.bottom(), to = l.top();
+        if (from < 0 || to >= height || to - from < 4 * gap || to - from > 12 * gap) return;
+        var cuts = system.boundaries;
+        int first = cuts.get(0), last = cuts.get(cuts.size() - 1), shared = 0;
+        for (int x : cuts) {
+            if (x == first || x == last || !sharesCut(u, l, x, gap)) continue;
+            if (joinedInk(labels, prepared, source, width, x, from, to, gap)) shared++;
+        }
+        if (shared < 2) return;
+        var revised = new TreeSet<>(cuts);
+        for (var staff : List.of(u, l)) {
+            var votes = staff.boundaries();
+            for (int i = 1; i + 1 < votes.size(); i++) {
+                int x = votes.get(i);
+                if (x - first < 6 * gap || last - x < 6 * gap
+                        || x - revised.floor(x) < gap * 5 || revised.ceiling(x) - x < gap * 5) continue;
+                if (joinedInk(labels, prepared, source, width, x, from, to, gap)
+                        && joinedInk(labels, prepared, source, width, x, u.top(), from, gap)
+                        && joinedInk(labels, prepared, source, width, x, to, l.bottom(), gap)) revised.add(x);
+            }
+        }
+        for (int x : cuts) {
+            if (x == first || x == last || sharesCut(u, l, x, gap) || x < gap || x + gap >= width) continue;
+            int r = Math.round(.65f * gap), above = from + r, below = to - r;
+            // A floating stem stops before the gutter. A false clipped edge
+            // can also be a note column with a large interruption in the middle.
+            boolean cropped = Math.min(Math.abs(u.left() - x), Math.abs(l.left() - x)) < gap
+                    && countLabel(labels, width, height, NOTEHEAD, x - r, x + r, u.top(), l.bottom()) >= gap * gap;
+            int blanks = 0, longest = 0, marked = 0;
+            for (int y = above; y <= below; y++) {
+                int at = y * width + x;
+                boolean ink = false;
+                for (int p = at - r; p <= at + r; p++) {
+                    if (labels[p] == STEM_OR_REST) { marked++; ink = true; break; }
+                    if ((prepared[p] & 255) < 175) ink = true;
+                }
+                if (ink) blanks = 0;
+                else longest = Math.max(longest, ++blanks);
+            }
+            if (longest > gap * 2 && (cropped || marked == 0 && longest > (below - above) * .85f)
+                    && !rawRule(source, width, x, above, below, gap)) revised.remove(x);
+        }
+        if (Math.min(u.left(), l.left()) >= first - gap && !rawRule(source, width, first, from, to, gap)
+                && !joinedInk(labels, prepared, source, width, first, from, to, gap)) {
+            int header = clippedHeader(system, labels, source, width, height);
+            if (header >= 0 && revised.higher(first) - first > gap * 4) {
+                revised.remove(first);
+                revised.add(header);
+            }
+        }
+        if (revised.size() >= 3 && (revised.size() != cuts.size() || !revised.containsAll(cuts)))
+            system.boundaries = List.copyOf(revised);
+    }
+
+    private static boolean rawRule(byte[] source, int width, int x, int top, int bottom, float gap) {
+        int reach = Math.round(.6f * gap), flank = Math.round(.5f * gap), votes = 0;
+        if (x - reach - flank < 0 || x + reach + flank >= width) return true;
+        for (int y = top; y <= bottom; y++) {
+            int at = y * width + x;
+            for (int p = at - reach; p <= at + reach; p++) {
+                int ink = source[p] & 255;
+                if (ink < 205 && Math.min(source[p - flank] & 255, source[p + flank] & 255) >= ink + 18) {
+                    votes++;
+                    break;
+                }
+            }
+        }
+        return votes >= (bottom - top + 1) * .6f;
+    }
+
+    private static boolean joinedInk(byte[] labels, byte[] prepared, byte[] raw, int w, int x,
+            int top, int bottom, float gap) {
+        int radius = Math.round(gap * .36f), supported = 0;
+        if (x < radius || x + radius >= w || top < 0 || bottom >= raw.length / w || bottom <= top) return false;
+        for (int y = top; y <= bottom; y++) {
+            int at = y * w + x;
+            for (int p = at - radius; p <= at + radius; p++) {
+                if (labels[p] == STEM_OR_REST && (raw[p] & 255) < 205 && (prepared[p] & 255) < 205) {
+                    supported++;
+                    break;
+                }
+            }
+        }
+        return supported >= (bottom - top + 1) * .82f;
+    }
+
+    private static int clippedHeader(SystemRun system, byte[] labels, byte[] source, int w, int h) {
+        int edge = system.boundaries.get(0);
+        float gap = system.gap;
+        int left = Math.max(1, edge - Math.round(gap * 36));
+        int right = edge - Math.round(gap * 6);
+        int top = Math.max(0, system.firstStaff.bottom() - Math.round(gap * 3));
+        int end = Math.min(h - 1, system.lastStaff.top() + Math.round(gap * 2));
+        int best = -1, strength = 0;
+        for (int x = left; x < right; x++) {
+            int count = 0;
+            for (int y = top; y <= end; y++) {
+                int at = y * w + x;
+                if (labels[at] == STEM_OR_REST && (source[at] & 255) < 205) count++;
+            }
+            if (count <= strength || count < gap * 3.5f) continue;
+            int until = x + Math.round(5 * gap);
+            if (countLabel(labels, w, h, CLEF_OR_KEY, x, until, top - Math.round(6 * gap), top) < gap * gap
+                    || countLabel(labels, w, h, CLEF_OR_KEY, x, until, end - Math.round(4 * gap), end + Math.round(3 * gap)) < gap * gap
+                    || countLabel(labels, w, h, NOTEHEAD, until, edge, top - Math.round(6 * gap), end + Math.round(3 * gap)) < gap * gap) continue;
+            strength = count;
+            best = x;
+        }
+        return best;
     }
 }

@@ -1635,6 +1635,8 @@ public final class SheetInterpreter {
             complete = PairedMetricalEvidence.apply(complete, physicalPage, labels, gray, annotationGray, width, height);
         complete = ParallelSubdivisionClock.apply(complete, physicalPage, inheritedMeter);
         complete = AlignedTupletPulses.reconcile(complete, physicalPage, inheritedMeter);
+        complete = AlignedTupletPulses.numberedRun(complete, words);
+        complete = OpeningSignatureEvidence.apply(complete, labels, annotationGray, width, height, physicalStaffs);
         complete = BeamSubdivisionConsensus.apply(complete, physicalPage == 0);
         complete = PairedWrittenTriplets.closingRest(complete, inheritedMeter);
         complete = LedgerTupletInk.apply(complete, labels, gray, width, height, staffs);

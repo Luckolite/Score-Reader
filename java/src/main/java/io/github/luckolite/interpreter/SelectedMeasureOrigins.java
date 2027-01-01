@@ -26,6 +26,7 @@ public final class SelectedMeasureOrigins {
 
     static final class PhysicalMember {
         OmrMeasurePostProcessor.RepeatInk openingRepeat;
+        boolean recoveredStaffPair;
         final Object owner;
         final int[] rows;
         final float gap, slope;

@@ -8,6 +8,14 @@ import static org.junit.Assert.*;
 
 /** Original generated rasters and musical controls, without score-derived geometry. */
 public class PairedTremoloRegressionTest {
+    @Test public void bothTremoloChordsNeedUniqueSurvivingOwners() {
+        var pair = new PairedTremoloInk.Pair(List.of(0, 1), List.of(2), List.of(), List.of(), 2, false);
+        assertTrue(pair.retained(id -> 8 - id));
+        assertFalse(pair.retained(id -> id == 1 ? -1 : id));
+        assertFalse(pair.retained(id -> id == 2 ? -1 : id));
+        assertFalse(pair.retained(id -> id % 2));
+    }
+
     static byte[] raster(int strokes, boolean connected, boolean secondStem, boolean flip) {
         int w = 180, h = 200;
         byte[] gray = new byte[w * h];

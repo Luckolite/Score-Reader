@@ -47,8 +47,107 @@ final class AlignedTupletPulses {
                 .withClockContextSource(score.clockContextSource()) : score;
     }
 
+    // A change of stem direction can split a continuous run into two explicitly
+    // numbered beams. Require both numerals, both physical rails and an isolated
+    // voice. A fingering, detached column or single OCR hit cannot change time.
+    static ScorePageInterpretation numberedRun(ScorePageInterpretation score,
+            List<PlayingTechniqueDetector.Word> words) {
+        if (words.stream().noneMatch(w -> "6".equals(w.text()))
+                || words.stream().noneMatch(w -> "3".equals(w.text()))) return score;
+        var runs = numberedLanes(score, false);
+        if (runs.isEmpty()) return score;
+        var notes = new ArrayList<>(score.notes());
+        boolean changed = false;
+        for (var ids : runs) {
+            var region = score.measures().get(notes.get(ids.get(0)).measureIndex());
+            if (!numberAboveBeam(notes, ids.subList(0, 6), region, words)
+                    || !numberAboveBeam(notes, ids.subList(6, 9), region, words)) continue;
+            for (int i = 0; i < ids.size(); i++) {
+                int id = ids.get(i);
+                notes.set(id, notes.get(id).withTupletRatio(i < 6 ? 6 : 3, i < 6 ? 4 : 2));
+            }
+            changed = true;
+        }
+        return changed ? score.withNotes(notes, IntStream.range(0, notes.size()).boxed().toList())
+                .withClockContextSource(score.clockContextSource()) : score;
+    }
+
+    private static boolean numberAboveBeam(List<ScoreNoteEvent> notes, List<Integer> ids,
+            MeasureRegion bar, List<PlayingTechniqueDetector.Word> words) {
+        var first = notes.get(ids.get(0));
+        var last = notes.get(ids.get(ids.size() - 1));
+        float center = bar.left() + (first.positionInMeasure() + last.positionInMeasure())
+                * .5f * (bar.right() - bar.left());
+        float width = (last.positionInMeasure() - first.positionInMeasure()) * (bar.right() - bar.left());
+        float y = (first.pageY() + last.pageY()) * .5f;
+        int hits = 0;
+        for (var word : words) {
+            if (!Integer.toString(ids.size()).equals(word.text())) continue;
+            float height = word.bottom() - word.top();
+            float lift = ((word.top() + word.bottom()) * .5f - y) * first.stemDirection();
+            if (height > 0 && lift < -height && lift > -5 * height
+                    && word.top() >= bar.top() && word.bottom() <= bar.bottom()
+                    && Math.abs((word.left() + word.right()) * .5f - center) < width * .20f) hits++;
+        }
+        return hits == 1;
+    }
+
+    private static List<List<Integer>> numberedLanes(ScorePageInterpretation score, boolean marked) {
+        if (score.beamSource().groups().size() < 2 || score.notes().size() < 9
+                || score.notes().size() > 20000) return List.of();
+        var notes = score.notes();
+        var lanes = new HashMap<Long, List<Integer>>();
+        var rails = new HashSet<List<Integer>>();
+        for (var group : score.beamSource().resolve().groups()) {
+            int count = group.columns().size();
+            if ((count == 3 || count == 6) && group.source().hooks().isEmpty()
+                    && group.source().bridges().stream().allMatch(mask -> mask == 3)
+                    && group.columns().stream().allMatch(c -> c.usable() && c.owners().size() == 1))
+                rails.add(group.columns().stream().map(c -> c.owners().get(0)).toList());
+        }
+        if (rails.size() < 2) return List.of();
+        for (int i = 0; i < notes.size(); i++) {
+            var n = notes.get(i);
+            lanes.computeIfAbsent(((long)n.measureIndex() << 32) | n.staffIndex(), k -> new ArrayList<>()).add(i);
+        }
+        for (var r : score.rests()) lanes.remove(((long)r.measureIndex() << 32) | r.staffIndex());
+        var runs = new ArrayList<List<Integer>>();
+        lane: for (var ids : lanes.values()) {
+            if (ids.size() != 9) continue;
+            ids.sort(Comparator.comparingDouble(i -> notes.get(i).positionInMeasure()));
+            if (!rails.contains(ids.subList(0, 6)) || !rails.contains(ids.subList(6, 9))) continue;
+            var first = notes.get(ids.get(0));
+            if (first.positionInMeasure() > .15f || first.stemDirection() == 0 || first.measureIndex() < 0
+                    || first.measureIndex() >= score.measures().size()
+                    || first.measureIndex() == 0 && score.openingPickup()) continue;
+            float last = -1;
+            for (int i = 0; i < ids.size(); i++) {
+                var n = notes.get(ids.get(i));
+                if (n.staffCount() != 2 || n.positionInMeasure() <= last || n.beamCount() != 2
+                        || n.augmentationDots() != 0 || n.crossStaffBeam() || ScoreNoteTiming.grace(n)
+                        || n.kind() != ScoreNoteEvent.Kind.PITCHED || n.visualSize() != ScoreNoteEvent.VisualSize.FULL
+                        || n.leadingRestBeats() != 0 || n.followingRestBeats() != 0
+                        || n.stemDirection() != (i < 6 ? 1 : -1) * first.stemDirection()
+                        || n.tupletDivisor() != (marked ? (i < 6 ? 6 : 3) : 1)
+                        || n.tupletNormalNotes() != (marked ? (i < 6 ? 4 : 2) : 1)) continue lane;
+                last = n.positionInMeasure();
+            }
+            runs.add(ids);
+        }
+        return runs;
+    }
+
     static Map<ScoreNoteEvent, GrandStaffPulseClock.Placement> placements(ScorePageInterpretation score) {
-        return solve(score, null).placements();
+        var placements = solve(score, null).placements();
+        if (score.notes().stream().noneMatch(n -> n.tupletDivisor() == 6)) return placements;
+        var runs = numberedLanes(score, true);
+        if (runs.isEmpty()) return placements;
+        var result = new IdentityHashMap<>(placements);
+        for (var ids : runs) {
+            for (int i = 0; i < ids.size(); i++)
+                result.put(score.notes().get(ids.get(i)), new GrandStaffPulseClock.Placement(i / 6., 1 / 6., 4));
+        }
+        return result;
     }
 
     private static Decision solve(ScorePageInterpretation score, ScoreMeterChange inherited) {

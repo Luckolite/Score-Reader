@@ -68,6 +68,38 @@ public class PairedRuleOwnershipTest {
         assertEquals(extra, review(extra, agree, extra));
     }
 
+    @Test public void threeRestFlagsNeedAFootAndAnEmptyPeer() {
+        var agree = List.of(40, 240, 860, 920);
+        var extra = List.of(40, 240, 540, 860, 920);
+        for (int k = 0; k < 3; k++) {
+            int post = 546 - 2 * k, y = 45 + k * 10;
+            ink(post - 8, post, y - 2, y + 2, STEM_OR_REST);
+            ink(post - 2, post, y, y + 8, STEM_OR_REST);
+        }
+        assertEquals(extra, review(extra, agree, extra));
+        ink(538, 540, 72, 79, STEM_OR_REST);
+        assertEquals(agree, review(extra, agree, extra));
+        assertEquals(extra, review(extra, extra, extra));
+        ink(540, 540, 130, 170, STEM_OR_REST);
+        assertEquals(extra, review(extra, agree, extra));
+    }
+
+    @Test public void twoFlagRestMayAlignWithAStemButNotAnIndependentRule() {
+        var agree = List.of(40, 240, 860, 920);
+        var extra = List.of(40, 240, 540, 860, 920);
+        ink(538, 546, 52, 58, STEM_OR_REST);
+        ink(542, 544, 59, 62, STEM_OR_REST);
+        ink(535, 543, 63, 68, STEM_OR_REST);
+        ink(539, 541, 69, 79, STEM_OR_REST);
+        assertEquals(agree, review(extra, agree, extra));
+        ink(537, 537, 136, 170, STEM_OR_REST);
+        assertEquals(extra, review(extra, agree, extra));
+        ink(535, 546, 126, 133, NOTEHEAD);
+        assertEquals(agree, review(extra, agree, extra));
+        ink(541, 541, 130, 170, STEM_OR_REST);
+        assertEquals(extra, review(extra, agree, extra));
+    }
+
     @Test public void stemThroughGutterEndingInBeamIsNotARule() {
         var agree = List.of(40, 240, 860, 920);
         var extra = List.of(40, 240, 540, 860, 920);
