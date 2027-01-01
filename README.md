@@ -96,32 +96,22 @@ Processing runs locally. Run `score-reader --help` for all options.
 
 ## Benchmarks
 
-### Score Reader at `a8c6a671`
+Score Reader at `4238fd9d` matched **3,767 of 3,822 reference notes** on its first pass and exported all 72 images. It scored **98.56% exact-note F1**, 98.72% pitch F1 and 98.67% rhythm F1. Across three scores, the reader misplaced sixteenth rests and started 27 notes too early.
 
-The universal Python wheel exported MusicXML for **72 of 72 images** and matched **3,618 of 4,119 reference notes**. It scored 88.32% pitch F1 and 92.39% rhythm F1. Median time through export was 21.94 seconds on the Windows CPU test host.
+The test used 24 original solo, piano and trio scores generated after the build was frozen (seed `202701010346`). Each engine received the same three views of each score (clean, faded and simulated phone photo), without clef, key or meter hints. The results describe these generated images. Real scans and phone photos may differ.
 
-Each engine received the same 24 original scores in three forms — clean, faded and simulated phone photo. The set covers solo, piano and trio layouts in Bravura and Leipzig. Each condition contains 24 images.
+| Engine | Scored | Exact F1 | Clean | Faded | Photo | Notation error | Perfect |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| HOMR 1.0.0 | 72/72 | 99.62% | 99.57% | 99.65% | 99.65% | 1.92% | 68/72 |
+| Score Reader (`4238fd9d`) | 72/72 | 98.56% | 98.90% | 98.47% | 98.31% | 3.55% | 58/72 |
+| Score Reader (`2f8ec00c`) | 72/72 | 95.58% | 92.73% | 97.06% | 96.98% | 5.92% | 41/72 |
+| Audiveris 5.11.0 | 61/72 | 64.56% | 89.19% | 23.32% | 67.63% | 35.62% | 6/72 |
 
-| Engine | Scorable exports | Exact-note F1 | Clean | Faded | Photo | Perfect images |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| HOMR 1.0.0 | 72/72 | 98.98% | 99.09% | 99.60% | 98.25% | 61/72 |
-| **Score Reader 0.3.0** | **72/72** | **87.71%** | **91.63%** | **96.18%** | **75.34%** | **43/72** |
-| Audiveris 5.11.0 | 67/72 | 64.76% | 87.96% | 37.32% | 62.99% | 6/72 |
+Exact matches require the same staff, measure, onset, pitch and duration. Perfect images have no missed or extra notes. Notation error is the mean MusicDiff OMR-NED across images, where lower is better. Audiveris skipped eight images and exported three files with zero MusicXML divisions. For those 11 images, the scorer counted every reference note as missed and assigned 100% notation error.
 
-Exact matches require the correct staff, measure, onset, pitch and duration. The first pass used no supplied clef, meter or key. Five faded images produced no Audiveris export and counted as missed notes. These results describe this generated set. The largest drop for Score Reader came from simulated photos.
+On a separate set of 12 earlier images, processing through MusicXML export took **25% less time** than at `2f8ec00c` on a shared Windows CPU host. The sum of per-image means fell from 363.2 to 272.5 seconds. Each build ran twice per image with a fresh two-thread interpreter. Each image produced identical MusicXML bytes across all four runs.
 
 [Scoring method and benchmark runner](benchmarks/corpus/README.md)
-
-### Follow-up on unseen scores
-
-On 24 new generated scores (72 images), the optimized reader matched **3,947 of 4,143 reference notes** on its first pass. Both builds exported all 72 images. Neither received a clef, meter or key hint.
-
-| Reader build | Exact-note F1 | Pitch F1 | Rhythm F1 | Perfect images |
-| --- | ---: | ---: | ---: | ---: |
-| Previous build (`2f8ec00c`) | 94.36% | 95.15% | 95.23% | 44/72 |
-| Optimized build (decoder SHA-256 `13dc71da6f06`) | 95.15% | 95.81% | 95.81% | 52/72 |
-
-This set used the same generator and three image conditions with a fresh seed (`202701010212`). The other engines were tested only on the earlier set. A misread time signature and a split trio accounted for 115 of the 196 missed matches.
 
 ## Integration and model
 
