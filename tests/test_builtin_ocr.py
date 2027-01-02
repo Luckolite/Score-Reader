@@ -3,6 +3,7 @@
 """Synthetic scanned-tab regression for the installed OCR and Java decoder."""
 
 import json
+from importlib import import_module
 from threading import get_ident
 import subprocess
 import tempfile
@@ -66,7 +67,7 @@ class BuiltinOcrTests(unittest.TestCase):
     def test_header_tempo_retry_needs_equation_and_agreeing_reads(self):
         from sheet_music_recognition.ocr import _opening_tempo
         try:
-            import cv2
+            import_module("cv2")
         except ImportError:
             self.skipTest("Optional OCR dependency")
         gray = np.full((128, 480), 255, np.uint8)

@@ -6,7 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import struct
-from PIL import Image, ImageDraw, ImageFont, ImageChops
+from PIL import Image, ImageDraw, ImageChops
 
 def raster(font, code, height=64):
     l,t,r,b=font.getbbox(chr(code))

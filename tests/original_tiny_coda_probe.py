@@ -1,10 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Original valid DC/DS-to-coda fractional route, no scanned input or mock route."""
-import json
 from test_original_slide_articulation_gate import document
-from sheet_music_recognition.slide_performance import prepare_slides, resolve_slides
-from sheet_music_recognition.navigation import project_navigation
 
 
 def source():

@@ -1,6 +1,6 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-import copy, struct, unittest
+import unittest
 from sheet_music_recognition import guide_writer, multi_rest_wire
 
 class PrintedMultiRestGuideOriginalTest(unittest.TestCase):

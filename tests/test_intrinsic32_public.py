@@ -4,7 +4,7 @@
 import copy
 from pathlib import Path
 import struct,tempfile,unittest,xml.etree.ElementTree as ET
-from sheet_music_recognition import clef_export,spelling_export,typed_events,guide_writer
+from sheet_music_recognition import spelling_export,typed_events,guide_writer
 from sheet_music_recognition.musicxml import write_musicxml
 
 def document(clef=32,midi=67):

@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Original procedural source columns and timelines; no private score fixtures."""
 import copy
-import math
 from pathlib import Path
 import struct
 import tempfile

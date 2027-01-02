@@ -1,8 +1,6 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Original scalar clock controls; no source score or captured geometry."""
-import importlib.util
-from pathlib import Path
 import unittest
 
 from sheet_music_recognition.continuous_slide_curve import curve

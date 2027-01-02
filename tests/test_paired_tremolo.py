@@ -1,7 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 # Original synthetic controls; no private score material.
-import sys, unittest, copy, tempfile, xml.etree.ElementTree as ET
+import unittest, copy, tempfile, xml.etree.ElementTree as ET
 from pathlib import Path
 from sheet_music_recognition import tremolo_export
 from sheet_music_recognition.musicxml import write_musicxml

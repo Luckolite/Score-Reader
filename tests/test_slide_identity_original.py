@@ -2,10 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Original performed-identity controls; no bridge, score pixels or model calls."""
 import copy
-import importlib
-from pathlib import Path
-import sys
-import types
 import unittest
 
 from sheet_music_recognition import slide_performance as slide

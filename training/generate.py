@@ -6,7 +6,7 @@ No score downloads, pretrained models, or model-generated pseudo-labels are used
 Splits are assigned before rendering; each exercise seed belongs to one split.
 """
 from pathlib import Path
-import argparse, collections, concurrent.futures, copy, hashlib, io, json, random, sys
+import argparse, collections, concurrent.futures, copy, hashlib, io, json, random
 import xml.etree.ElementTree as ET
 ROOT=Path(__file__).resolve().parent
 import verovio, resvg_py

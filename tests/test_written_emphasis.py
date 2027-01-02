@@ -4,7 +4,7 @@
 import copy
 import unittest
 
-from sheet_music_recognition import audio, midi
+from sheet_music_recognition import audio
 from test_dynamic_performance import fixture, level, ramp, messages, velocities, expression_levels
 from test_expressive_performance import expression
 

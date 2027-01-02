@@ -1,8 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Original document-order numbering controls, distinct from optical acquisition."""
-import copy, sys, unittest
-from pathlib import Path
+import copy, unittest
 import xml.etree.ElementTree as ET
 from original_numbering_repro import chain, exported
 from sheet_music_recognition import slide_numbering

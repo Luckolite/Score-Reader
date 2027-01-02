@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import io
 import unittest
+from importlib import import_module
 from threading import Event
 
 import numpy as np
@@ -74,7 +75,7 @@ class PdfDetailTest(unittest.TestCase):
 
     def test_deferred_scan_uses_its_own_page_and_only_when_requested(self):
         try:
-            import pypdfium2
+            import_module("pypdfium2")
         except ImportError:
             self.skipTest("PDF extra not installed")
         from pathlib import Path

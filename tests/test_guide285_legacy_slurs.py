@@ -1,10 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Original constant-size unowned source and explicit retained ownership controls."""
-from pathlib import Path
 import copy
-import importlib.util
-import sys
 import unittest
 
 from sheet_music_recognition import guide_writer, slur_wire

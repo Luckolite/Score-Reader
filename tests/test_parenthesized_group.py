@@ -2,7 +2,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Original group, ownership and wire/export controls; no published score fixtures."""
 import copy
-import struct
 import tempfile
 import unittest
 from pathlib import Path

@@ -1,6 +1,5 @@
 """Original packaging checks for the licensed single-glyph recognition resources."""
 import importlib.util
-import json
 import os
 import shutil
 import subprocess

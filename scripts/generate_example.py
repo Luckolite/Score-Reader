@@ -3,7 +3,6 @@
 # SPDX-License-Identifier: Apache-2.0
 """Render an original scale for public examples; no third-party score is used."""
 import hashlib
-import io
 import json
 from pathlib import Path
 import sys

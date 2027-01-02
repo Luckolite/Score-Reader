@@ -1,7 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Train and evaluate only on the recorded original-exercise corpus."""
-import argparse, collections, functools, hashlib, json, math, random, time
+import argparse, collections, functools, hashlib, json, time
 from pathlib import Path
 import cv2
 import numpy as np
