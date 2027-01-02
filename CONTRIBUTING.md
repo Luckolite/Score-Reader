@@ -31,19 +31,16 @@ workflow verifies its tested wheel's digest again before publishing it.
 Keep optional acceleration in the same package and choose it by available
 runtime capabilities. Do not fork recognition or publishing by host OS.
 
-## Share interpreter changes across platforms
+## Independent releases and app integration
 
-When a feature, fix, or optimization applies to Music Sheets, reuse or port
-the same portable algorithm for standalone and the shared Android and
-Windows implementation. Trace both app and worker callers and review any
-new dependencies in the app's decoder source manifest. Keep platform
-requirements in the adapters. Document any platform-specific fast path
-with measurements and keep the portable behavior aligned.
+Score-Reader builds, tests and publishes from this repository alone. No
+Music Sheets checkout, commit, push or deployment is required. A consumer
+can adopt a reviewed revision independently of the public release schedule.
 
-Compare outputs for the same representative inputs on the affected
-runtimes. For hot-path changes, record paired baseline and candidate
-timings on Android and Windows before adopting the shared implementation.
-Use the source provenance and drift checks below for app and worker ports.
+When porting an app change, keep portable algorithms in the shared sources.
+Trace the affected callers and compare outputs on representative inputs.
+For performance changes, measure the affected stages on their target
+runtimes. Cross-project drift checks apply to intentional integration work.
 
 Add `--compare-sources` to the drift check when reviewing a sharing batch.
 It counts explicit mappings with the same source after line-ending and Java
