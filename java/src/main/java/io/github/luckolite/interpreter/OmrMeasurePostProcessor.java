@@ -4022,6 +4022,10 @@ final class OmrMeasurePostProcessor {
                         rails = localContrastFit(source, prepared, width, height, x, hint, localGap, slope);
                         if (rails != null && Math.abs(rails[0] - hint) > localGap * .45f) rails = null;
                     } else {
+                        // Only this path must pass orientedDividerAt. The contrast path
+                        // can also accept an enclosed divider with different evidence.
+                        if (!DividerStrokeSupport.possible(labels, prepared, source, width, height,
+                                x, hint, localGap)) continue;
                         rails = PrintedDirectionStaff.nearbyPrintedRules(source, width, height, x, hint, localGap);
                     }
                     if (rails == null) continue;
@@ -4180,15 +4184,21 @@ final class OmrMeasurePostProcessor {
 
     static int orientedDividerAt(byte[] labels, byte[] prepared, byte[] source,
             int width, int height, int x, int top, int bottom, float gap) {
-        int lean = Math.max(2, Math.round(gap * .7f));
+        int lean = DividerStrokeSupport.lean(gap);
         int reach = Math.round(gap);
         if (top < reach || bottom + reach >= height || x < reach + lean || x + reach + lean >= width)
             return 0;
+        int flank = strokeFlank(gap);
+        return scoreDividerAxes(labels, prepared, source, width, height, x, top, bottom, gap, lean, flank);
+    }
+
+    private static int scoreDividerAxes(byte[] labels, byte[] prepared, byte[] source,
+            int width, int height, int x, int top, int bottom, float gap, int lean, int flank) {
         int best = 0;
         boolean headOwnershipChecked = false;
         for (int displacement = -lean; displacement <= lean; displacement++) {
             int from = x - displacement / 2, to = from + displacement;
-            if (!joinedStroke(prepared, source, width, from, to, top, bottom, gap, .85f)) continue;
+            if (!joinedStroke(prepared, source, width, from, to, top, bottom, gap, .85f, flank)) continue;
             if (!FiniteBarlineEvidence.axisEndsAt(source, width, height, from, top, -1, gap)
                     || !FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap)) continue;
             if (!headOwnershipChecked) {
@@ -4200,16 +4210,16 @@ final class OmrMeasurePostProcessor {
             for (int y = top; y <= bottom; y++) {
                 int column = from + Math.round((to - from) * (y - top) / (float) (bottom - top));
                 int at = y * width + column;
-                if ((source[at] & 255) < 155 && (prepared[at] & 255) < 155) dark++;
+                if (DividerStrokeSupport.dark(source, prepared, at)) dark++;
                 boolean inkLabel = false;
                 for (int offset = -1; offset <= 1; offset++) {
                     byte label = labels[at + offset];
                     if (label == NOTEHEAD) head = true;
-                    inkLabel |= isVerticalInk(label) || label == CLEF_OR_KEY;
+                    inkLabel |= DividerStrokeSupport.labeled(label);
                 }
                 if (inkLabel) semantic++;
             }
-            if (!head && semantic >= gap * 2.4f && dark >= gap * 2.6f) best = Math.max(best, dark);
+            if (!head && DividerStrokeSupport.enough(semantic, dark, gap)) best = Math.max(best, dark);
         }
         if (best > 0 && beamedDividerStem(labels, prepared, source, width, height, x, top, bottom, gap))
             return 0;
@@ -4236,54 +4246,25 @@ final class OmrMeasurePostProcessor {
     }
 
     private static int registeredAlternateFlankDivider(byte[] labels, byte[] prepared, byte[] source,
-            int width, int height, int x, int top, int bottom, float gap,int radius) {
-        int lean = Math.max(2, Math.round(gap * .7f));
+            int width, int height, int x, int top, int bottom, float gap, int radius) {
+        int lean = DividerStrokeSupport.lean(gap);
         int reach = Math.round(gap);
         if (top < reach || bottom + reach >= height || x < reach + lean || x + reach + lean >= width)
             return 0;
 
-        float fittedGap=(bottom-top)*.25f;
+        float fittedGap = (bottom - top) * .25f;
 
         // The narrow fully dark print and the widest finite contrast profile can
         // fall on neighboring columns of the same slanted shaft.
-        boolean paired=false;
-        for(int offset=-radius;offset<=radius&&!paired;offset++) {
-            paired=ClosedStaffBarPhase.provesClosingRule(source,width,height,x+offset,bottom,fittedGap)
-                    && ClosedStaffBarPhase.provesClosingRule(prepared,width,height,x+offset,bottom,fittedGap);
+        boolean paired = false;
+        for (int offset = -radius; offset <= radius && !paired; offset++) {
+            paired = ClosedStaffBarPhase.provesClosingRule(source, width, height, x + offset, bottom, fittedGap)
+                    && ClosedStaffBarPhase.provesClosingRule(prepared, width, height, x + offset, bottom, fittedGap);
         }
-        if(!paired) return 0;
+        if (!paired) return 0;
 
-        int flank=Math.max(4,Math.round(gap*.47f));
-        int best = 0;
-        boolean headOwnershipChecked = false;
-        for (int displacement = -lean; displacement <= lean; displacement++) {
-            int from = x - displacement / 2, to = from + displacement;
-            if (!joinedStroke(prepared, source, width, from, to, top, bottom, gap, .85f, flank)) continue;
-            if (!FiniteBarlineEvidence.axisEndsAt(source, width, height, from, top, -1, gap)
-                    || !FiniteBarlineEvidence.axisEndsAt(source, width, height, to, bottom, 1, gap)) continue;
-            if (!headOwnershipChecked) {
-                if (ClosedHeadBarlineGuard.attached(source, width, height, x, top, bottom, gap)) return 0;
-                headOwnershipChecked = true;
-            }
-            int semantic = 0, dark = 0;
-            boolean head = false;
-            for (int y = top; y <= bottom; y++) {
-                int column = from + Math.round((to - from) * (y - top) / (float) (bottom - top));
-                int at = y * width + column;
-                if ((source[at] & 255) < 155 && (prepared[at] & 255) < 155) dark++;
-                boolean inkLabel = false;
-                for (int offset = -1; offset <= 1; offset++) {
-                    byte label = labels[at + offset];
-                    if (label == NOTEHEAD) head = true;
-                    inkLabel |= isVerticalInk(label) || label == CLEF_OR_KEY;
-                }
-                if (inkLabel) semantic++;
-            }
-            if (!head && semantic >= gap * 2.4f && dark >= gap * 2.6f) best = Math.max(best, dark);
-        }
-        if (best > 0 && beamedDividerStem(labels, prepared, source, width, height, x, top, bottom, gap))
-            return 0;
-        return best;
+        int flank = Math.max(4, Math.round(gap * .47f));
+        return scoreDividerAxes(labels, prepared, source, width, height, x, top, bottom, gap, lean, flank);
     }
 
     /** Finish a cropped last measure at its printed cap even when its tail contains only a rest. */
@@ -10560,9 +10541,13 @@ final class OmrMeasurePostProcessor {
         first.boundaries = List.copyOf(cuts);
     }
 
+    private static int strokeFlank(float gap) {
+        return Math.max(1, Math.round(gap * .11f)) * 3;
+    }
+
     static boolean joinedStroke(byte[] gray, byte[] source, int width, int a, int b,
             int firstRow, int lastRow, float gap, float fraction) {
-        int flank = Math.max(1, Math.round(gap * .11f)) * 3;
+        int flank = strokeFlank(gap);
         return joinedStroke(gray, source, width, a, b, firstRow, lastRow, gap, fraction, flank);
     }
 
