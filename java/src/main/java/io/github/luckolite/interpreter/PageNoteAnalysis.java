@@ -1925,9 +1925,8 @@ final class PageNoteAnalysis {
                         || staff.measuredTailFrame != null || staff.regionalPitchFrame != null).toList();
     }
 
-    private boolean readHeads() {
+    private void readHeads() {
         for (Component head : heads) new HeadReading(this, head).read();
-        return true;
     }
 
     private void reconcileAccidentals() {

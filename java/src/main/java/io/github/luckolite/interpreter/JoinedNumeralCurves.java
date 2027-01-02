@@ -2,10 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
+import static io.github.luckolite.interpreter.ContourRunScan.MAX_RUNS;
 import static io.github.luckolite.interpreter.PrintedContourGeometry.accumulate;
-import static io.github.luckolite.interpreter.PrintedContourGeometry.appendRaw;
-import static io.github.luckolite.interpreter.PrintedContourGeometry.bridgeRule;
-import static io.github.luckolite.interpreter.PrintedContourGeometry.link;
 import static io.github.luckolite.interpreter.PrintedContourGeometry.rawColumns;
 import static io.github.luckolite.interpreter.PrintedContourGeometry.reject;
 import static io.github.luckolite.interpreter.PrintedContourGeometry.root;
@@ -20,7 +18,6 @@ import java.util.function.Consumer;
 
 /** Raw thin returning bows in a verified physical staff frame; not musical slur ownership. */
 final class JoinedNumeralCurves {
-    private static final int MAX_RUNS = 200000;
 
     private interface RawSink {
         void accept(Bow bow, List<Run> members, List<Run> selected);
@@ -152,7 +149,6 @@ final class JoinedNumeralCurves {
                 || bottom >= height
                 || left >= right
                 || top >= bottom) return new Result(List.of(), false);
-        var runs = new ArrayList<Run>();
         float[] bottoms = new float[width], gaps = new float[width];
         for (int x = 0; x < width; x++) {
             float[] at = track.at(x);
@@ -162,18 +158,13 @@ final class JoinedNumeralCurves {
         var frames = new Frames(bottoms, gaps);
         PrintedContourGeometry.StaffRuleWitness ruleWitness =
                 (x, y, rule) -> followsRail(gray, width, height, x, y, bottoms[x], gaps[x], rule, frames);
-        int[] parents = new int[8192];
-        List<Integer> previous = List.of(),
-                beforePrevious = List.of(),
-                threeBack = List.of(),
-                fourBack = List.of(),
-                fiveBack = List.of(),
-                sixBack = List.of();
+        var scan = new ContourRunScan(gray, labels, width, height, track, heads,
+                bottoms, gaps, ruleWitness, rawSink != null);
         for (int x = left; x <= right; x++) {
             float base = bottoms[x], gap = gaps[x];
             if (!Float.isFinite(base + gap) || gap < 5 || gap > 100)
                 return new Result(List.of(), false);
-            var current = new ArrayList<Integer>();
+            scan.startColumn();
             int maxThickness = Math.max(2, Math.round(gap * .42f));
             for (int y = top; y <= bottom; ) {
                 if (!ink(gray, labels, width, height, x, y, base, gap, frames, heads)) {
@@ -189,95 +180,12 @@ final class JoinedNumeralCurves {
                                 || !thinAcross(
                                         gray, width, height, x, (first + last) / 2, maxThickness)))
                     continue;
-                if (runs.size() == MAX_RUNS) return new Result(List.of(), true);
-                if (runs.size() == parents.length)
-                    parents = Arrays.copyOf(parents, Math.min(MAX_RUNS, parents.length * 2));
-                float center = (first + last) * .5f;
-                // Removing a rail can split one physical stroke into two runs in the same
-                // column. Rejoin only a continuous thin raw stroke across that actual rail.
-                if (!current.isEmpty()) {
-                    int priorId = current.get(current.size() - 1);
-                    Run prior = runs.get(priorId);
-                    int priorTop = Math.round(base + prior.upper() * gap);
-                    int priorBottom = Math.round(base + prior.lower() * gap);
-                    boolean continuous = first - priorBottom <= maxThickness + 1;
-                    boolean rail = false;
-                    for (int yy = priorBottom + 1; yy < first && continuous; yy++) {
-                        if ((gray[yy * width + x] & 255) > 205
-                                || heads != null && heads.contains(x, yy)
-                                || labels != null
-                                        && (labels[yy * width + x]
-                                                        == OmrMeasurePostProcessor.NOTEHEAD
-                                                || labels[yy * width + x]
-                                                        == OmrMeasurePostProcessor.CLEF_OR_KEY))
-                            continuous = false;
-                        for (int rule = 0; rule < 5; rule++)
-                            if (Math.abs(yy - (base - rule * gap)) <= Math.max(2, gap * .3f)
-                                    && followsRail(
-                                            gray, width, height, x, yy, base, gap, rule, frames))
-                                rail = true;
-                    }
-                    int thickness = last - priorTop + 1;
-                    if (continuous
-                            && rail
-                            && (thickness <= maxThickness
-                                    || thickness <= gap * 1.4f
-                                            && thinAcross(
-                                                    gray,
-                                                    width,
-                                                    height,
-                                                    x,
-                                                    (priorTop + last) / 2,
-                                                    maxThickness))) {
-                        center = (priorTop + last) * .5f;
-                        runs.set(
-                                priorId,
-                                new Run(
-                                        x,
-                                        center,
-                                        (center - base) / gap,
-                                        gap,
-                                        prior.upper(),
-                                        (last - base) / gap,
-                                        rawSink == null
-                                                ? List.of()
-                                                : appendRaw(prior.members(), first, last)));
-                        link(priorId, previous, runs, parents, 1, height, bottoms, gaps, ruleWitness);
-                        continue;
-                    }
-                }
-                int id = runs.size();
-                parents[id] = id;
-                runs.add(
-                        new Run(
-                                x,
-                                center,
-                                (center - base) / gap,
-                                gap,
-                                (first - base) / gap,
-                                (last - base) / gap,
-                                rawSink == null ? List.of() : List.of(new RawBand(first, last))));
-                current.add(id);
-                boolean connected =
-                        link(id, previous, runs, parents, 1, height, bottoms, gaps, ruleWitness);
-                // A single missing raster column can bridge a thin contour; longer gaps cannot.
-                if (!connected)
-                    connected =
-                            link(id, beforePrevious, runs, parents, 2, height, bottoms, gaps, ruleWitness);
-                if (!connected) {
-                    if (!bridgeRule(id, threeBack, runs, parents, gray, labels, width, track)
-                            && !bridgeRule(id, fourBack, runs, parents, gray, labels, width, track)
-                            && !bridgeRule(id, fiveBack, runs, parents, gray, labels, width, track))
-                        bridgeRule(id, sixBack, runs, parents, gray, labels, width, track);
-                }
+                if (!scan.append(x, first, last, maxThickness)) return new Result(List.of(), true);
             }
-            sixBack = fiveBack;
-            fiveBack = fourBack;
-            fourBack = threeBack;
-            threeBack = beforePrevious;
-            beforePrevious = previous;
-            previous = current;
+            scan.finishColumn();
         }
+        var runs = scan.runs;
+        int[] parents = scan.parents;
         var components = PrintedContourGeometry.components(runs, parents);
         var bows = new ArrayList<Bow>();
         var fittedSelections = rawSink == null ? null : new IdentityHashMap<Bow, List<Run>>();
