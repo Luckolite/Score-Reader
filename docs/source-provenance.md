@@ -10,6 +10,24 @@ and font notices are retained in [NOTICE](../NOTICE),
 Model lineage, evaluation and checksums are documented separately in
 [the model card](../models/MODEL_CARD.md) and `models/artifacts.json`.
 
+## Shared text, timing, context and guide encoding
+
+PDFium and Android PdfRenderer supply positioned words. The score vocabulary,
+spacing thresholds and text boundaries originate in `_pdf_grammar.py`.
+The arithmetic for assigning a written tempo to a note column originates in
+`source_tempo_clock.py`. Regenerate the matching Java sections with
+`python scripts/generate_pdf_grammar.py` and
+`python scripts/generate_source_tempo_clock.py`. Both accept `--check`.
+Keep the Java copies in Music Sheets identical after package translation.
+The optional Android adapters use the interpreter through explicit imports.
+
+`AdjacentMeterSource` verifies evidence on the selected page. The printed
+hosts use `inherited_meter.py` to validate the two physical page identities
+before a contextual retry. Unrelated or changed pages cannot supply evidence.
+The shared guide writer accepts a distribution policy and layout callbacks.
+Music Sheets writes guide 327 and standalone writes 302. Their recognition
+revisions are independent of these record layouts.
+
 ## Recognition 234 photo handling
 
 Music Sheets on Android and Windows uses one Java implementation for finding a
@@ -3089,4 +3107,4 @@ The standalone source carries the following reviewed Music Sheets changes. Paire
 | Wider tie retries after ordinary proof fails | `9ce1343549eac7a30ea484182b81b0a4069f4591` |
 | Optional cropped DirectML graph in the Windows worker | `b4fba98e09f61f58c3f7343e8a819dac945faedf`, `b898d3eedbb4ac2a32e1cba23fb4c364603b05cf` |
 
-The standalone Java OCR region scan uses packed words. Android and the Java Windows worker use a bit set with the same visit and acceptance rules. The cropped DirectML path is opt-in and reuses the pinned model weights. The standalone fallback preserves the ordinary full-tile path.
+The standalone Java OCR region scan uses packed words. Android and the Java Windows worker use a bit set with the same visit and acceptance rules. The experimental DirectML worker listed above has been retired. The optional ONNX reader uses CPU inference.

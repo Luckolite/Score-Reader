@@ -233,4 +233,46 @@ public final class TabPdfWordsInstrumentedTest {
             }
         }
     }
+
+    @Test
+    public void sharedPageIndexPreservesDynamicsChordsAndDots() throws Exception {
+        Assume.assumeTrue("PDF search requires API 35", Build.VERSION.SDK_INT >= 35);
+        File input =
+                pdf(
+                        canvas -> {
+                            Paint paint = textPaint();
+                            canvas.drawText("Queen Energy Song Whole Half Theme", 20, 50, paint);
+                            canvas.drawText("Q E S W H T Q. E.. 88", 20, 130, paint);
+                            canvas.drawText("mfmp arco ff p pizz. Dm7 G7 Am F#", 20, 210, paint);
+                            canvas.drawText("Violin", 20, 290, paint);
+            canvas.drawText("F", 20, 340, paint);
+                        });
+        try (var descriptor =
+                        ParcelFileDescriptor.open(input, ParcelFileDescriptor.MODE_READ_ONLY);
+                var renderer = new PdfRenderer(descriptor);
+                var page = renderer.openPage(0)) {
+            var all = TabPdfWords.readPage(page);
+            var durations =
+                    all.tabs().stream()
+                            .filter(t -> TabTextSource.rhythmLetter(t.text()))
+                            .sorted(
+                                    java.util.Comparator.comparingDouble(
+                                            TablatureDecoder.Word::left))
+                            .map(TablatureDecoder.Word::text)
+                            .toList();
+            assertEquals(List.of("Q", "E", "S", "W", "H", "T", "Q.", "E.."), durations);
+            assertEquals(1, all.tabs().stream().filter(t -> t.text().equals("88")).count());
+            var labels = all.directions().stream().map(TablatureDecoder.Word::text).toList();
+            assertFalse(labels.contains("F"));
+            assertTrue(
+                    labels.toString(),
+                    labels.containsAll(
+                            List.of(
+                                    "mf", "mp", "arco", "ff", "p", "pizz.", "Dm7", "G7", "Am",
+                                    "F#")));
+            assertTrue(all.staffLabels().stream().anyMatch(w -> w.text().equals("Violin")));
+        } finally {
+            assertTrue("Generated PDF cleanup", input.delete() || !input.exists());
+        }
+    }
 }

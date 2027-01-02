@@ -48,6 +48,17 @@ class InferenceRuntimeTest(unittest.TestCase):
             self.assertEqual(2, engine.runtime.threads)
             self.assertIsNone(engine.ocr)
 
+        # A large first page qualifies geometrically for the mixed planner,
+        # but a base runtime does not expose the specialized tensor interface.
+        from sheet_music_recognition import _mixed_tile_decoder as mixed
+        with (patch.object(reader, "inference_interpreter", return_value=Model) as factory,
+              patch.object(mixed, "predict", side_effect=AssertionError("unexpected mixed graph")),
+              patch.object(reader._tile_decoder, "select", side_effect=AssertionError("unexpected crop"))):
+            engine = reader.Interpreter(threads=2, _defer_model=True)
+            pixels = np.full((1088, 1088), 254, np.uint8)
+            np.testing.assert_array_equal(engine.predict(pixels), np.zeros_like(pixels))
+            factory.assert_called_once_with(bundled=True)
+
     def test_short_deferred_runtime_reuses_its_arena_and_expands_for_a_taller_page(self):
         loads = []
 
@@ -105,7 +116,6 @@ class InferenceRuntimeTest(unittest.TestCase):
         self.assertEqual([(304, 2), (320, 2)], loads)
         self.assertEqual(320, engine._model_height)
 
-    @unittest.skipUnless(sys.platform == "win32", "Compact graph requires qualified Windows LiteRT")
     def test_cropped_output_reuses_arena_until_taller_ink_at_full_input_height(self):
         factory = inference_interpreter(bundled=True)
         if factory.__module__ != "ai_edge_litert.interpreter":
@@ -171,24 +181,22 @@ class InferenceRuntimeTest(unittest.TestCase):
                     self.assertEqual((Path(reader.__file__).parent / "data" / reader.MODEL_NAME, True),
                                      engine._pending_model)
 
-    def test_qualified_windows_runtime_is_used_only_for_the_bundled_model(self):
+    def test_qualified_runtime_is_used_only_for_the_bundled_model(self):
         lite, tf = object(), object()
         modules = {"ai_edge_litert.interpreter": SimpleNamespace(Interpreter=lite),
                    "tensorflow": SimpleNamespace(lite=SimpleNamespace(Interpreter=tf))}
-        with (patch.dict(sys.modules, modules), patch("sys.platform", "win32"),
-              patch("platform.machine", return_value="AMD64"),
-              patch("importlib.metadata.version", return_value="2.3.0")):
+        with (patch.dict(sys.modules, modules), patch("sys.platform", "portable-test"),
+              patch("platform.machine", side_effect=AssertionError("unexpected host check")),
+              patch("importlib.metadata.version", return_value="2.3.0") as version):
             self.assertIs(lite, inference_interpreter(bundled=True))
             self.assertIs(tf, inference_interpreter(bundled=False))
-            with patch("platform.machine", return_value="ARM64"):
-                self.assertIs(tf, inference_interpreter(bundled=True))
+            version.assert_called_once_with("ai-edge-litert")
 
     def test_existing_runtime_handles_missing_or_unqualified_installations(self):
         tf = object()
         modules = {"ai_edge_litert.interpreter": None,
                    "tensorflow": SimpleNamespace(lite=SimpleNamespace(Interpreter=tf))}
-        with (patch.dict(sys.modules, modules), patch("sys.platform", "win32"),
-              patch("platform.machine", return_value="AMD64")):
+        with patch.dict(sys.modules, modules):
             with patch("importlib.metadata.version", return_value="2.3.0"):
                 self.assertIs(tf, inference_interpreter(bundled=True))
             with patch("importlib.metadata.version", return_value="3.0"):

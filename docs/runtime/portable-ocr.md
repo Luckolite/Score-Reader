@@ -44,38 +44,6 @@ decoding. Validate its length against the output vocabulary. Android ONNX Runtim
 checks. Windows Java also used 1.25.1 with a compatible C++ runtime. These are
 evaluation dependencies, not additions to the JDK-only default package.
 
-## Optional DirectML OCR service on Windows
-
-The [isolated desktop DirectML worker](portable-segmentation.md#optional-directml-worker-on-windows)
-can also serve the pinned mobile v5 detector and Latin recognizer from the
-same environment.
-
-```sh
-python optional/segmentation/directml_worker.py --detector-service /models/ch_PP-OCRv5_det_mobile.onnx detector.map --adapter 1
-```
-
-The host owns a private 5,242,880-byte scratch mapping for the lifetime of the
-service. Write a normalized little-endian float32 BGR tensor at offset zero,
-then send its width and height as two unsigned big-endian 32-bit integers.
-Supported widths and heights are 480×128, 2048×64, 2048×96, and 2048×160.
-Wait for the one-byte `K` acknowledgement before reading the float32 map at
-offset 3,932,160 or reusing the input area. Close stdin and wait for the helper
-before deleting the mapping.
-
-The host must impose a request timeout, fall back to the stock detector on
-failure, and apply CPU parity checks for its chosen hardware and workload.
-The evaluated host also retried maps on CPU when foreground probability or
-component confidence was within 0.0003 of the existing OCR thresholds.
-
-Pass `--recognizer-model /models/latin_PP-OCRv5_rec_mobile.onnx` to enable
-recognition alongside detection. Write a normalized 320×48 float32 crop with
-the same channel layout and send the reserved header `(0, 48)`. On `K`, the
-result at offset 3,932,160 starts with a little-endian unsigned 32-bit step
-count followed by 504 little-endian float32 probabilities per step.
-A response of `R` leaves detector requests available and tells the caller to
-use its CPU recognizer. The evaluated host also retried close character
-probabilities and confidence decisions at the caller's existing threshold.
-
 ## Optional desktop evaluation
 
 Build the normal Java core first. Obtain the desktop `onnxruntime-1.25.1.jar`
@@ -184,23 +152,13 @@ and an output path. Pass `--with-fused-detector` to `build_packed_recognizer.py`
 to generate the companion ARM64 library. Supply the generated detector and
 companion library to the same `openPackedArm64` entry point.
 
-## Optional Windows x64 detector
-
-Build the DLL using `optional/ocr/native/build_fused_detector_windows.py` with
-Zig 0.15.2 and the same ONNX Runtime 1.25.1 headers. Call
-`OnnxOcrInference.openFusedDetectorWindows(detectorPath, recognizerPath, libraryPath)`
-with the generated exact-affine detector and the pinned stock recognizer.
-
 The generators derive both graphs from checksum-pinned RapidOCR PP-OCRv5
-models. The native builders pin the ONNX Runtime headers and verify the generated
+models. The native builder pins the ONNX Runtime headers and verifies the generated
 libraries. The repository ships the generator and native source code.
 
 With two detector threads and four recognizer threads, the Samsung ARM64
 comparison matched all 24,251,536 output values bit for bit. The detector took
 16.6% less time and the mixed full-page and strip OCR batch took 14.1% less time.
-On Windows x64 the detector-only comparison matched all 62,232,576 output values
-and took 16.6% less time. Both complete saved-segmentation score replays matched
-their stock controls. Whole-score timing varied by page.
 
 ## Optional local worker
 

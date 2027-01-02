@@ -8,15 +8,53 @@ import struct
 from .technique_export import position
 
 
+_FLOAT = struct.Struct('>f')
+_BITS = struct.Struct('>I')
+
+
 def _f32(value):
-    return struct.unpack('>f', struct.pack('>f', value))[0]
+    return _FLOAT.unpack(_FLOAT.pack(value))[0]
 
 
-def _visual(region, p):
-    left, right = position(region.get('left')), position(region.get('right'))
-    if left is None or right is None or right <= left:
-        return None
-    return _f32(left + _f32(p * _f32(right-left)))
+def _ulp32(value):
+    bits = _BITS.unpack(_FLOAT.pack(abs(value)))[0]
+    return _FLOAT.unpack(_BITS.pack(bits + 1))[0] - abs(value)
+
+
+# The scalar rules below also generate the Java clock. Geometry and meter are
+# binary32 in the guide. Keep written onset and anchor times in binary64.
+def _visual_x(left: float, right: float, fraction: float) -> float:
+    return _f32(left + _f32(fraction * _f32(right - left)))
+
+
+def _tolerance(x: float) -> float:
+    return _ulp32(x) * 4
+
+
+def _same_column(x: float, other: float, tolerance: float) -> bool:
+    return abs(x - other) <= tolerance
+
+
+def _at_anchor(anchor: float, beats: float, fraction: float) -> bool:
+    return math.isfinite(anchor) and abs(anchor - _f32(beats * fraction)) <= 0.03125
+
+
+def _owner_agrees(previous: float | None, onset: float, beats: float) -> bool:
+    return math.isfinite(onset) and onset >= 0 and onset < beats and (previous is None or previous == onset)
+
+
+def _project(onset: float, beats: float) -> float:
+    return _f32(onset / beats)
+
+
+_COLUMN_RADIUS = _f32(.018)
+
+
+def _same_owner(head, target):
+    # ExpressionColumns compares guide floats, even when JSON printed shorter decimals.
+    if type(head) not in (int, float) or not 0 <= head <= 1:
+        return False
+    return abs(_f32(_f32(head) - target)) <= _COLUMN_RADIUS
 
 
 def onset(page, tempo):
@@ -48,11 +86,11 @@ def timed_changes(page):
         except ValueError:
             continue
         captions[measure].append(expression)
-    if not captions:
+    if not captions or not page.get('events'):
         for change in changes:
             yield change, None
         return
-    from .performance import _ColumnIndex
+    from .performance import _ColumnIndex, _column_members
     columns = _ColumnIndex(page)
     starts = list(accumulate(page.get('measureBeats', ()), initial=0))
     by_bar = defaultdict(list)
@@ -60,12 +98,11 @@ def timed_changes(page):
         by_bar[change.get('measureIndex')].append(change)
     for change in changes:
         m = change.get('measureIndex')
-        at = _onset(page, change, by_bar[m], captions[m], starts, columns) if m in captions else None
+        at = _onset(page, change, by_bar[m], captions[m], starts, columns, _column_members) if m in captions else None
         yield change, at
 
 
-def _onset(page, tempo, changes, captions, starts, columns):
-    from .performance import _column_members
+def _onset(page, tempo, changes, captions, starts, columns, _column_members):
     score, events = page.get('score', {}), page.get('events', [])
     notes, regions = score.get('notes', []), score.get('measures', [])
     m, p = tempo.get('measureIndex'), position(tempo.get('positionInMeasure'))
@@ -74,16 +111,25 @@ def _onset(page, tempo, changes, captions, starts, columns):
             or len(notes) != len(events) or type(beats[m]) not in (int, float)
             or not math.isfinite(beats[m]) or beats[m] <= 0):
         return None
-    x = _visual(regions[m], p)
-    if x is None:
+    length = _f32(beats[m])
+    left = position(regions[m].get('left'))
+    right = position(regions[m].get('right'))
+    if left is None or right is None or right <= left or length <= 0:
         return None
-    bits = struct.unpack('>I', struct.pack('>f', x))[0]
-    tolerance = (struct.unpack('>f', struct.pack('>I', bits+1))[0]-x)*4
-    marks = [c for c in changes if (q := position(c.get('positionInMeasure'))) is not None
-             and abs(_visual(regions[m], q)-x) <= tolerance]
-    if len(marks) != 1:
-        return None
+    x = _visual_x(left, right, p)
+    tolerance = _tolerance(x)
+    # The current change is always in this bar. A second matching record,
+    # including a repeated reference to the very same object, is ambiguous.
+    if len(changes) > 1:
+        matched = False
+        for other in changes:
+            q = position(other.get('positionInMeasure'))
+            if q is not None and _same_column(x, _visual_x(left, right, q), tolerance):
+                if matched:
+                    return None
+                matched = True
     result, bar_start = None, starts[m]
+    grace_principals = None
     for expression in captions:
         words = [e for e in expression.get('evidence', []) if e.get('sourceId') == 'printed-expression-word']
         if len(words) != 1:
@@ -91,12 +137,19 @@ def _onset(page, tempo, changes, captions, starts, columns):
         word = words[0]; visual = position(word.get('visualX'))
         if (word.get('staffIndex') != expression.get('staffIndex')
                 or word.get('staffCount') != expression.get('staffCount')
-                or visual is None or abs(visual-x) > tolerance or not word.get('printedText', '').strip()):
+                or visual is None or not _same_column(x, visual, tolerance)
+                or not word.get('printedText', '').strip()):
             continue
-        owners = _column_members(expression, page, columns)
+        # A caption that points at a different instruction cannot veto the right one.
+        anchor = expression.get('start')
+        if anchor is not None and (anchor.get('measureIndex') != m
+                                   or type(anchor.get('quarterBeatOffset')) not in (int, float)
+                                   or not _at_anchor(anchor['quarterBeatOffset'], length, p)):
+            continue
+        owners = _column_members(expression, page, columns, matches_position=_same_owner)
         if not owners:
             continue
-        at = None
+        at = original = None
         for i in owners:
             note, event = notes[i], events[i]
             start, duration = event.get('startBeat'), event.get('durationBeats')
@@ -109,15 +162,28 @@ def _onset(page, tempo, changes, captions, starts, columns):
                     or note.get('articulations', 0) & 32768
                     or type(start) not in (int, float) or type(duration) not in (int, float)
                     or not math.isfinite(start) or not math.isfinite(duration) or duration <= 0
-                    or not bar_start <= start < bar_start + beats[m]
-                    or at is not None and at != start-bar_start):
+                    or not bar_start <= start < bar_start + beats[m]):
                 return None
-            at = start-bar_start
-        anchor = expression.get('start')
-        eligibility = at if anchor is None else anchor.get('quarterBeatOffset')
-        if (anchor is not None and anchor.get('measureIndex') != m
-                or type(eligibility) not in (int, float) or not math.isfinite(eligibility)
-                or abs(eligibility-beats[m]*p) > 1/32):
+            local = played = start - bar_start
+            if 'writtenPlacement' in event:
+                local = _written_onset(event['writtenPlacement'])
+                if local is None:
+                    return None
+            if not _owner_agrees(at, local, length):
+                return None
+            at = local
+            if anchor is None:
+                # Only a validated prefix grace group explains a delayed
+                # principal. Never use an arbitrary edit to prove eligibility.
+                if played > local and not _at_anchor(played, length, p) and _at_anchor(local, length, p):
+                    if grace_principals is None:
+                        grace_principals = _prefix_principals(page)
+                    if i in grace_principals:
+                        played = local
+                if not _owner_agrees(original, played, length):
+                    return None
+                original = played
+        if anchor is None and not _at_anchor(original, length, p):
             continue
         if result is not None:
             return None
@@ -125,9 +191,35 @@ def _onset(page, tempo, changes, captions, starts, columns):
     return result
 
 
+def _prefix_principals(page):
+    from . import grace_export
+    from .musicxml_notation import ticks
+    try:
+        placements = grace_export.plan(page, ticks)
+    except (KeyError, TypeError, ValueError):
+        return set()
+    return {p['principal'] for p in placements.values() if p['grace'] and not p['after']}
+
+
+def _written_onset(placement):
+    """Only a valid metrical placement may replace the exported event clock."""
+    if (not isinstance(placement, dict)
+            or any(type(placement.get(k)) is not int or placement[k] != -1
+                   for k in ('principalIndex', 'ordinal'))
+            or placement.get('afterGrace') is not False
+            or type(placement.get('stealPercent')) not in (int, float) or placement['stealPercent'] != 0
+            or type(placement.get('onsetBeats')) not in (int, float)
+            or type(placement.get('durationBeats')) not in (int, float)
+            or not math.isfinite(placement['durationBeats']) or placement['durationBeats'] <= 0):
+        return None
+    return placement['onsetBeats']
+
+
 def rhythmic_changes(page):
     result = []
     for change, at in timed_changes(page):
-        result.append(change if at is None else dict(change,
-            positionInMeasure=_f32(at/page['measureBeats'][change['measureIndex']])))
+        if at is not None:
+            beats = _f32(page['measureBeats'][change['measureIndex']])
+            change = dict(change, positionInMeasure=_project(at, beats))
+        result.append(change)
     return result

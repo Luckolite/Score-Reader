@@ -27,6 +27,10 @@ public final class ScoreMeasureInsertionTest {
         assertEquals(2, score.techniqueChanges().get(0).measureIndex());
         assertEquals(2, score.dynamicChanges().get(0).measureIndex());
         assertTrue(score.dynamicChanges().get(0).sectionReset());
+        // Playback synthesizes a reset. It is never part of a decoded page.
+        String dynamics = Main.json(score.dynamicChanges());
+        assertTrue(dynamics.contains("\"sharedTiming\""));
+        assertFalse(dynamics.contains("\"sectionReset\""));
         assertEquals(original.rests().get(0).withMeasureIndex(2), score.rests().get(0));
         assertEquals(original.playbackDirections().get(0).offset(1), score.playbackDirections().get(0));
 

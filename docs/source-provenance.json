@@ -2222,10 +2222,11 @@
       "source_path": "app/src/main/java/com/musicsheets/app/sync/ProcessedCache.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "87836d750269edbca8d212804cab0bfb039237ae31d98ecb759901e7134807a6",
-      "source_normalized_sha256": "87836d750269edbca8d212804cab0bfb039237ae31d98ecb759901e7134807a6",
-      "reviewed_app_commit": "4959396ae7c0c5a48b64fa218ec199caf74baa4d",
-      "review_note": "Android-only portable cache transfer now validates streamed staging against its open descriptor, maintains revision-checked manifest metadata, and prioritizes bounded batches. Restricted local-only Java guide entries remain excluded from staging, publish, manifest and outbound selection. Standalone has no device sync transport."
+      "source_sha256": "af331137a04ff0d87ab338058d77cf351e964db50bc96f3da984e0aedbf52dd6",
+      "source_normalized_sha256": "4020f6bb29388f059c910cae8dbba3e5b0b4091e3e41fda14f3fc1ece3332f68",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "review_note": "Android-only portable cache transfer now validates streamed staging against its open descriptor, maintains revision-checked manifest metadata, and prioritizes bounded batches. Restricted local-only Java guide entries remain excluded from staging, publish, manifest and outbound selection. Standalone has no device sync transport.",
+      "current_source_review": "Music Sheets invalidates cached playback with audio revision 116 after the shared source tempo projection change."
     },
     "PageInterpretationEdit.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PageInterpretationEdit.java",
@@ -2249,14 +2250,14 @@
       "source_path": "tools/guide-sources/templates/OmrMeasureAnalyzer.java.in",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "26024aea364e0003594f61e43d47156bf3f663215720a64e2b91740be7e01147",
-      "source_normalized_sha256": "152cebb789efde711ee73205c472d57c203f42f53da63806cef9a51267bba829",
-      "reviewed_app_commit": "918f287f6bfedbfb01c851507e6c1dfae8866b64",
+      "source_sha256": "c28315ff64f7a2bbb522c9864811d72833b843935c42ecacdbcec2160d08cf2f",
+      "source_normalized_sha256": "83c07481e6f15b05e410ebc5afbbe1b687fc7da9b52b21787a86158b37fcfea8",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "review_note": "Android selects the existing platform Java scanner for restricted distribution and uses source-proven adjacent rhythm and observed compact grace review. Personal still dispatches to its existing Python adapter.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SheetInterpreter.java",
       "standalone_sha256": "09c2b0bdadd951a46f000890858512e60856ff6f535abb1bb052d653e797ff8b",
       "standalone_normalized_sha256": "fb08db8f2039f810659d835b1c8f97e87da6790e1567c53f740d519508094514",
-      "current_source_review": " The equivalent printed-tempo hook offers positioned digits to the optical verifier. All other stages retain their existing ownership."
+      "current_source_review": "The Android template supplies all three text channels from one PdfRenderer read. SheetInterpreter consumes the same positioned words without an Android dependency."
     },
     "PrintedCrossStaffGraceReview.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PrintedCrossStaffGraceReview.java",
@@ -2287,13 +2288,14 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/AdjacentJavaMeterRead.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "232834dd31e793d3cdbd4783aae213512da1785c8b83bfa55394a0abd7c0e98b",
-      "source_normalized_sha256": "232834dd31e793d3cdbd4783aae213512da1785c8b83bfa55394a0abd7c0e98b",
-      "reviewed_app_commit": "4d8681e22504b9351fab152882dba08e13dc53da",
+      "source_sha256": "093aa2afaccc76efda979e40f8453e979ef3c7de05b339553a5f3e6b924d51df",
+      "source_normalized_sha256": "9a4e3cbd2fc0595f5470eee699ddb8677169c66c367f594bf527387a5931ec1a",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "review_note": "Android Java counterpart to the existing standalone inheritance proof. Requires an exact raster identity, witnessed terminal meter, adjacent document identity and measure continuity.",
       "standalone_path": "src/sheet_music_recognition/inherited_meter.py",
-      "standalone_sha256": "216917786548fb4f910cd09b7fb85572ae111815ed1a9048734dc46415d98ff2",
-      "standalone_normalized_sha256": "216917786548fb4f910cd09b7fb85572ae111815ed1a9048734dc46415d98ff2"
+      "standalone_sha256": "0af70bf5853314ca58338f3f5cd92835b86d1c1ed202af297de875ef4ed8be01",
+      "standalone_normalized_sha256": "0af70bf5853314ca58338f3f5cd92835b86d1c1ed202af297de875ef4ed8be01",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
     },
     "restricted/ContextualPrintedConversion.java": {
       "source_path": "app/src/noYoutube/java/com/musicsheets/app/pdf/ContextualPrintedConversion.java",
@@ -11089,14 +11091,14 @@
       "beam_repeat_review": "App 8f6eb3976. Identical repeat correction before timing capture. Recognition revisions 233 and 275.",
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/GuideCacheIdentityTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/GuideCacheIdentityTest.java",
-      "source_sha256": "0192fbaf8734c788ff01390d7d96cdb2bc054ff347781c4ac8fceb14fe31a9a6",
+      "source_sha256": "873d164819f7b8fa3adcf86b2f2e09ddd4517e7cffc17522e7b181cef1e09cfb",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_subdivision_review": "App 0ac9cbb8f. Verified shared flag and grace timing. Verified mobile camera raster thresholds. Verified shared header and grace recovery on both model rasters. Matching third beam correction and cache identity tests with app 231 and standalone 273.",
-      "source_normalized_sha256": "0db241845f5b61e10609f1dace83ec6b5a63e0b57292bdc6ce260f7658bbfd7c",
-      "standalone_sha256": "a3afb80fc53c2f8c987fc0e323482d5cc9b970e8e036cb4a650c5b85476bfa55",
+      "source_normalized_sha256": "22b76d8beada7cf9259f77ea223efc38a610292e6dae746aa3d15d3db035f2bc",
+      "standalone_sha256": "8f3bca50755167108b697e07246cf40cb46ae7855663c2ab5048a5aa04113e81",
       "license": "Apache-2.0",
       "recognition88_review_note": "Reviewed exact contextual global changes and namespace twins with original synthetic regressions. New helpers are selected explicitly by desktop decoder manifest; no models, private fixtures, schema, wire or audio changes.",
-      "reviewed_app_commit": "918f287f6bfedbfb01c851507e6c1dfae8866b64",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "reviewed_app_state": "Independent cache identity tests match Android recognition 159 and standalone recognition 157.",
       "recognition89_review_note": "Reviewed global contextual changes and namespace twins, procedural original regressions, resource and preservation checks. No private fixtures, model, dependency, wire or audio changes.",
       "recognition90_review_note": "Complete interstaff bar cores and finite physically owned hairpin endpoints; original procedural regressions only. Models, dependencies, helpers, Guide291 and audio97 unchanged.",
@@ -11114,8 +11116,8 @@
       "recognition101_review_note": "Complete independently owned rehearsal frames retain bounded cap fringes and full capital-F topology without changing unboxed dynamic recognition. Missing printed system-number crops retain complete clipped components and require full numeric OCR text, one element and overlapping source boxes at two scales before supplementing existing tokens. Conflicting original tokens remain unchanged. General procedural regressions; no song-specific rule, private score image, model or record-layout change.",
       "recognition102_review_note": "Absolute dynamics snapped to exact source note columns use existing proved written/exported onsets. Compact lowercase dynamic reanchoring requires exactly one complete raw body covering one eligible note column; rival components abstain and existing exact anchors take precedence. Already-owned simultaneous same-pitch attacks merge only when both have positive finite equal written durations, preserving unequal original holds and source markings. Original constructed scalar/pixel regressions only; no song-specific rules, private score assets, models or record-layout changes.",
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
-      "standalone_normalized_sha256": "3fc4b1ff7531aab40498603b1453dc428f129e995b7f939f1572bd3228261d8c",
-      "current_source_review": "Recognition 252 in Android and the desktop worker, 291 standalone. Invalidate stale tempo readings without changing guide or audio layouts.",
+      "standalone_normalized_sha256": "6eaaf703b4eb4442196ad32f951762c41caedda080916ca8e2808391035eb3b2",
+      "current_source_review": "Recognition 253 for Music Sheets and 292 for standalone invalidate previous word ownership and contextual readings. Guide layouts remain 327 and 302 respectively.",
       "recognition116_reviewed_app_commit": "3b927b3504faa5b3d2f3c6a033124c2fca16190f",
       "recognition116_review_note": "Recognition116 invalidates derived recognition115 caches without changing Guide299 framing. Java adaptation remains namespace-only; original epoch regressions reject all earlier revisions.",
       "recognition117_review_note": "Reviewed cache epoch117 and matching historical-format regression; unchanged Guide299 layouts and audio99. Namespace/import differences retained.",
@@ -12262,6 +12264,122 @@
       "reviewed_app_commit": "918f287f6bfedbfb01c851507e6c1dfae8866b64",
       "current_source_review": "The app fragment and shared printed Reader pass tabWords to the same guarded tempo verifier. The app retains its existing note and rest context."
     },
+    "AdjacentMeterSource.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/AdjacentMeterSource.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AdjacentMeterSource.java",
+      "license": "Apache-2.0",
+      "source_sha256": "9a20e2426a8edc7d15cca927f58f0887a00be32815e8bf353bc89aee5a0ea107",
+      "source_normalized_sha256": "652f91ae71ee71aa89472957b892c1b074e86c48c31c6b0550b60f951a0da4bf",
+      "standalone_sha256": "4a1d35860da749c262373fcc0e578b821cb23cb89288fa72f74eaab6f54b8f38",
+      "standalone_normalized_sha256": "faaf053ece1d1b0a3dd7c98a06307cadfcdb31326f3c2ba897490d5583da0d0d",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
+    },
+    "AdjacentMeterSourceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/AdjacentMeterSourceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AdjacentMeterSourceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "e2e6245997d47b77c4c92b2eb6e0432cf6df0314ed72980790e8468b1ed92001",
+      "source_normalized_sha256": "e2e6245997d47b77c4c92b2eb6e0432cf6df0314ed72980790e8468b1ed92001",
+      "standalone_sha256": "2ef97b15d6ab089b1e8b3cf5244520ee3792238767b83795c710c6e91197090b",
+      "standalone_normalized_sha256": "2ef97b15d6ab089b1e8b3cf5244520ee3792238767b83795c710c6e91197090b",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
+    },
+    "PdfTextSource.java": {
+      "source_path": "app/src/main/java/com/musicsheets/app/pdf/PdfTextSource.java",
+      "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/PdfTextSource.java",
+      "license": "Apache-2.0",
+      "source_sha256": "873fde6df9b53bc7ef51f3c69c364ecffb5c3b7c942bd5feea3832bb31eae055",
+      "source_normalized_sha256": "873fde6df9b53bc7ef51f3c69c364ecffb5c3b7c942bd5feea3832bb31eae055",
+      "standalone_sha256": "0b5be30902e03849f9dc0dde7d205335c14f7cb4070a96a84d67cea121dbde2c",
+      "standalone_normalized_sha256": "0b5be30902e03849f9dc0dde7d205335c14f7cb4070a96a84d67cea121dbde2c",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "current_source_review": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text."
+    },
+    "PdfTextSourceTest.java": {
+      "source_path": "app/src/test/java/com/musicsheets/app/pdf/PdfTextSourceTest.java",
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/PdfTextSourceTest.java",
+      "license": "Apache-2.0",
+      "source_sha256": "d2efbd438693c685a886b7f19cd99082ee775f10c2157626e76d3a3ff2c17cbf",
+      "source_normalized_sha256": "d2efbd438693c685a886b7f19cd99082ee775f10c2157626e76d3a3ff2c17cbf",
+      "standalone_sha256": "bd67f521d1e6f4448b6acc122e1c99f7a64c45600eaef5f90e3fcadb62b97e01",
+      "standalone_normalized_sha256": "bd67f521d1e6f4448b6acc122e1c99f7a64c45600eaef5f90e3fcadb62b97e01",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "current_source_review": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text."
+    },
+    "java/src/test/java/io/github/luckolite/interpreter/AdjacentMeterObservationTest.java": {
+      "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/AdjacentMeterObservationTest.java",
+      "license": "Apache-2.0",
+      "origin": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries.",
+      "standalone_sha256": "65e5a7b1888ef3d26ef1b274169d77fdd27bd46bc0910c0582fdd344f3c63495",
+      "standalone_normalized_sha256": "7afeaa278eb9f44b35bd6701248cfa8a0aafc97227db477ef517b29bf55955e0",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
+    },
+    "scripts/generate_pdf_grammar.py": {
+      "standalone_path": "scripts/generate_pdf_grammar.py",
+      "license": "Apache-2.0",
+      "origin": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text.",
+      "standalone_sha256": "a02d80984e5148f247246ed8c99c6a39ea4a039c89189cd60df8dc88e1447516",
+      "standalone_normalized_sha256": "152d46b6969a0d8dd7e10aae05aef9899685dd98f9cf74767f5ec295b4fe96d3",
+      "current_source_review": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text."
+    },
+    "scripts/generate_source_tempo_clock.py": {
+      "standalone_path": "scripts/generate_source_tempo_clock.py",
+      "license": "Apache-2.0",
+      "origin": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets.",
+      "standalone_sha256": "ba54746ccf840f610dba5d25f91c74e94d8bfd60c5a03a850264e09bf20a6f69",
+      "standalone_normalized_sha256": "ba54746ccf840f610dba5d25f91c74e94d8bfd60c5a03a850264e09bf20a6f69",
+      "current_source_review": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets."
+    },
+    "src/sheet_music_recognition/_pdf_grammar.py": {
+      "standalone_path": "src/sheet_music_recognition/_pdf_grammar.py",
+      "license": "Apache-2.0",
+      "origin": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text.",
+      "standalone_sha256": "b88cc622d6fceeb0c3a7b0c156fa51bdb4a65606039771eba9fa51f3dace5a56",
+      "standalone_normalized_sha256": "c7e35b2d7bc5c4f5977dee0f1a9fb168f60a10306410ec354bff2735da55b3bf",
+      "current_source_review": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text."
+    },
+    "src/sheet_music_recognition/pdf_annotations.py": {
+      "standalone_path": "src/sheet_music_recognition/pdf_annotations.py",
+      "license": "Apache-2.0",
+      "origin": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text.",
+      "standalone_sha256": "3869d81ba10939e97c8c85df62cf7cb17a2974e81cc39a15803a7545d789e0d5",
+      "standalone_normalized_sha256": "3869d81ba10939e97c8c85df62cf7cb17a2974e81cc39a15803a7545d789e0d5",
+      "current_source_review": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text."
+    },
+    "tests/fixtures/SourceTempoProbe.java": {
+      "standalone_path": "tests/fixtures/SourceTempoProbe.java",
+      "license": "Apache-2.0",
+      "origin": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets.",
+      "standalone_sha256": "ac0ac2d49378e2135efbd9b04fd9ba8d97f2f2f95c338d5553f81347bb37e996",
+      "standalone_normalized_sha256": "ac0ac2d49378e2135efbd9b04fd9ba8d97f2f2f95c338d5553f81347bb37e996",
+      "current_source_review": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets."
+    },
+    "tests/test_guide_records.py": {
+      "standalone_path": "tests/test_guide_records.py",
+      "license": "Apache-2.0",
+      "origin": "The app delegates record encoding to the standalone writer with its own layout and supported versions. No change to the wire format.",
+      "standalone_sha256": "5822893d611dd15b705d47c0ef338fffb05240445f5340a4a26abcd146b9aeec",
+      "standalone_normalized_sha256": "5d31b2a9bcaad48227c4d61caa7a059921021df612f824023cf31f0ebdd3e499",
+      "current_source_review": "The app delegates record encoding to the standalone writer with its own layout and supported versions. No change to the wire format."
+    },
+    "tests/test_pdf_text_grammar.py": {
+      "standalone_path": "tests/test_pdf_text_grammar.py",
+      "license": "Apache-2.0",
+      "origin": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text.",
+      "standalone_sha256": "1f5a6acc48fdb3d6435f7d80fbaed04fd1e4c5a6edf136dd07be1a99a1c62145",
+      "standalone_normalized_sha256": "0b9317b04b4dafa3e56671462954640b378bd941cdf6f6e9801191531affa685",
+      "current_source_review": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text."
+    },
+    "tests/test_source_tempo_clock_parity.py": {
+      "standalone_path": "tests/test_source_tempo_clock_parity.py",
+      "license": "Apache-2.0",
+      "origin": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets.",
+      "standalone_sha256": "b1d4e04cf7ef48da8c719cf2e7642ad7c2162466affe380a0888701f542e6c9c",
+      "standalone_normalized_sha256": "b1d4e04cf7ef48da8c719cf2e7642ad7c2162466affe380a0888701f542e6c9c",
+      "current_source_review": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets."
+    },
     "MeterGlyphMatcher.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/MeterGlyphMatcher.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MeterGlyphMatcher.java",
@@ -12463,12 +12581,12 @@
     },
     "MusicalOcr.java": {
       "source_path": "tools/guide-sources/templates/NativeMusicalOcr.java.in",
-      "source_sha256": "ebf178164495c02b23a357eed8cb242772651fd3ae9a1ca3a7fe27ab2b97a908",
-      "source_normalized_sha256": "ebf178164495c02b23a357eed8cb242772651fd3ae9a1ca3a7fe27ab2b97a908",
+      "source_sha256": "82b71fd41092b472d9a463ca73de987f8f44be63a77a5fa637447060dfccd44f",
+      "source_normalized_sha256": "82b71fd41092b472d9a463ca73de987f8f44be63a77a5fa637447060dfccd44f",
       "standalone_sha256": "88402f0bfd952ed6772c12dcf0290ce439b4f325e0d674cddebb3e19aaa8b461",
       "license": "Apache-2.0",
       "review_note": "Accepted same-value, same-owner meter readings normalize horizontal padding only when their nonempty sampled global SYMBOL pixel sets match exactly and the union adds none. Rival readings remain visible; no outside-component ink ownership, new OCR votes, models or private fixtures.",
-      "reviewed_app_commit": "11f1c55eee0f8a12688c32be139cfdbf653da22e",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "reviewed_app_base_commit": "4f88801feec926c413046f6524d47fb8fc185819",
       "scoped_reviewed_app_commit": "a27d30c45fee5b1c64c64a47bcb9277765c6f063",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/MusicalOcr.java",
@@ -12481,7 +12599,7 @@
         "standalone_sha256": "638267cdd1b286698b980c15cfcac4518b9e4349d4b5ccf999bc246607b18841",
         "standalone_normalized_sha256": "638267cdd1b286698b980c15cfcac4518b9e4349d4b5ccf999bc246607b18841"
       },
-      "current_source_review": "The native OCR producer and standalone MusicalOcr apply the same contradicted-meter filter to the same raster-measure and note inputs before filtering OCR readings by whole-note evidence. Standalone has its existing OCR engine adapter.",
+      "current_source_review": "The worker template expands shared meter observation, filtering, finalization and paper dynamic word fragments. Its repeatable CPU OCR reader and the standalone provider capability guard the bounded exact-raster cache. Uses bounded original meter cells tied to the selected physical staff, preserving accepted readings and exact-source pickup evidence. The worker uses the CPU reader directly without the former DirectML bridge.",
       "qualified_dynamic_source_adapter_review": "Retain standalone caller-owned inference, existing strip acquisition, glyph and supplement ordering. Bind source before actual OCR, normalize final dynamic words from actual crop/scale origins, and preserve exact original expression acquisition. Additive semantic adapter for native source-identity repair; no whole-wrapper copy.",
       "november_24_flesch_app_review": {
         "app_commit": "d0622b051dfaa40ad1ac76a2cd1ed7072186bb90",
@@ -13732,16 +13850,17 @@
     },
     "OnnxOcrInference.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OnnxOcrInference.java",
-      "source_sha256": "84e4524543877e08a591fe45abf65ac019838b83dca2941d4380cbde3150cdd0",
-      "reviewed_app_commit": "7ffe23bfdee6ad136b848323c5374165bcf996b6",
+      "source_sha256": "e2d87e17cce0eb4941abefd1945706a09e2cb667cc04a2b821961b290ac16f14",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "source_normalized_sha256": "84e4524543877e08a591fe45abf65ac019838b83dca2941d4380cbde3150cdd0",
       "reviewed_source_state": "Committed app932 recognizer-only capability; complete standalone namespace/header/formatting adaptation reviewed.",
       "review_note": "Located text crops may explicitly construct a recognizer-only session, retaining recognizer/dictionary trust, normalization, probabilities, CTC, confidence and resource ownership. The full two-model constructor, detector trust and model-specific threads remain unchanged. Detection rejects the optional capability before tensor allocation. Whole-file executable tokens agree after standalone namespace, Apache header and formatting adaptation. The existing29 lifecycle criteria and original27 native tensors pass; nine new original generated tensors prove exact full/recognizer-only probabilities, repeated calls and caller inputs. No model, dependency or wire-layout change.",
       "scoped_reviewed_app_commit": "4b5d5da71a7a9e9d635186610c49c16fdcd45dfd",
       "standalone_path": "optional/ocr/java/io/github/luckolite/interpreter/OnnxOcrInference.java",
-      "standalone_sha256": "be139b02298d77d509b8d086f0dcc14b5ff2ecc86406e35051f26d55b8d161c3",
-      "standalone_normalized_sha256": "be139b02298d77d509b8d086f0dcc14b5ff2ecc86406e35051f26d55b8d161c3",
-      "paired_source_review": "Both enable the stock v5 detector CPU layout policy after the model digest check and restore recognizer defaults. Standalone also has execution-provider selection, while Android and the shared worker retain the app-specific affine adapter and detector session lifecycle."
+      "standalone_sha256": "f6da4d325a269f0a2dcf409e53beba8020ef1ea98691be8ab6acd8915566d45b",
+      "standalone_normalized_sha256": "d31f2957d54c691230bb9c3ded50c9e54546a735c8a4cad2ee23fc74d25b3431",
+      "paired_source_review": "Both enable the stock v5 detector CPU layout policy after the model digest check and restore recognizer defaults. Standalone also has execution-provider selection, while Android and the shared worker retain the app-specific affine adapter and detector session lifecycle.",
+      "current_source_review": "Both enable the stock v5 detector CPU layout policy after the model digest check and restore recognizer defaults. Standalone also has execution-provider selection, while Android and the shared worker retain the app-specific affine adapter and detector session lifecycle. Removed the standalone Windows DLL factory. Shared CPU and Android ARM64 inference remain available."
     },
     "OpenChevron.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/OpenChevron.java",
@@ -14155,14 +14274,16 @@
     },
     "PdfSourceWord.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PdfSourceWord.java",
-      "source_sha256": "165c5cdf846155601e6342164aeaa3a6f839dcfef4eb9f09a40fa15926fd341d",
-      "source_normalized_sha256": "165c5cdf846155601e6342164aeaa3a6f839dcfef4eb9f09a40fa15926fd341d",
-      "reviewed_app_commit": "821031cfd96284fa9698f2fb2386f8da4a783221",
+      "source_sha256": "364588ebd8c413f3274275f35216a44e97f9b25447fc3ebbb20b0b3584b84399",
+      "source_normalized_sha256": "6bae1d309adc34be232dfa27f14bc5d79e302330ecfdb18caef5799c71623e68",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "license": "Apache-2.0",
       "standalone_path": "android-adapters/src/main/java/io/github/luckolite/interpreter/android/PdfSourceWord.java",
-      "standalone_sha256": "183a87aa6928a26cda9686b183e782c759d4ba1616286b805d56e4ed3573d39b",
+      "standalone_sha256": "f06a50d713fed6e85164b462a51e586571de9e2431cf3d2d8fcf390ab3c8ac06",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Optional Android API35 adapter and original generated-PDF regression. Namespace/core imports and reader API visibility only; no app UI, private scores, models, clocks or record layouts copied."
+      "review_note": "Optional Android API35 adapter and original generated-PDF regression. Namespace/core imports and reader API visibility only; no app UI, private scores, models, clocks or record layouts copied.",
+      "standalone_normalized_sha256": "b8babd2f9c76e0d523d0bc48592e95d5f27baf4a8af4a2e79a9b37553e555fc4",
+      "current_source_review": "Android PdfRenderer adapter with standalone package and imports. The optional adapter and the app read a single page index for tab, direction and staff words."
     },
     "PdfSourceWordInstrumentedTest.java": {
       "source_path": "app/src/androidTest/java/com/musicsheets/app/pdf/PdfSourceWordInstrumentedTest.java",
@@ -19207,25 +19328,27 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/SourceTempoClock.java",
       "license": "Apache-2.0",
       "review_note": "Exact uniquely owned written tempo clock; numeric tempo and unknown legacy fractions remain unchanged.",
-      "source_sha256": "e454a05892eda1e00519502eb8f710c74973e7c6adb76219d1c7f47b60e26ea4",
-      "source_normalized_sha256": "e454a05892eda1e00519502eb8f710c74973e7c6adb76219d1c7f47b60e26ea4",
-      "standalone_sha256": "3e3eaf2dfa4b80bb3c9321afe2f0ca49b17dda3d0c0a0f4419f3d4dfb2456b70",
-      "reviewed_app_commit": "6935981df17dc258c67169508bd6b3a51770e2d6",
+      "source_sha256": "13c2bc5d14759a44cf5977565e89d0e98eea9c2d7623f15d8945deda67c9a23f",
+      "source_normalized_sha256": "6e09049122f2b878890b9100a37ea276dab9b2b98c2ee6541ee4bf487ef56a01",
+      "standalone_sha256": "b10d987e8c2913f6152cba7a22dc5d115dfbe340e3ebf2ec0b95931527f94f7a",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "reviewed_app_state": "Reviewed recognition107 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "3e3eaf2dfa4b80bb3c9321afe2f0ca49b17dda3d0c0a0f4419f3d4dfb2456b70",
-      "shared_expression_column_review": "Direct caller of the relocated expression ownership and rebasing code."
+      "standalone_normalized_sha256": "b10d987e8c2913f6152cba7a22dc5d115dfbe340e3ebf2ec0b95931527f94f7a",
+      "shared_expression_column_review": "Direct caller of the relocated expression ownership and rebasing code.",
+      "current_source_review": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets."
     },
     "SourceTempoClockOriginalTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/SourceTempoClockOriginalTest.java",
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/SourceTempoClockOriginalTest.java",
       "license": "Apache-2.0",
       "review_note": "Fourteen portable original source-free ownership and ambiguity controls.",
-      "source_sha256": "6a86bb7b03f164a1c56de129f523bd8bc06ffdfee50f92238475c350fd033485",
-      "source_normalized_sha256": "76b10e6cebac317022b4def9a404c101e481d754e6a633156e9fae0121dcfa6d",
-      "standalone_sha256": "c56ec8c950bb4ccb610286b00ce683ef2e6a752e6b7c3039c82690cf02e300cf",
-      "reviewed_app_commit": "fb7ced7a50c09b01afb50a50fab945f7d30d9319",
+      "source_sha256": "9223b72030352c2a5d99f05d9446d43ae362ebfb2bdb4d8c569134259bf42bd0",
+      "source_normalized_sha256": "b70e01e72ae4527c3352b22993eb1570ed2a0cab3ee568a06859e0d2c3b0c223",
+      "standalone_sha256": "c9b2372de50a4408b09e9c7396cebb442ad75f2db22b2760e630d9bcf87e23b8",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "reviewed_app_state": "Reviewed recognition107 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "c56ec8c950bb4ccb610286b00ce683ef2e6a752e6b7c3039c82690cf02e300cf"
+      "standalone_normalized_sha256": "230504683e34de18e1e593915c76182ace8fb09280b0a3fe605f78dee6738d42",
+      "current_source_review": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets."
     },
     "SparseStaffContact.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/SparseStaffContact.java",
@@ -19555,25 +19678,29 @@
     },
     "TabPdfWords.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TabPdfWords.java",
-      "source_sha256": "6b1202b549e972d20bd27c152d8b990a340ac5ad78498416a2366ef92e7236f8",
-      "source_normalized_sha256": "047bd753bd4a143c13214ff974e12a5e814353885af2c0536d7b04356b79dea1",
-      "reviewed_app_commit": "821031cfd96284fa9698f2fb2386f8da4a783221",
+      "source_sha256": "121760aba56f4db041f7b66ad8be96ac520eda23c56f2fd3ef35b890dbd957de",
+      "source_normalized_sha256": "25efae0c7cb1e1dad98ba1fbd13b548429d74174a54dbc67d1e4c6b76207d08a",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "license": "Apache-2.0",
       "standalone_path": "android-adapters/src/main/java/io/github/luckolite/interpreter/android/TabPdfWords.java",
-      "standalone_sha256": "864bfda7ca19b11fef97eb7d09d9d5ee1684db07716e68b14cbc7b91397383d3",
+      "standalone_sha256": "f1c89c135828ea6272d808f34f12e86f098f8d9578273faaca70f11f17807352",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Optional Android API35 adapter and original generated-PDF regression. Namespace/core imports and reader API visibility only; no app UI, private scores, models, clocks or record layouts copied."
+      "review_note": "Optional Android API35 adapter and original generated-PDF regression. Namespace/core imports and reader API visibility only; no app UI, private scores, models, clocks or record layouts copied.",
+      "standalone_normalized_sha256": "b166c7a87326a263a7f6a2058fc4244fcc66a651375ef98d5cf91a18a29d47ce",
+      "current_source_review": "Android PdfRenderer adapter with standalone package and imports. The optional adapter and the app read a single page index for tab, direction and staff words."
     },
     "TabPdfWordsInstrumentedTest.java": {
       "source_path": "app/src/androidTest/java/com/musicsheets/app/pdf/TabPdfWordsInstrumentedTest.java",
-      "source_sha256": "c467ca9a986dcedaf11b197e203dff3607de2c7134ff9436e69c817efda49d8c",
-      "source_normalized_sha256": "c467ca9a986dcedaf11b197e203dff3607de2c7134ff9436e69c817efda49d8c",
-      "reviewed_app_commit": "821031cfd96284fa9698f2fb2386f8da4a783221",
+      "source_sha256": "65656903f304b3705fe41e6dbfaaec44d487a43322255d56717788c864ebd1ac",
+      "source_normalized_sha256": "2a86a7f277a579b43e5219e9f50c2efc65de69da5be5eda1063e8e18c83e2e48",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "license": "Apache-2.0",
       "standalone_path": "android-adapters/src/androidTest/java/io/github/luckolite/interpreter/android/TabPdfWordsInstrumentedTest.java",
-      "standalone_sha256": "a3ae8805198cd20dc66d83dbf501d66ca07b2eaa069041975af0206ac4132a81",
+      "standalone_sha256": "db564f029ceed962cdac603d847788c90d588fadc9fd710f5454eeed615b8aab",
       "reviewed_source_state": "committed-app-source",
-      "review_note": "Optional Android API35 adapter and original generated-PDF regression. Namespace/core imports and reader API visibility only; no app UI, private scores, models, clocks or record layouts copied."
+      "review_note": "Optional Android API35 adapter and original generated-PDF regression. Namespace/core imports and reader API visibility only; no app UI, private scores, models, clocks or record layouts copied.",
+      "standalone_normalized_sha256": "58246ba91c376d228004ff1ec839391172d1eedc06e2ca94661b851a9540bb8f",
+      "current_source_review": "Android PdfRenderer adapter with standalone package and imports. The optional adapter and the app read a single page index for tab, direction and staff words."
     },
     "TabPerformanceMarks.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TabPerformanceMarks.java",
@@ -19611,16 +19738,16 @@
     },
     "TabTextSource.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TabTextSource.java",
-      "source_sha256": "d72e4d3e9dbd2f85d6936b325cfaaa6070f66176999378f55253c1983a57ce22",
-      "reviewed_app_commit": "bd726502235465a6d3e91e6f5abdbaada211d4c8",
-      "source_normalized_sha256": "78a468c3607ecf8c5e5c93c7a8af50b7b5c17cd4ab285d4a6bb772991810ceb4",
-      "standalone_sha256": "99ca4db064731cca92f695a1a875e27f437a4b7f30caed31fcb14382ebb9e7b3",
+      "source_sha256": "6f3e6d61208e4e62544d2b9cb408bd7c63f0e46224cbbefad1150968eb1f89ba",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "source_normalized_sha256": "b1f5cb98dc4816749b72e4c97f3def446770b4c8d685c726bbb6506ad5097683",
+      "standalone_sha256": "baecbfd1e5065bc007fd77749bdcd82d75f806042fb230175ec49de7763b241c",
       "review_note": "Reviewed global text/source-owner repair and original regressions; see docs/history/audited-ownership-repairs.md. Package-only Java port, except public timeline visibility and the pure written-tie helper API name/visibility. Existing models and record layouts are unchanged.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/TabTextSource.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "standalone_normalized_sha256": "994250dbcd1283d87ace5af08b43b5553a34d7163f023cf89dfc6d25a040c5c6",
-      "current_source_review": "Reviewed guitar tablature tuning delimiters and metronome beat units. Android groups split native tuning text by geometry; Python preserves same-line headers and the matching SMuFL glyphs. Synthetic regressions only."
+      "standalone_normalized_sha256": "5387b7e293230310ab0b391aeede5eb66275ac51cfa1cada874d86357564b50a",
+      "current_source_review": "The portable PDF grammar owns text boundaries, score markings, music glyphs and gap thresholds. PDFium and PdfRenderer supply positioned text."
     },
     "TabTieIdentity.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/TabTieIdentity.java",
@@ -20302,11 +20429,11 @@
     },
     "guide_writer.py": {
       "source_path": "tools/native-worker/guide_writer.py",
-      "source_sha256": "b9d86355a585b1fa819d818fa7811bd3e0f9f25566353ee6453e0d9a4d01069e",
-      "source_normalized_sha256": "8c038598b5195d56da546bfe0ad59a44ba8b0b2258c1228b3a037a86ff551a35",
+      "source_sha256": "41f22cb48ecb5cf2cd0620fc58d14aad295d16a583612408c836a2333a1028bc",
+      "source_normalized_sha256": "b8380461947142ae24084ade0da9848fc6356d7a6f06bcfde6559e21cbce10e7",
       "review_note": "App guide 322 supports movable C-clef anchors; standalone MusicXML retains them and the legacy writer explicitly rejects unsupported new anchor values.",
-      "standalone_sha256": "3c82e39741e77d4fbfb8a141fc81be9c19e2f0fef82e6f849b96c2333556ae0a",
-      "reviewed_app_commit": "25c53cb6645b821ff54b1e0b2bb5441263e1096f",
+      "standalone_sha256": "7dfd456d3ead7e63469a6c13cf2206033e6fd2c7f29260ce704242805db7696e",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "license": "Apache-2.0",
       "scoped_reviewed_app_commit": "5a83c7704ff14579edcf52af5c1ab8e8e719a4d7",
       "reviewed_app_base_commit": "e2831dddac0e6063be1b5b29316e48f9f0bb61bd",
@@ -20326,8 +20453,8 @@
       "recognition103_review_note": "Recognition103 preserves accepted multi-rest origin identity when logical bars are inserted or removed. Reindexing runs after rhythm reconciliation and only relocates previously accepted identity; it adds no admission, rest count, timing, record, wire, Guide292, model, OCR, or dependency change. The 12 procedural originals are mirrored once in app and once in standalone, yielding 12 unique regressions and 24 invocations; 17 existing controls per namespace remain controls. No private score material.",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "release130_review_note": "Namespace-normalized executable tokens or Python AST are equivalent after existing flat-module/package imports.",
-      "standalone_normalized_sha256": "a2cc1cc4564db766c37131a9623ef6306fafe3f6f8265d099328cc78f557fa02",
-      "current_source_review": "Verified writer defaults follow the independent recognition epochs 159 (app and Hub worker) and 157 (standalone). The record layout is retained.",
+      "standalone_normalized_sha256": "7dfd456d3ead7e63469a6c13cf2206033e6fd2c7f29260ce704242805db7696e",
+      "current_source_review": "The app delegates record encoding to the standalone writer with its own layout and supported versions. No change to the wire format.",
       "recognition116_reviewed_app_commit": "3b927b3504faa5b3d2f3c6a033124c2fca16190f",
       "recognition116_review_note": "Recognition116 invalidates derived recognition115 caches without changing Guide299 framing. Java adaptation remains namespace-only; original epoch regressions reject all earlier revisions.",
       "recognition117_review_note": "Reviewed cache epoch117 and matching historical-format regression; unchanged Guide299 layouts and audio99. Namespace/import differences retained.",
@@ -20442,7 +20569,7 @@
       "reviewed_sha256": "012257d4eacd5ccfdf7a417fb8fb4c54271850248964a374c3e6a681dcaf56bb",
       "review_note": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
-      "standalone_sha256": "d7da0c5c36ad71866e553a2773f210ab289491f39f1bd69c86dc96d43f0067ef",
+      "standalone_sha256": "639aea395d0943389d318b46cc9d1ed0cb471620c83b3267fff5660a321cfa15",
       "license": "Apache-2.0",
       "recognition99_review_note": "Recognition99 proves persistent technique notation clocks from existing first-activation columns and validated written ownership; attack-local bow behavior and Guide292/audio97 layouts remain unchanged. Standalone missing sourceNoteIndex metadata is additive and preserves explicit existing identity. Model weights and audio format remain unchanged. A separate original counter also preserves originating written bar ownership for a terminal after-grace instruction; ordinary next-bar labels and other expressive membership remain unchanged.",
       "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
@@ -20457,7 +20584,7 @@
         "scoped_result_sha256": "4a1b4fad1dfde15077b363934454d88206683159f3887abf5653a6b55439288e",
         "scope": "Direct owner substitution for staff-crossed fingering. Earlier whole-file standalone provenance is retained."
       },
-      "standalone_normalized_sha256": "d7da0c5c36ad71866e553a2773f210ab289491f39f1bd69c86dc96d43f0067ef",
+      "standalone_normalized_sha256": "639aea395d0943389d318b46cc9d1ed0cb471620c83b3267fff5660a321cfa15",
       "integrated_source_review": "The standalone page entry point handles supplied or automatic crop requests, validates the distant piano rescue and retains supplied meter and local spans. Android captures source spans in WrittenSpanGuide.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
       "review_preview_performance": "Reuse one matching plain preview in the standalone decoder pipe. Exact raster content and all decode context must match. Android and the Windows worker already retain their first read for review.",
@@ -20477,7 +20604,8 @@
       "layout_grid_review": "Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection.",
       "multi_rest_grid_review": "Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered.",
       "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
-      "continuity_review": "Shared Main keeps unresolved grid warnings and requests detail after partial raw improvements. The supplied detail is compared to the selected frame."
+      "continuity_review": "Shared Main keeps unresolved grid warnings and requests detail after partial raw improvements. The supplied detail is compared to the selected frame.",
+      "current_source_review": "The shared page serializer omits playback-only section resets on JVM and Android, regardless of reflection implementation."
     },
     "java/src/main/java/io/github/luckolite/interpreter/PerformanceBridge.java": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -20733,19 +20861,20 @@
       "reviewed_app_commit": "716fb5a291e1e1ba2cca21515532ec9beb430b5d",
       "review_note": "Apply the same local direction guard to expressive playback before shifting anchors. Do not admit a malformed start on an adjacent page.",
       "standalone_path": "src/sheet_music_recognition/performance.py",
-      "standalone_sha256": "43cbeec3077cdc441cbc70c335e4951ac6d73e44bd4f96fafcd676d582993efb",
+      "standalone_sha256": "d9fffef45bc549aefabdb78e81efc3cd79939973c33de18eb93d2512be98760d",
       "license": "Apache-2.0",
       "recognition107_review_note": "Refresh semantic-only performance projection after 107 caller integration; no app source mapping.",
       "reviewed_app_state": "Reviewed recognition109 source committed; cumulative matched rollout deferred during active goal.",
       "recognition109_review_note": "Refresh semantic-only Python source/test hash for the reviewed Guide293/visual-cue integration.",
-      "standalone_normalized_sha256": "43cbeec3077cdc441cbc70c335e4951ac6d73e44bd4f96fafcd676d582993efb",
+      "standalone_normalized_sha256": "d9fffef45bc549aefabdb78e81efc3cd79939973c33de18eb93d2512be98760d",
       "deduplication_review": "Share the existing Java export bridge transport and keep the standalone performance payload.",
       "accuracy_review": "Apply the same local direction guard to expressive playback before shifting anchors. Do not admit a malformed start on an adjacent page.",
       "accuracy_reviewed_app_base": "716fb5a291e1e1ba2cca21515532ec9beb430b5d",
       "accuracy_reviewed_reader_base": "fcf9e9cec2c6ae721de2c4c6e86b564f3ffb8cc0",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
       "preceding_playback_review": "Reviewed logical staff use for ties and grace principals and the notation-only terminal rest prefix. Pedal silence slots still require an exact span.",
-      "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff."
+      "mixed_roster_pedal_review": "Only continue pedal ownership across a proved compact piano roster, respecting the evidence and physical source staff.",
+      "current_source_review": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets."
     },
     "src/sheet_music_recognition/rest_kinds.py": {
       "origin": "Original standalone Python implementation; Apache-2.0. Full-measure rest semantics aligned with the reviewed app consumers; not an extracted app file.",
@@ -20778,16 +20907,17 @@
     },
     "src/sheet_music_recognition/source_tempo_clock.py": {
       "standalone_path": "src/sheet_music_recognition/source_tempo_clock.py",
-      "standalone_sha256": "8fca73baa95681a2c12389c5deecfa988af6633a2c39679c1b6abf45ae5cf054",
+      "standalone_sha256": "8778b6d972193fa768f37ca2fcba5c623faafa174f3924131a8d49a611d5b982",
       "reviewed_sha256": "8fca73baa95681a2c12389c5deecfa988af6633a2c39679c1b6abf45ae5cf054",
       "license": "Apache-2.0",
       "origin": "Original standalone Apache-2.0 source/test.",
       "recognition107_review_note": "Standalone written-tempo clock mirror; unknown or ambiguous clocks retain legacy fraction.",
       "reviewed_app_commit": "6430d309078354e9e6b9b57a6359d1f3a2ab91cd",
       "reviewed_app_state": "Reviewed recognition107 source committed; cumulative matched rollout deferred during active goal.",
-      "standalone_normalized_sha256": "8fca73baa95681a2c12389c5deecfa988af6633a2c39679c1b6abf45ae5cf054",
+      "standalone_normalized_sha256": "8778b6d972193fa768f37ca2fcba5c623faafa174f3924131a8d49a611d5b982",
       "accuracy_review": "Resolve numeric changes in written bar order at shared ticks, preserving source order within each bar. Android already orders by measure before rendering.",
-      "review_note": "Resolve numeric changes in written bar order at shared ticks, preserving source order within each bar. Android already orders by measure before rendering."
+      "review_note": "Resolve numeric changes in written bar order at shared ticks, preserving source order within each bar. Android already orders by measure before rendering.",
+      "current_source_review": "Shared source anchor, tolerance and projection rules generated from source_tempo_clock.py. The Java and Python hosts preserve repeated markings and page offsets."
     },
     "src/sheet_music_recognition/straight_slide.py": {
       "origin": "Original standalone implementation and adapter; Apache-2.0. Reviewed against the matching app consumer and original procedural controls, not an extracted app file.",
@@ -20928,17 +21058,18 @@
     },
     "tests/test_recognition_epoch_contract.py": {
       "standalone_path": "tests/test_recognition_epoch_contract.py",
-      "standalone_sha256": "5f499a23a335b81bdf30b408ff4609ecbae8c595d8ce0d9906f9b846c9fc2635",
+      "standalone_sha256": "94c5e2148868260fc2cd6cdc5b764f7da556822e0eef5eac3c21eda102f6b519",
       "reviewed_sha256": "d2584dbe83482fae89bf9b983831e24ed94d75ff0a43e3903f03b0a7a1158267",
       "license": "Apache-2.0",
       "recognition110_review_note": "Recognition110 epoch contract adjustment; source-free test, no score payload.",
       "reviewed_app_commit": "2d0916e9a5aded436114853958de8e46401199a4",
       "reviewed_app_state": "The current Python cache contract matches recognition 147 and keeps Guide 299 record encoding.",
       "recognition111_review_note": "Recognition111 contract/source change reviewed in the source111 cohort; no score payload.",
-      "standalone_normalized_sha256": "21a755ca8d10f490a75b3ece9fbe6955a8ad7e31924c9bb47398f910511dc5af",
+      "standalone_normalized_sha256": "9c498bf1995898d2de39151ee6e51bbe94e62ee1e9e993706f9882d1aefd2019",
       "scoped_reviewed_app_commit": "5ca30bab96936f6a6444738dbbef012a904365c8",
       "review_note": "Reviewed one pixel-center extent boundary comparison and original15case regressions. No model, layout, dependency, ownership, shape or resource-limit changes.",
-      "release_integration_review": "Checked the standalone Java and Python recognition revision at 286. Legacy guide format assertions are unchanged."
+      "release_integration_review": "Checked the standalone Java and Python recognition revision at 286. Legacy guide format assertions are unchanged.",
+      "current_source_review": "Recognition 253 for Music Sheets and 292 for standalone invalidate previous word ownership and contextual readings. Guide layouts remain 327 and 302 respectively."
     },
     "tests/test_source_tempo_clock.py": {
       "standalone_path": "tests/test_source_tempo_clock.py",
@@ -23338,17 +23469,17 @@
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/GuideRecognitionEpoch.java",
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/GuideRecognitionEpoch.java",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "918f287f6bfedbfb01c851507e6c1dfae8866b64",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "reviewed_source_state": "committed-app-source",
       "shared_rest_and_cache_review": "Build-specific recognition cache revision. Existing compiled constants and record formats are preserved.",
-      "source_sha256": "e52123243a2d5770521ee624d8351bf5e0e0fd0f1108dce7cf80a73c661dbfc1",
+      "source_sha256": "8bee2de21e77987369e2d6616ea599cda2e649f0f834250b037b318b83f55562",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_photo_review": "Reviewed app 5e1780250. App and worker recognition 231, portable recognition 273.",
-      "source_normalized_sha256": "2c8721480e1e98e6c9a4968278a23b4648c3b60a736c474d8bb02e51e0b235ee",
-      "standalone_sha256": "692a90629392b17b20d9b4f1f583e090d0831dfb27bee6e0ae3ba1b6b7c3b405",
-      "standalone_normalized_sha256": "e21636b40b350eddc64d0546f9397ffb4616f6b0db72642f19af693ca3bfc6d4",
+      "source_normalized_sha256": "6ee9ee223a65414fbaf282b0498473e154ec90893fdb6aa94d4e06c188abeec3",
+      "standalone_sha256": "3349e33f29d3bd958b5c044f995c2dda794eed485a2e076c66f65d368589c628",
+      "standalone_normalized_sha256": "98c35a3132965c48130c9a978c8bc893a97a14f91e7bf24db127b426c8270e65",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
-      "current_source_review": "Recognition 252 in Android and the desktop worker, 291 standalone. Invalidate stale tempo readings without changing guide or audio layouts.",
+      "current_source_review": "Recognition 253 for Music Sheets and 292 for standalone invalidate previous word ownership and contextual readings. Guide layouts remain 327 and 302 respectively.",
       "niente_and_arrival_review": "Paired app and worker recognition 184 and independent standalone 227 preserve their existing record layouts.",
       "review_note": "Music Sheets app and worker use recognition epoch 242 with guide 323. Standalone uses its independent recognition epoch 281 and cache namespace.",
       "distant_sheet_review": "Separate distribution cache epochs for the new page geometry, with no binary layout change.",
@@ -25113,17 +25244,17 @@
       "source_path": "tools/native-worker/guide_writer_policy.py",
       "standalone_path": "src/sheet_music_recognition/guide_writer_policy.py",
       "license": "Apache-2.0",
-      "reviewed_app_commit": "918f287f6bfedbfb01c851507e6c1dfae8866b64",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "reviewed_source_state": "isolated-curled-roster-integration",
       "parallel_interpreter_review": "Retains Windows worker Guide 315 revision 176 and existing standalone Guide 302 revision 197 defaults.",
-      "source_sha256": "6a8151afdee84b6278b71c273d9ab6e053779f4f52126e20012ab2249b5b2a49",
+      "source_sha256": "b984d3ab71d14a47872a90144ee7f0163ef2f8df91ce2593096d40eb9cde2d2f",
       "terminal_beam_review": "Reviewed app 181244783. App and worker recognition 232, portable recognition 274.",
       "ensemble_photo_review": "Reviewed app 5e1780250. App and worker recognition 231, portable recognition 273.",
-      "source_normalized_sha256": "1d5d8275dccb04279dec71df6962f66df0774829a01229f307a25bb54c46921e",
-      "standalone_sha256": "a45c031251b742c08c496d3c67639e018edd98335a3213b2fd4de304df1ba9f2",
-      "standalone_normalized_sha256": "a45c031251b742c08c496d3c67639e018edd98335a3213b2fd4de304df1ba9f2",
+      "source_normalized_sha256": "b51698bfb7ab1afdc82ce7b75bf19e96e5f2df692fd5a16b266aeb17552a8efb",
+      "standalone_sha256": "04410dd1c949c2a9baaf5fb002b40bbbc3f41af337cbf0162334cd939de845dc",
+      "standalone_normalized_sha256": "04410dd1c949c2a9baaf5fb002b40bbbc3f41af337cbf0162334cd939de845dc",
       "king_of_coins_cache_review": "Bumped the Library/Hub and standalone recognition caches independently without changing either wire layout.",
-      "current_source_review": "Recognition 252 in Android and the desktop worker, 291 standalone. Invalidate stale tempo readings without changing guide or audio layouts.",
+      "current_source_review": "Recognition 253 for Music Sheets and 292 for standalone invalidate previous word ownership and contextual readings. Guide layouts remain 327 and 302 respectively.",
       "niente_and_arrival_review": "Paired app and worker recognition 184 and independent standalone 227 preserve their existing record layouts.",
       "review_note": "Music Sheets app and worker use recognition epoch 242 with guide 323. Standalone uses its independent recognition epoch 281 and cache namespace.",
       "distant_sheet_review": "Advance the matching worker cache epochs, retaining independent guide layout support.",
@@ -28390,11 +28521,11 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/Main.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "reviewed_app_commit": "8bd729003cc82ecdd8d84e27f00c4b5eb9ef614d",
-      "source_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "source_sha256": "26c68dc8e75fc6aeb695fd31860a4e1efa5c5dacd9babcc491c1fd5998348501",
       "source_normalized_sha256": "a2a3856bebb8a956c28fac452bcd246498f89f1dc0b6a3f7c68724c221d8ce75",
-      "standalone_sha256": "d7da0c5c36ad71866e553a2773f210ab289491f39f1bd69c86dc96d43f0067ef",
-      "standalone_normalized_sha256": "d7da0c5c36ad71866e553a2773f210ab289491f39f1bd69c86dc96d43f0067ef",
+      "standalone_sha256": "639aea395d0943389d318b46cc9d1ed0cb471620c83b3267fff5660a321cfa15",
+      "standalone_normalized_sha256": "639aea395d0943389d318b46cc9d1ed0cb471620c83b3267fff5660a321cfa15",
       "layout_sync_review": "The guide captures two- and three-beat spans without an inherited meter and carries recovered accidentals on the score. Standalone Main passes the supplied opening meter to WrittenTwoBeatSpans.applyWithOwnership, applies WrittenThreeBeatSpans to the page clock and appends recoveredMarks to provedDyadAccidentals. Standalone emits its own event timeline instead of a guide 315 cache.",
       "integrated_source_review": "The guide records source spans for document playback and the standalone Main applies beats at export. Both consult DistantPiano for credible rescues and preserve existing local spans. The standalone request distinguishes automatic from supplied meter.",
       "accuracy_review": "Verified V4 trailing grand staffs use two independent crop reads, complete written meter coverage and stable primary note identities before appending.",
@@ -28415,7 +28546,8 @@
       "layout_grid_review": "Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection.",
       "multi_rest_grid_review": "Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered.",
       "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
-      "continuity_review": "Shared Main keeps unresolved grid warnings and requests detail after partial raw improvements. The supplied detail is compared to the selected frame."
+      "continuity_review": "Shared Main keeps unresolved grid warnings and requests detail after partial raw improvements. The supplied detail is compared to the selected frame.",
+      "current_source_review": "The generated app guide performs written-span repair in its existing adapter. Standalone Main now also binds source-meter crop identity before its independent written-span assembly. The written-span adapter is unchanged. Reader Main separately validates the observed review frame and matches typed noteheads before accepting a revised grid. Reader reviews uncertain layout rasters in the same reading order before projecting positions and checks local runs in camera comparisons. App uses ScoreLayoutReader for its cut, orientation and projection. Use the same conservative cross-frame admission for raw and detail scans when silent measure positions are not registered. Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper. Shared Main keeps unresolved grid warnings and requests detail after partial raw improvements. The supplied detail is compared to the selected frame. The shared page serializer omits playback-only section resets on JVM and Android, regardless of reflection implementation."
     },
     "PenultimateHarmonicQuarterClock.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/PenultimateHarmonicQuarterClock.java",
@@ -31795,12 +31927,12 @@
     },
     "process_page.py": {
       "source_path": "tools/native-worker/process_page.py",
-      "source_sha256": "f824cb91a550d2b2aa35246efe5b2258ca28b8928cf77d118c4292987df473d9",
-      "source_normalized_sha256": "3485eadf3c20b94d12d504bdd3a6f36458f31fd60ca75a4ca8ea6faeac4f6bec",
+      "source_sha256": "c958bd10605865a85bd6c9f13a96ef5a72cf22ae7420a16d051bc2da40411f84",
+      "source_normalized_sha256": "f3c89a73da75b927795b02028936aad4f59348128a25a00520ff76f74acb89db",
       "standalone_path": "src/sheet_music_recognition/reader.py",
-      "standalone_sha256": "5be010ecd2c2b87fa70f0ea8ffb21826c328c4df459644483cb4e3ddc2a1c01a",
-      "standalone_normalized_sha256": "5be010ecd2c2b87fa70f0ea8ffb21826c328c4df459644483cb4e3ddc2a1c01a",
-      "reviewed_app_commit": "26ce1b25743cd921f76004df9e27f82f71ab9e37",
+      "standalone_sha256": "5e2394360fbccc2d6e94941174d2ad90140a1f55c3f4591a6b832824239b6143",
+      "standalone_normalized_sha256": "5e2394360fbccc2d6e94941174d2ad90140a1f55c3f4591a6b832824239b6143",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "license": "Apache-2.0",
       "scan_frame_review": "The managed worker uses the standalone ink-relative frame for its own model backends. Both restore masks before OCR evidence and decode. The managed worker also supports hardware segmentation with Java fallback.",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
@@ -31820,7 +31952,8 @@
       "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
       "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation.",
       "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
-      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently."
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently.",
+      "current_source_review": "The native host now requests all PDF words from one page index and imports the standalone OCR extractors. Worker orchestration and the standalone Reader API remain separate."
     },
     "LocalStaffAssignmentTest.java": {
       "source_path": "app/src/test/java/com/musicsheets/app/pdf/LocalStaffAssignmentTest.java",
@@ -40472,8 +40605,8 @@
       "standalone_path": "src/sheet_music_recognition/reader.py",
       "license": "Apache-2.0",
       "origin": "Original standalone notation and regression, reviewed against the paired application output.",
-      "standalone_sha256": "5be010ecd2c2b87fa70f0ea8ffb21826c328c4df459644483cb4e3ddc2a1c01a",
-      "standalone_normalized_sha256": "5be010ecd2c2b87fa70f0ea8ffb21826c328c4df459644483cb4e3ddc2a1c01a",
+      "standalone_sha256": "5e2394360fbccc2d6e94941174d2ad90140a1f55c3f4591a6b832824239b6143",
+      "standalone_normalized_sha256": "5e2394360fbccc2d6e94941174d2ad90140a1f55c3f4591a6b832824239b6143",
       "accuracy_review": "The shared V4 host passes bounded horizontal and vertical crop windows for system-level review and retains the original raster identity for a merged score.",
       "accuracy_reviewed_app_base": "364c9ed3e37585057b632d759d7596f5d13e6296",
       "accuracy_reviewed_reader_base": "7349037ce71396f3c5c1e2d4ae6731e006f193e9",
@@ -40487,7 +40620,8 @@
       "selected_pages_review": "Standalone PDF selection retains the source of explicit key and meter declarations, including verified cut and common signs. The worker processes isolated rasters. Timing inference alone cannot certify a printed symbol.",
       "localized_chord_review": "Both printed hosts and the standalone interpreter use the same original-frame retry with two crop scales and explicit attack preservation.",
       "structural_trace_review": "Optionally capture structural decisions in the private decoding folder. Keep score data and pipe responses unchanged. Generated Android and desktop decoder sources use the same Main and trace helper.",
-      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently."
+      "page_context_review": "Standalone document and CLI selections distinguish an explicit natural key from an omitted fallback. The worker supplies page context independently.",
+      "current_source_review": "The same portable decoder launch, page selection and capability-based LiteRT tile planning apply on every host."
     },
     "tests/test_recognition_review.py": {
       "standalone_path": "tests/test_recognition_review.py",
@@ -40906,19 +41040,21 @@
       "source_path": "app/src/youtube/java/com/musicsheets/app/pdf/AndroidPrintedPage.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "891f82206725a4a18172ca5ea4a67f4f0e3c6980e7f01cea314ab61e94df0396",
-      "source_normalized_sha256": "891f82206725a4a18172ca5ea4a67f4f0e3c6980e7f01cea314ab61e94df0396",
+      "source_sha256": "8a74001c32e9936dc23c7d6e813892122ea24f720b4b693f19535cc6a93e68ff",
+      "source_normalized_sha256": "ba7af4829558eb51c870639e763a949d5385fa13dd77c9727bd3c65aebc300a4",
       "review_note": "Android exposes selected V4 note, rhythm and tempo advisory bars through Chaquopy, preserving the previous optional note-only metadata route and leaving guide bytes unchanged. AndroidPrintedPage now observes tile and decoding progress from PrintedPageHost for ReaderScanOverlay. PrintedReaderInstrumentedTest checks both stages. This Android-only observer leaves inference and standalone decoding unchanged. The Personal Android adapter is moved byte-for-byte to its distribution source set; the portable interpreter retains its independent raster adapter.",
-      "reviewed_app_commit": "4d8681e22504b9351fab152882dba08e13dc53da"
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
     },
     "ContextualPrintedConversion.java": {
       "source_path": "app/src/youtube/java/com/musicsheets/app/pdf/ContextualPrintedConversion.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "74fbef19a82f535ab9c13211ae15402991dbfdf0d942ad4ab992a099f21de604",
-      "source_normalized_sha256": "74fbef19a82f535ab9c13211ae15402991dbfdf0d942ad4ab992a099f21de604",
+      "source_sha256": "fa31ceae1208fe19ef5b692b6e12314d50f219dba04b43552ac7c75871cbd175",
+      "source_normalized_sha256": "e06cb3ce3d4e8777ca7bbb297073ae5d12852050af550dd2185ec7fb050d24c8",
       "review_note": "Android renders selected immutable neighboring pages, safely sharing the normal V4 model session and respecting cleanup and guide ownership. The existing Python adjacent-page adapter moves byte-for-byte to the Personal source set.",
-      "reviewed_app_commit": "4d8681e22504b9351fab152882dba08e13dc53da"
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
     },
     "ViewerAdjacentMeter.java": {
       "source_path": "app/src/main/java/com/musicsheets/app/pdf/ViewerAdjacentMeter.java",
@@ -40933,39 +41069,42 @@
       "source_path": "tools/native-worker/NativeAudioTrack.java",
       "license": "Apache-2.0",
       "reviewed_source_state": "Reviewed staged source against committed app base and paired recognition controls.",
-      "source_sha256": "dd3872d5a806f3f471485291943e3fc7325ea3ffc8231236a86293a0aadcdd9b",
-      "source_normalized_sha256": "dd3872d5a806f3f471485291943e3fc7325ea3ffc8231236a86293a0aadcdd9b",
+      "source_sha256": "e7f044e0da03a912a1202be54fc5e19555ddd822524c1354b1536aaa1c124f63",
+      "source_normalized_sha256": "b56799e7abfd39021b95932b8c3caf3fa8664fd9245fa2bedb840d4e04c29b71",
       "review_note": "Windows validates detached contextual guides and applies only accepted rhythm changes before audio identity and rendering. Windows now supplies the same proved detached-release owners as Android to the paired Java resolver. Standalone checks the effective event release in boundary_ties.py. This native adapter has no standalone source copy. Before assigning playback page offsets, this adapter checks local capo evidence against the physical owner and the compatible preceding page. Standalone checks the retained page evidence in printed_tab_capo.py. The Windows playback adapter and Android now use the same page-bound key and meter precedence before applying inherited common-time spans. Standalone already passes the inherited meter to WrittenTwoBeatSpans in Main. Android and Windows apply accepted physical split ticks to navigation and playback before repeat visits. This render-only context does not change guide serialization. Standalone Main emits resolved measureBeats and written continuation indices for its Python MIDI and MusicXML consumers.",
-      "reviewed_app_commit": "95d7d377fd8f7e4c3fa7f8ba460bb091767bf854",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "scoped_reviewed_app_commit": "2f192f0f8b4c02e86845f2953c279db1e37108ae",
       "distribution_review": "The Windows renderer loads compact-accompaniment ownership from retained app guide records when editing octaves. Standalone builds MIDI and MusicXML from resolved parts and has no retained Windows worker adapter.",
-      "solo_geometry_and_rhythm_review": "Use known opening signatures for tie pitch checks within and across pages, keeping printed changes authoritative."
+      "solo_geometry_and_rhythm_review": "Use known opening signatures for tie pitch checks within and across pages, keeping printed changes authoritative.",
+      "current_source_review": "Music Sheets invalidates cached playback with audio revision 116 after the shared source tempo projection change."
     },
     "document_preview.py": {
       "source_path": "tools/native-worker/document_preview.py",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "ac8f477ac5132a273d599c05c84f473d559ff9c3475a52f76a1d7aae1a6be27d",
-      "source_normalized_sha256": "ac8f477ac5132a273d599c05c84f473d559ff9c3475a52f76a1d7aae1a6be27d",
+      "source_sha256": "d536305f9a541a1a018be1e13b3a976f24f047ac807ceebce3df33f8668cb339",
+      "source_normalized_sha256": "cd2009f014dc6751573974b9283a6bd68ea6e609ef8d711a2314737012fb7a0f",
       "review_note": "Windows exposes a negotiated document-only decode, with both input guide hashes and no page cache destination. The same preview transport validates the current Music Sheets recognition epoch 242.",
-      "reviewed_app_commit": "da375ee77322b96048b57a6da0002f513b9207b1",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "curled_roster_transport_review": "The desktop worker binds preview to the exact current guide bytes, including an optional brace witness.",
-      "navigation_band_review": "Attach the optional local navigation OCR service to the existing document preview decoder."
+      "navigation_band_review": "Attach the optional local navigation OCR service to the existing document preview decoder.",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
     },
     "printed_page.py": {
       "source_path": "tools/native-worker/printed_page.py",
       "license": "Apache-2.0",
       "reviewed_source_state": "committed-app-source",
-      "source_sha256": "9eef72262630c3dfae5d94c28c33878443905cfce94d57b3ae4900358b198b09",
-      "source_normalized_sha256": "9eef72262630c3dfae5d94c28c33878443905cfce94d57b3ae4900358b198b09",
+      "source_sha256": "d3bf46221a9d85711476b7b2263c438cad6466e9fbcfb44fb9f3736063769888",
+      "source_normalized_sha256": "93e092a61f8d6418366a21c1e8f372a347f3b6102eee4e3fa21ef489bc014897",
       "review_note": "Both app hosts share the V4 advisory note, rhythm and tempo extraction outside guide bytes. The standalone publishes the original diagnostic bars in its JSON page.",
-      "reviewed_app_commit": "ac404e071b3e0455c2132c0153d75c17faf6bf8a",
+      "reviewed_app_commit": "b06c070d8edeb47acd51b15f879964e1c0155809",
       "curled_roster_transport_review": "Android and desktop guide ingress retain the page-level source brace witness. Standalone retains the same witness in its JSON page.",
       "runtime_validation_review": "Reviewed app V4 tile and paper-field transport checks. Paper output is validated by the same standalone helper on both app hosts.",
       "upstream_ownership_review": "Android and Windows keep unknown page identity through registration before applying their existing page defaults. Both use the shared Reader V4 strip preparation and observed-support transport.",
       "navigation_band_review": "Use the Reader core first in the Java classpath and attach the local OCR provider for Windows printed pages.",
       "structural_trace_review": "Use the same boundary, run and multi-rest checks in traced and regular reads. Host observers never alter score or guide serialization.",
-      "spread_brace_review": "Keep verified piano braces and staff roles across a restored spread. Guide 327 identifies the second leaf explicitly while standalone uses the page layout."
+      "spread_brace_review": "Keep verified piano braces and staff roles across a restored spread. Guide 327 identifies the second leaf explicitly while standalone uses the page layout.",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
     },
     "GenerateGuideSources.java": {
       "source_path": "tools/guide-sources/GenerateGuideSources.java",
@@ -41002,9 +41141,10 @@
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/AdjacentMeterObservation.java",
       "license": "Apache-2.0",
       "origin": "Original physical-page meter witness reused by standalone and bundled V4.",
-      "standalone_sha256": "c4d977c920d66c644fd5edd5eaea7d449da5587c5af91bdcb3ce8284ab013a24",
-      "standalone_normalized_sha256": "c4d977c920d66c644fd5edd5eaea7d449da5587c5af91bdcb3ce8284ab013a24",
-      "review_note": "Original physical-page meter witness reused by standalone and bundled V4."
+      "standalone_sha256": "1a22e0eaad7ebb40a0bc5cd6fd5c88fe72eab7f2b51f4151b1ca4461d8e5c858",
+      "standalone_normalized_sha256": "a9757081cd63d7446d33d8ec5d2dc6a7ca39bb4a72aed2f804297fb0955f0708",
+      "review_note": "Original physical-page meter witness reused by standalone and bundled V4.",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
     },
     "InheritedMeterProof.java": {
       "standalone_path": "java/src/main/java/io/github/luckolite/interpreter/InheritedMeterProof.java",
@@ -41018,17 +41158,19 @@
       "standalone_path": "src/sheet_music_recognition/inherited_meter.py",
       "license": "Apache-2.0",
       "origin": "Original shared ordered-page verifier and rhythm-only acceptance.",
-      "standalone_sha256": "216917786548fb4f910cd09b7fb85572ae111815ed1a9048734dc46415d98ff2",
-      "standalone_normalized_sha256": "216917786548fb4f910cd09b7fb85572ae111815ed1a9048734dc46415d98ff2",
-      "review_note": "Original shared ordered-page verifier and rhythm-only acceptance."
+      "standalone_sha256": "0af70bf5853314ca58338f3f5cd92835b86d1c1ed202af297de875ef4ed8be01",
+      "standalone_normalized_sha256": "0af70bf5853314ca58338f3f5cd92835b86d1c1ed202af297de875ef4ed8be01",
+      "review_note": "Original shared ordered-page verifier and rhythm-only acceptance.",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
     },
     "test_inherited_meter.py": {
       "standalone_path": "tests/test_inherited_meter.py",
       "license": "Apache-2.0",
       "origin": "Original selection and abstention tests.",
-      "standalone_sha256": "5c141accac0a838e86739b80095c456045ebb0eba9b4f9b92c9925ae528ad8ca",
-      "standalone_normalized_sha256": "5c141accac0a838e86739b80095c456045ebb0eba9b4f9b92c9925ae528ad8ca",
-      "review_note": "Original selection and abstention tests."
+      "standalone_sha256": "d99e404979ac76bf51c016bfbc1b291ac3994d6e0a00fa982357d77e05d7135a",
+      "standalone_normalized_sha256": "d99e404979ac76bf51c016bfbc1b291ac3994d6e0a00fa982357d77e05d7135a",
+      "review_note": "Original selection and abstention tests.",
+      "current_source_review": "Shared physical page adjacency and meter evidence checks. The platform hosts supply immutable raster identities and explicitly request contextual retries."
     },
     "tests/test_uncertainty_reports.py": {
       "standalone_path": "tests/test_uncertainty_reports.py",
@@ -41629,11 +41771,12 @@
     "java/src/test/java/io/github/luckolite/interpreter/ScoreMeasureInsertionTest.java": {
       "standalone_path": "java/src/test/java/io/github/luckolite/interpreter/ScoreMeasureInsertionTest.java",
       "license": "Apache-2.0",
-      "standalone_sha256": "45d3be0daabd5b9acb5477e1b184d1853b0e25582ec8359863fe107065a541e0",
-      "standalone_normalized_sha256": "45d3be0daabd5b9acb5477e1b184d1853b0e25582ec8359863fe107065a541e0",
+      "standalone_sha256": "82ffdba50dadf736e0bbc6e32b071ebedb5c6b03dd2e1ebb945a629df93bb796",
+      "standalone_normalized_sha256": "82ffdba50dadf736e0bbc6e32b071ebedb5c6b03dd2e1ebb945a629df93bb796",
       "reviewed_app_commit": "41fa34c52ad02d837c9b18b30a7e54816bf54703",
       "origin": "Original portable Score-Reader implementation and independently authored test sources.",
-      "review_note": "Original typed insertion, score wire and inconsistent source controls."
+      "review_note": "Original typed insertion, score wire and inconsistent source controls.",
+      "current_source_review": "The shared page serializer omits playback-only section resets on JVM and Android, regardless of reflection implementation."
     },
     "src/sheet_music_recognition/hairpin_continuation.py": {
       "standalone_path": "src/sheet_music_recognition/hairpin_continuation.py",

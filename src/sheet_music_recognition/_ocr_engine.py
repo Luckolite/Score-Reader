@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """RapidOCR model loading for score pages with optional printed text."""
 
+from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 
 from rapidocr import RapidOCR
@@ -42,22 +43,19 @@ def _bind_detector_output(engine):
     return run
 
 
-def _detector_with_worker_mode(cfg):
+def _cpu_detector(cfg):
     from omegaconf import flag_override
     from rapidocr.inference_engine.onnxruntime.main import OrtInferSession
-
-    bounded = _use_bounded_detector(cfg)
 
     class DetectorSession(OrtInferSession):
         @staticmethod
         def _init_sess_opts(settings):
             options = OrtInferSession._init_sess_opts(settings)
             options.add_session_config_entry("session.set_denormal_as_zero", "1")
-            if bounded:
-                # A cached memory pattern would hold an extra activation slab.
-                options.enable_cpu_mem_arena = True
-                options.enable_mem_pattern = False
-                options.add_session_config_entry("session.use_device_allocator_for_initializers", "1")
+            # A cached memory pattern would hold an extra activation slab.
+            options.enable_cpu_mem_arena = True
+            options.enable_mem_pattern = False
+            options.add_session_config_entry("session.use_device_allocator_for_initializers", "1")
             return options
 
     # Keep RapidOCR's model resolution, checksum and provider selection. Its
@@ -67,9 +65,24 @@ def _detector_with_worker_mode(cfg):
     with flag_override(local, "allow_objects", True):
         local.session = session
     detector = TextDetector(local)
-    if bounded and session.get_providers() == ["CPUExecutionProvider"]:
+    if session.get_providers() == ["CPUExecutionProvider"]:
         # Bind output outside the arena so the run can release unused workspace.
         detector.session = _bind_detector_output(detector.session)
+    return detector
+
+
+def _bounded_detector(cfg):
+    # The CPU detector contains subnormal weights. ONNX Runtime configures
+    # the constructing thread as well as its pool, so keep both initialization
+    # and execution on one private worker. Never change caller arithmetic.
+    worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="score-detector")
+    try:
+        detector = worker.submit(_cpu_detector, cfg).result()
+    except BaseException:
+        worker.shutdown()
+        raise
+    run = detector.session
+    detector.session = lambda tensor: worker.submit(run, tensor).result()
     return detector
 
 
@@ -88,13 +101,11 @@ class ScorePageOcr(RapidOCR):
             stage.engine_cfg = cfg.EngineConfig[stage.engine_type.value]
             stage.model_root_dir = settings.model_root_dir
         cfg.Rec.font_path = settings.font_path
-        from .ocr import _detector_inference
-
-        build_detector = TextDetector
-        if cfg.Det.engine_type.value == "onnxruntime" and cfg.Det.get("session") is None:
-            # Setting the worker option can also change the constructing thread.
-            build_detector = _detector_inference(_detector_with_worker_mode, fallback=TextDetector)
-        self.text_det = build_detector(cfg.Det)
+        if (cfg.Det.engine_type.value == "onnxruntime" and cfg.Det.get("session") is None
+                and _use_bounded_detector(cfg.Det)):
+            self.text_det = _bounded_detector(cfg.Det)
+        else:
+            self.text_det = TextDetector(cfg.Det)
         self.load_img = LoadImage()
         self.cal_rec_boxes = CalRecBoxes()
         self._classifier = None

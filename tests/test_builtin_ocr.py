@@ -3,8 +3,7 @@
 """Synthetic scanned-tab regression for the installed OCR and Java decoder."""
 
 import json
-import platform
-import sys
+from threading import get_ident
 import subprocess
 import tempfile
 import unittest
@@ -87,30 +86,38 @@ class BuiltinOcrTests(unittest.TestCase):
         read.assert_not_called()
 
 
-    @unittest.skipUnless(sys.platform == "win32" and platform.machine() == "AMD64",
-                         "Windows x64 detector arithmetic")
-    def test_detector_restores_callers_denormal_mode_even_after_failure(self):
-        from sheet_music_recognition.ocr import _detector_inference
+    def test_detector_worker_never_changes_caller_arithmetic_even_after_failure(self):
+        from sheet_music_recognition import _ocr_engine
 
         def half_smallest_normal():
             value = np.array([0x00800000], dtype=np.uint32).view(np.float32)
             return (value * np.float32(.5)).view(np.uint32).item()
 
-        previous = half_smallest_normal()
-        self.assertEqual(0, _detector_inference(half_smallest_normal)())
-        self.assertEqual(previous, half_smallest_normal())
+        before = half_smallest_normal()
+        owner = get_ident()
+        threads = []
 
-        def fail():
-            self.assertEqual(0, half_smallest_normal())
-            raise RuntimeError("detector failed")
+        def construct(cfg):
+            threads.append(get_ident())
 
+            def infer(tensor):
+                threads.append(get_ident())
+                if tensor is None:
+                    raise RuntimeError("detector failed")
+                return tensor
+
+            return SimpleNamespace(session=infer)
+
+        with patch.object(_ocr_engine, "_cpu_detector", construct):
+            detector = _ocr_engine._bounded_detector(None)
         with self.assertRaisesRegex(RuntimeError, "detector failed"):
-            _detector_inference(fail)()
-        self.assertEqual(previous, half_smallest_normal())
+            detector.session(None)
+        self.assertEqual("ok", detector.session("ok"))
+        self.assertNotIn(owner, threads)
+        self.assertEqual([threads[0]] * 3, threads)
+        self.assertEqual(before, half_smallest_normal())
 
-    @unittest.skipUnless(sys.platform == "win32" and platform.machine() == "AMD64",
-                         "Windows x64 detector arithmetic")
-    def test_detector_worker_mode_is_limited_to_detector_construction(self):
+    def test_detector_worker_option_is_scoped_to_the_detector_session(self):
         from rapidocr.inference_engine.onnxruntime.main import OrtInferSession
 
         def caller_value():
@@ -124,21 +131,21 @@ class BuiltinOcrTests(unittest.TestCase):
             if cfg.get("session") is None:
                 options = session._init_sess_opts(cfg.engine_cfg)
                 seen.append((options.get_session_config_entry("session.set_denormal_as_zero"),
-                             options.intra_op_num_threads, caller_value()))
+                             options.intra_op_num_threads, get_ident()))
             original(session, cfg)
 
         before = caller_value()
         with patch.object(OrtInferSession, "__init__", inspect_session):
-            LocalOcr(threads=1)
-        self.assertEqual([("1", 1, 0)], seen)
+            detector = LocalOcr(threads=1).engine.text_det
+            detector.session(np.zeros((1, 3, 64, 96), dtype=np.float32))
+        self.assertEqual([("1", 1)], [row[:2] for row in seen])
+        self.assertNotEqual(get_ident(), seen[0][2])
         self.assertEqual(before, caller_value())
 
-    @unittest.skipUnless(sys.platform == "win32" and platform.machine() == "AMD64",
-                         "Windows x64 detector allocator")
     def test_bound_detector_matches_ordinary_float_scores_at_two_shapes(self):
         from sheet_music_recognition import _ocr_engine
 
-        with patch.object(_ocr_engine, "_use_bounded_detector", return_value=False):
+        with patch.object(_ocr_engine, "_bind_detector_output", side_effect=lambda engine: engine):
             ordinary = LocalOcr(threads=2).engine.text_det.session
         with patch.object(_ocr_engine, "_bind_detector_output", wraps=_ocr_engine._bind_detector_output) as bind:
             bounded = LocalOcr(threads=2).engine.text_det.session
@@ -179,12 +186,15 @@ class BuiltinOcrTests(unittest.TestCase):
         owner._read_annotations(gray, None)
         self.assertEqual(2, owner.ocr.engine.call_count)
 
-    def test_unsupported_detector_mode_uses_the_original_model_factory(self):
-        from sheet_music_recognition.ocr import _detector_inference
+    def test_custom_detector_settings_use_the_original_model_factory(self):
+        from sheet_music_recognition import _ocr_engine
 
-        with patch.object(sys, "platform", "linux"):
-            self.assertIs(_detector_inference(int, fallback=float), float)
-            self.assertIs(_detector_inference(int), int)
+        with (patch.object(_ocr_engine, "_use_bounded_detector", return_value=False),
+              patch.object(_ocr_engine, "_bounded_detector") as bounded,
+              patch.object(_ocr_engine, "TextDetector", wraps=_ocr_engine.TextDetector) as ordinary):
+            LocalOcr(threads=1)
+        bounded.assert_not_called()
+        ordinary.assert_called_once()
 
     def test_detector_input_matches_original_float_bits_in_every_channel(self):
         from rapidocr.ch_ppocr_det.utils import DetPreProcess

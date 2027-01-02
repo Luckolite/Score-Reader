@@ -2,12 +2,7 @@
 #include "onnxruntime_c_api.h"
 #include <stdatomic.h>
 
-#if defined(_WIN32)
-#define EXPORT __declspec(dllexport)
-#pragma fp_contract(off)
-#else
 #define EXPORT __attribute__((visibility("default")))
-#endif
 
 enum { api_version = 23, parallel_grain = 16384 };
 

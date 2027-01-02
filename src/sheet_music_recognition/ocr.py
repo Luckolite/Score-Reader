@@ -4,7 +4,6 @@
 
 import os
 import re
-import sys
 from itertools import repeat
 
 import numpy as np
@@ -183,36 +182,6 @@ def _byte_detector_input(preprocess):
     return prepare
 
 
-def _detector_inference(run, *, fallback=None):
-    ordinary = run if fallback is None else fallback
-    if sys.platform != "win32":
-        return ordinary
-    import platform
-    if platform.machine() != "AMD64":
-        return ordinary
-    import ctypes
-
-    # The pinned text detector contains subnormal convolution weights. Limit
-    # the Windows floating-point mode change to the calling inference thread.
-    control = ctypes.CDLL("ucrtbase")._controlfp_s
-    control.argtypes = [ctypes.POINTER(ctypes.c_uint), ctypes.c_uint, ctypes.c_uint]
-    denormal_mask, flush_denormals = 0x03000000, 0x01000000
-
-    def detect(*args, **kwargs):
-        previous = ctypes.c_uint()
-        current = ctypes.c_uint()
-        if control(ctypes.byref(previous), 0, 0):
-            return ordinary(*args, **kwargs)
-        try:
-            if control(ctypes.byref(current), flush_denormals, denormal_mask):
-                return ordinary(*args, **kwargs)
-            return run(*args, **kwargs)
-        finally:
-            control(ctypes.byref(current), previous.value, denormal_mask)
-
-    return detect
-
-
 class LocalOcr:
     def __init__(self, threads=2):
         try:
@@ -226,7 +195,6 @@ class LocalOcr:
             "EngineConfig.onnxruntime.intra_op_num_threads": min(threads, os.cpu_count() or 1),
         })
         detector = self.engine.text_det
-        detector.session = _detector_inference(detector.session)
         # With the minimum-side policy the preprocessor is independent of page size.
         if detector.limit_type == "min":
             prepare = _byte_detector_input(detector.get_preprocess(0))

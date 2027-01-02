@@ -10,12 +10,6 @@ public final class TabTextSource {
     private static final int WORD_BANDS = 32;
     private TabTextSource() {}
 
-    private static final class TokenPattern {
-        private static final Pattern VALUE =
-                Pattern.compile(
-                        "-(?:[12]|(?i:full))|(?i:full|whammy|w/bar|bar|upstroke|downstroke|strum up|strum down)|-?(?:1 1/2|1/4|1/2|3/4|1\u00bd|[\u00bc\u00bd\u00be])|[\\uE846\\uE847]|<[0-9]{1,2}>|\\([0-9]{1,2}\\)|(?<![0-9])[0-9]{1,2}[bB][0-9]{1,2}(?:[rR][0-9]{1,2})?~*|(?<![0-9])(?:[0-9]{1,2}|[xX])(?:[/\\\\hHpP][0-9]{1,2})+~*|(?<![0-9])[0-9]{1,3}(?![0-9])~*|(?<![\\p{L}\\p{N}])[QESWHT](?:\\.{1,2})?(?![\\p{L}\\p{N}])|[xXP=]|[𝅝𝅗𝅥𝅘𝅥𝅘𝅥𝅮𝅘𝅥𝅯𝅘𝅥𝅰𝄻𝄼𝄽𝄾𝄿𝅀♩♪\\uE4E3-\\uE4E8](?:\\.{1,2})?|[\\uE1E7\\uE241\\uE243\\uE245\\uE4A2\\uEAB2\\uE080-\\uE089\\uECA3-\\uECA8\\uECB7]");
-    }
-
     private static final class DigitPattern {
         private static final Pattern VALUE = Pattern.compile("[0-9]");
         private static final Pattern COMPOUND = Pattern.compile("[0-9]{2,3}");
@@ -23,7 +17,7 @@ public final class TabTextSource {
 
     public static List<String> tokens(String text) {
         var found = new LinkedHashSet<String>();
-        var m = TokenPattern.VALUE.matcher(text);
+        var m = PdfTextSource.TAB.matcher(text);
         while (m.find()) found.add(m.group());
         for (char c = '0'; c <= '9'; c++)
             if (text.indexOf(c) >= 0) found.add(Character.toString(c));
@@ -32,9 +26,15 @@ public final class TabTextSource {
         return List.copyOf(result);
     }
 
+    public static boolean rhythmLetter(String token) {
+        int n = token.length();
+        return n > 0 && n <= 3 && PdfTextSource.RHYTHM.indexOf(token.charAt(0)) >= 0
+                && (n < 2 || token.charAt(1) == '.') && (n < 3 || token.charAt(2) == '.');
+    }
+
     /** PDF search finds substrings too; a rhythm letter must be an isolated source token. */
     public static boolean acceptSearchMatch(String pageText, String token, int start) {
-        if (!token.matches("[QESWHT]\\.{0,2}")) return true;
+        if (!rhythmLetter(token)) return true;
         int end = start + token.length();
         if (start < 0
                 || end > pageText.length()

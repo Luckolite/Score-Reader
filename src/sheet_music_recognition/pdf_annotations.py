@@ -6,7 +6,14 @@ import re
 from contextlib import closing, nullcontext
 from functools import lru_cache
 
-_TOKEN = re.compile(r"-(?:[12]|(?i:full))|(?i:full|whammy|w/bar|bar|upstroke|downstroke|strum up|strum down)|-?(?:1 1/2|1/4|1/2|3/4|1\u00bd|[\u00bc\u00bd\u00be])|[\uE846\uE847]|<[0-9]{1,2}>|\([0-9]{1,2}\)|(?<![0-9])[0-9]{1,2}[bB][0-9]{1,2}(?:[rR][0-9]{1,2})?~*|(?<![0-9])(?:[0-9]{1,2}|[xX])(?:[/\\hHpP][0-9]{1,2})+~*|(?<![0-9])[0-9]{1,3}(?![0-9])~*|[xXHPT=]|[\uE1E7\uE241\uE243\uE245\uE4E3-\uE4E8\uE4A2\uEAB2\uE080-\uE089\uECA3-\uECA8\uECB7]")
+from ._pdf_grammar import RHYTHM, SPACE_GAP, WORD_GAP, pattern
+
+_TOKEN = pattern("TAB")
+_DIRECTION_TOKENS = pattern("DIRECTION")
+_CHORD = pattern("CHORD")
+_HEADING = pattern("HEADING")
+_STAFF = pattern("STAFF")
+_LINE = pattern("LINE")
 
 _TUNING_HEADER = re.compile(r"^[^\S\r\n]*tuning\b[^\r\n]+", re.IGNORECASE | re.MULTILINE)
 _FONT_SUBSET_PREFIX = re.compile(rb"^[A-Z]{6}\+")
@@ -68,12 +75,6 @@ def _navigation_words(textpage, text, width, height):
     return words
 
 
-
-_DIRECTION_TOKENS = re.compile(
-    r"(?<!\w)(?:(?P<dynamic>(?:mp|mf){1,4})(?P<caption>jeté|slap|port\.|pizz\.?|arco)?"
-    r"|(?P<plain>jeté|slap|port\.|pizz\.?|arco))(?!\w)", re.IGNORECASE)
-
-
 def _borrow_text(page, existing):
     return closing(page.get_textpage()) if existing is None else nullcontext(existing)
 
@@ -84,45 +85,92 @@ def page_words(page, header):
         text = textpage.get_text_range()
         if header is None:
             header = _tuning_header(text)
-        tabs = tab_words(page, header, _textpage=textpage, _text=text)
-        directions = direction_words(page, _textpage=textpage)
+        indexed = _indexed_text(textpage)
+        tabs = tab_words(page, header, _textpage=textpage, _text=text, _indexed=indexed)
+        directions = direction_words(page, _textpage=textpage, _indexed=indexed)
         return tabs, directions, header
 
 
-def direction_words(page, *, _textpage=None):
-    """Get separate literal bounds for adjacent captions and mezzo dynamics."""
+def _indexed_text(textpage):
+    # Search offsets refer to the original glyphs, even for substituted or missing Unicode.
     from pypdfium2 import raw
+    count = textpage.count_chars()
+    if not count:
+        return ""
+    # Use the explicit character range, not get_text_bounded(), whose reading order
+    # can differ. A shortened or substituted stream cannot safely index glyph boxes.
+    text = textpage.get_text_range(index=0, count=count)
+    if (len(text) == count and "\ufffd" not in text and "\x00" not in text
+            and max(text, default="") <= "\uffff"):
+        return text
+    return "".join(chr(value) if 0 < value <= 0x10ffff else "\ufffd"
+                   for value in (raw.FPDFText_GetUnicode(textpage.raw, i) for i in range(count)))
 
+
+def _direction_spans(text):
+    for match in _DIRECTION_TOKENS.finditer(text):
+        for group in range(1, len(match.groups()) + 1):
+            start, end = match.span(group)
+            if start < 0:
+                continue
+            step = 2 if group == 1 else end - start
+            for at in range(start, end, step):
+                yield at, at + step, "mark"
+    for match in _CHORD.finditer(text):
+        yield match.start(), match.end(), "chord"
+    for match in _LINE.finditer(text):
+        line = match[1]
+        if "=" in line and _HEADING.fullmatch(line):
+            yield match.start(1), match.end(1), "heading"
+        if 3 <= len(line) <= 32 and line[0].isalpha() and _STAFF.fullmatch(line):
+            yield match.start(1), match.end(1), "staff"
+
+
+def direction_words(page, *, _textpage=None, _indexed=None):
+    """Preserve case for chord and tempo labels. Never infer a tempo from text alone."""
     with _borrow_text(page, _textpage) as textpage:
         width, height = page.get_width(), page.get_height()
-        # Keep glyph indices even when PDFium drops a character from its text stream.
-        text = "".join(chr(value) if 0 < value <= 0x10ffff else "\ufffd"
-                       for value in (raw.FPDFText_GetUnicode(textpage.raw, i)
-                                     for i in range(textpage.count_chars())))
-        tokens = []
-        for match in _DIRECTION_TOKENS.finditer(text):
-            if match["dynamic"]:
-                start, end = match.span("dynamic")
-                tokens.extend((i, i + 2) for i in range(start, end, 2))
-            caption = "caption" if match["caption"] else "plain"
-            if match[caption]:
-                tokens.append(match.span(caption))
+        text = _indexed_text(textpage) if _indexed is None else _indexed
         result = []
-        for start, end in tokens:
-            boxes = [textpage.get_charbox(i) for i in range(start, end)]
+        for start, end, kind in _direction_spans(text):
+            shown = text[start:end]
+            boxes = [textpage.get_charbox(i) for i in range(start, end) if not text[i].isspace()]
             left, bottom = min(b[0] for b in boxes), min(b[1] for b in boxes)
             right, top = max(b[2] for b in boxes), max(b[3] for b in boxes)
-            letters = [box for char, box in zip(text[start:end], boxes) if char.isalpha()]
-            min_glyph_height = min(b[3] - b[1] for b in letters)
-            if (not 0 <= left < right <= width or not 0 <= bottom < top <= height
-                    or min_glyph_height <= 0 or right - left > 6 * (top - bottom)):
+            if not 0 <= left < right <= width or not 0 <= bottom < top <= height:
                 continue
+            if kind == "staff" and right > .28 * width:
+                continue
+            letters = [box for char, box in zip((c for c in shown if not c.isspace()), boxes) if char.isalpha()]
+            if not letters:
+                continue
+            min_height = min(b[3] - b[1] for b in letters)
             centers = [(b[1] + b[3]) / 2 for b in letters]
-            if max(centers) - min(centers) > min_glyph_height:
+            if min_height <= 0 or max(centers) - min(centers) > min_height:
                 continue
-            result.append(dict(text=text[start:end].lower(), left=left / width, top=1 - top / height,
+            if kind == "mark":
+                if right - left > 6 * (top - bottom):
+                    continue
+                shown = shown.lower()
+            elif kind == "chord" and shown.endswith("‹"):
+                shown = shown[0] + "m"
+            result.append(dict(text=shown, left=left / width, top=1 - top / height,
                                right=right / width, bottom=1 - bottom / height))
-        return result
+        result.sort(key=lambda item: (item["top"], item["left"]))
+        return _supported_labels(result)
+
+
+def _supported_labels(words):
+    # Single chord roots also label rehearsal sections. In particular a capital
+    # F must not be sent to a case-insensitive forte reader without a chord row.
+    roots = [w for w in words if _CHORD.fullmatch(w["text"])]
+    def supported(word):
+        if len(word["text"]) != 1 or word["text"] not in "ABCDEFG":
+            return True
+        return any((other["right"] <= word["left"] or other["left"] >= word["right"])
+                   and other["bottom"] > word["top"] and other["top"] < word["bottom"]
+                   for other in roots)
+    return [w for w in words if supported(w)]
 
 
 def prefer_direction_words(optical, literal):
@@ -144,7 +192,64 @@ def prefer_direction_words(optical, literal):
     return literal + [word for word in optical if not any(same_ink(exact, word) for exact in replaceable)]
 
 
-def tab_words(page, header="", *, _textpage=None, _text=None):
+def _rhythm_words(text, get_box, width, height):
+    """PDF search is case insensitive and may split a dotted duration into many objects."""
+    from bisect import bisect_left
+    from unicodedata import category
+
+    @lru_cache(maxsize=4096)
+    def box(i):
+        x, y, r, t = get_box(i)
+        if 0 <= x < r <= width and 0 <= y < t <= height:
+            return x, y, r, t
+
+    def boundary(i, step, base):
+        gap = WORD_GAP
+        while 0 <= i < len(text):
+            char = text[i]
+            if char.isspace():
+                gap = SPACE_GAP
+            if char == "." and box(i) is None:
+                return False
+            if char != "." and not char.isspace():
+                if not char.isalnum() and not category(char).startswith("M"):
+                    return True
+                other = box(i)
+                if other is None:
+                    return False
+                x, y, r, t = other
+                h = base[3] - base[1]
+                return (max(y - base[3], base[1] - t) >= min(h, t - y) * .5
+                        or max(x - base[2], base[0] - r) >= max(h, t - y) * gap)
+            i += step
+        return True
+
+    dots = sorted(box(i) for i, c in enumerate(text) if c == "." and box(i))
+    for i, char in enumerate(text):
+        if char not in RHYTHM:
+            continue
+        base = box(i)
+        if not base or not boundary(i - 1, -1, base) or not boundary(i + 1, 1, base):
+            continue
+        left, bottom, right, top = base
+        count = 0
+        for index in range(bisect_left(dots, (right,)), len(dots)):
+            x, y, r, t = dots[index]
+            if x - right > base[3] - base[1]:
+                break
+            if not base[1] <= (y + t) / 2 <= base[3]:
+                continue
+            count += 1
+            if x < right or count > 2:
+                count = 3
+                break
+            bottom, top, right = min(bottom, y), max(top, t), r
+        if count <= 2:
+            yield dict(text=char + "." * count, left=left / width, top=1 - top / height,
+                       right=right / width, bottom=1 - bottom / height)
+
+
+def tab_words(page, header="", *, _textpage=None, _text=None, _indexed=None):
     """Extract native annotations. A None header reads tuning from this page."""
     words = []
     with _borrow_text(page, _textpage) as textpage:
@@ -153,12 +258,16 @@ def tab_words(page, header="", *, _textpage=None, _text=None):
         if header is None:
             header = _tuning_header(text)
         words.extend(_navigation_words(textpage, text, width, height))
-        tokens = set(_TOKEN.findall(text)) | {c for c in text if c in "0123456789"}
+        tokens = {v for v in _TOKEN.findall(text) if v.rstrip(".") not in RHYTHM}
+        tokens.update(c for c in text if c in "0123456789")
+        if any(letter in text for letter in RHYTHM):
+            indexed = _indexed_text(textpage) if _indexed is None else _indexed
+            words.extend(_rhythm_words(indexed, textpage.get_charbox, width, height))
         if not tokens:
             return words + tuning_words(header)
         # Compound tokens and individual digits can refer to the same PDF character.
         charbox = lru_cache(maxsize=4096)(textpage.get_charbox)
-        for token in sorted(tokens, key=len, reverse=True):
+        for token in sorted(tokens, key=lambda t: (-len(t), t)):
             compound_number = len(token) > 1 and token.isdigit()
             search = textpage.search(token)
             try:

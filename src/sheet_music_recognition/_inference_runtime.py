@@ -1,8 +1,7 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
 """Inference engine selection and lifecycle for the universal distribution."""
-import platform
-import sys
+
 
 def release_inference_runtime(engine):
     """Drop a cached inference runtime and release its optional page arena."""
@@ -16,16 +15,21 @@ def release_inference_runtime(engine):
         release()
 
 
+def is_litert(interpreter):
+    """Recognize the graph runtime after version selection, including resident arenas."""
+    return getattr(interpreter, "__module__", None) == "ai_edge_litert.interpreter"
+
+
 def inference_interpreter(*, bundled):
     """Select an installed inference backend for the universal reader."""
-    if bundled and sys.platform == "win32" and platform.machine() == "AMD64":
+    if bundled:
         from importlib.metadata import version
         try:
             if version("ai-edge-litert") == "2.3.0":
                 from ai_edge_litert.interpreter import Interpreter
                 return Interpreter
         except (ImportError, OSError):
-            # Source installs and older workers can still use their TensorFlow runtime.
+            # LiteRT is optional. The base installation supplies TensorFlow.
             pass
 
     try:

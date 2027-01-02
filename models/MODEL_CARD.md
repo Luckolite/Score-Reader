@@ -95,8 +95,11 @@ matching sensitivity. Real photographed/scanned score accuracy remains unverifie
 
 ### Compact decoder layout
 
-The standalone Windows LiteRT reader can derive a compact graph from the
-checksum-pinned v4 model for pages up to 240 raster rows. It retains the
+The standalone reader uses TensorFlow Lite for custom models and for the
+bundled model when the optional pinned LiteRT backend is unavailable. Install
+`score-reader[litert]` where LiteRT 2.3.0 wheels are available. That backend
+can derive a compact graph from the checksum-pinned v4 model for pages up
+to 240 raster rows. It retains the
 encoder, the original weights, and the pooling grid. At each decoder resize
 stage it keeps the rows needed by the next stage and its convolution halo.
 The reader uses only the verified visible rows and restores the full graph

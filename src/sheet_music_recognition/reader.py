@@ -8,19 +8,18 @@ import json
 import os
 import struct
 import subprocess
-import sys
 import tempfile
 import zlib
 from collections import OrderedDict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager, nullcontext
 from pathlib import Path
-from threading import Event, Lock
 from typing import Callable, NamedTuple
 
 import numpy as np
 from PIL import ExifTags, Image, ImageOps
 from . import _short_arena, _tile_decoder
+from ._inference_runtime import is_litert
 from ._tile_plan import (
     affected_interval as _affected_interval,
     repeated_tile_plan as _repeated_tile_plan,
@@ -31,14 +30,10 @@ from ._tile_plan import (
     tile_windows as _tile_windows,
 )
 from .runtime import (
-    _ARCHIVE_TRAIN_AND_GEOMETRY_MAX_PIXELS,
-    _SHORT_DECODER_MAX_PIXELS,
     inference_interpreter,
     java_executable,
-    ready_page_decoder,
     release_inference_runtime as _release_inference_runtime,
     run_page_decoder,
-    single_page_jvm_args,
 )
 from .whitening import PaperBackgroundWhitening, WhiteningResult, MODEL_SHA256 as PAPER_FIELD_SHA256, RASTER_POLICY
 
@@ -47,6 +42,7 @@ MODEL_NAME = "music_sheets_v4_float16.tflite"
 _OCR_NUMBER = struct.Struct(">i5f")
 _OCR_METER = struct.Struct(">iii")
 _OCR_WORD_BOUNDS = struct.Struct(">4f")
+_REVIEW_PIPE_MIN_PIXELS = 1_200_000
 _REUSABLE_PAGE_PIXELS = 500_000
 _REUSABLE_PREDICTION_PIXELS = 12_000_000
 # Reserve room for the two uncompressed uint8 buffers of one small page.
@@ -279,15 +275,9 @@ class Interpreter:
 
         try:
             if self._reusable_decoder is None:
-                # Keep the archive leased until the new worker has responded.
-                # The resident worker keeps normal tiered compilation.
-                with ready_page_decoder(self.jar, pixels, short_tier=False) as options:
-                    command = options or [java_executable(), "-Xmx1g"]
-                    _, decoder = scope.enter_context(_decoder_pipe(command, self.jar))
-                    decoder(arguments, pixels)
-                    self._reusable_decoder = decoder
-            else:
-                self._reusable_decoder(arguments, pixels)
+                command = [java_executable(), "-Xmx1g"]
+                _, self._reusable_decoder = scope.enter_context(_decoder_pipe(command, self.jar))
+            self._reusable_decoder(arguments, pixels)
         except subprocess.TimeoutExpired:
             self._reusable_decoder = None
             scope.close()
@@ -298,6 +288,13 @@ class Interpreter:
             scope.close()
             return False
         return True
+
+    def _bundled_interpreter(self):
+        # Resolve once on first use. Every shape for this reader must use the
+        # same backend, even across arena release and full-graph recovery.
+        if not hasattr(self, "_bundled_factory"):
+            self._bundled_factory = inference_interpreter(bundled=True)
+        return self._bundled_factory
 
     def _initialize_model(self, path, bundled, *, visible_height=320):
         self._last_page_prediction = None
@@ -316,11 +313,11 @@ class Interpreter:
         if bundled and model_sha256 != MODEL_SHA256:
             raise ValueError("Bundled model checksum mismatch")
 
-        interpreter = inference_interpreter(bundled=bundled)
+        interpreter = self._bundled_interpreter() if bundled else inference_interpreter(bundled=False)
         selected_height = visible_capacity = 320
         allocated = None
         if (content is not None and model_sha256 == _short_arena.MODEL_SHA256
-                and getattr(interpreter, "__module__", None) == "ai_edge_litert.interpreter"):
+                and is_litert(interpreter)):
             try:
                 # The cropped decoder retains two halo rows beyond its visible output.
                 allocated = self._allocate_model(
@@ -351,7 +348,7 @@ class Interpreter:
         # A reusable reader may already have a full arena after a small first
         # page. Let the mixed planner reuse it for the full-size tiles.
         self._stock_tile_path = (path if bundled and selected_height == 320
-                                 and type(self.runtime).__module__ == "ai_edge_litert.interpreter"
+                                 and is_litert(type(self.runtime))
                                  else None)
         # Pairing relies on the spatial support of this exact graph.
         self._sparse_pairs_enabled = bundled and model_sha256 == (
@@ -370,8 +367,8 @@ class Interpreter:
         return runtime, input_info, output_info
 
     def _initialize_tile_decoder(self, path, selection):
-        factory = inference_interpreter(bundled=True)
-        if getattr(factory, "__module__", None) != "ai_edge_litert.interpreter":
+        factory = self._bundled_interpreter()
+        if not is_litert(factory):
             return False
         content = path.read_bytes()
         if hashlib.sha256(content).hexdigest() != MODEL_SHA256:
@@ -456,8 +453,11 @@ class Interpreter:
                     return np.zeros_like(gray)
             elif mode == "joint":
                 previous_mix = (mix_path, _tile_decoder.WINDOW, column)
-        if (mix_path is not None and sys.platform == "win32" and self.edge is _tile_edges()
-                and ch == cw == 320 and len(rows) * len(columns) >= 20):
+        # A deferred graph has no resident arena yet. Only plan its specialized
+        # shapes when the selected backend can actually load them.
+        plan_tiles = (mix_path is not None and self.edge is _tile_edges()
+                      and (pending is None or is_litert(self._bundled_interpreter())))
+        if plan_tiles and ch == cw == 320 and len(rows) * len(columns) >= 20:
             from . import _mixed_tile_decoder
 
             mixed = _mixed_tile_decoder.predict(self, gray, rows, columns, mix_path, previous_mix)
@@ -487,8 +487,7 @@ class Interpreter:
                 self._pending_model = (path, True)
                 _release_inference_runtime(self)
                 self._initialize_model(path, True)
-        elif (pending is not None and pending[1] and compact_path is None and sys.platform == "win32"
-              and self.edge is _tile_edges()):
+        elif plan_tiles and pending is not None and compact_path is None:
             selection = _tile_decoder.select(gray, rows, columns, self.edge)
             if selection is not None and self._initialize_tile_decoder(pending[0], selection):
                 pending = None
@@ -500,7 +499,7 @@ class Interpreter:
         labels = np.zeros_like(gray)
         bundled = getattr(self, "model_sha256", None) == MODEL_SHA256
         known_white = (bundled and getattr(self, "_sparse_pairs_enabled", False)
-                       and type(self.runtime).__module__ == "ai_edge_litert.interpreter")
+                       and is_litert(type(self.runtime)))
         # Only the qualified model guarantees background for exact white.
         if (known_white and gray[0, 0] == 255 and gray[::64, ::64].min() == 255
                 and gray.min() == 255):
@@ -630,69 +629,28 @@ class Interpreter:
         # Only synchronous reads own a live image through the crop request.
         if isinstance(image, Image.Image) and image.width * image.height > _SOURCE_PIXELS:
             release["_defer_source"] = True
-        # An injected decoder owns all requests, including crop and review.
+        prepared = self._prepare_page(image, width, annotations, **release)
+        # A large automatic review can reuse its preview in one decoder. An injected
+        # decoder or an enclosing document session already owns the whole request.
         if (annotations is None and getattr(self, "_decoder_scope", None) is None
-                and getattr(self, "_inprocess_decoder", None) is None):
+                and getattr(self, "_inprocess_decoder", None) is None
+                and getattr(self, "_retry_uncertain", False)
+                and prepared.gray.shape[1] >= 1024
+                and prepared.gray.size > _REVIEW_PIPE_MIN_PIXELS
+                and not prepared.annotations.get("tabWords")):
             from .document import _DecoderPipeError, _decoder_pipe
 
             with ExitStack() as stack:
-                pipe = None
-                launch_attempted = False
-                launch_lock = Lock()
-
-                def start_decoder(pixels):
-                    nonlocal pipe, launch_attempted
-                    with launch_lock:
-                        if not launch_attempted:
-                            launch_attempted = True
-                            try:
-                                java = stack.enter_context(ready_page_decoder(self.jar, pixels))
-                                if java is not None:
-                                    pipe = stack.enter_context(_decoder_pipe(java, self.jar))
-                            except OSError:
-                                pass  # An optional launch can fall back to the ordinary decoder.
-                        return pipe
-
-                def prepare_geometry(gray, labels, corrected):
-                    nonlocal pipe
-                    active = start_decoder(gray.size)
-                    # The pipe can wait for a larger page, but Java only precomputes small geometry.
-                    if active is None or gray.size > _ARCHIVE_TRAIN_AND_GEOMETRY_MAX_PIXELS:
-                        return
+                try:
+                    _, decode = stack.enter_context(_decoder_pipe([java_executable(), "-Xmx1g"], self.jar))
+                except OSError:
+                    pass
+                else:
                     try:
-                        send, _ = active
-                        folder = Path(stack.enter_context(tempfile.TemporaryDirectory(
-                            prefix="score-reader-geometry-")))
-                        page = folder / "geometry.page.gz"
-                        write_page(page, labels, gray)
-                        correction = _write_decoder_raster(folder, corrected)
-                        send((str(page), str(correction) if correction is not None else ""))
-                    except OSError:
-                        with launch_lock:
-                            pipe = None
-
-                prepared = self._prepare_page(
-                    image, width, annotations, prepare_geometry=prepare_geometry, start_decoder=start_decoder,
-                    **release)
-                if (pipe is None and getattr(self, "_retry_uncertain", False)
-                        and prepared.gray.shape[1] >= 1024
-                        and prepared.gray.size > _SHORT_DECODER_MAX_PIXELS
-                        and not prepared.annotations.get("tabWords")):
-                    # Keep the decoded preview available for a review of a large page.
-                    try:
-                        java = java_executable()
-                        options = single_page_jvm_args(java, prepared.gray.size)
-                        pipe = stack.enter_context(_decoder_pipe([java, "-Xmx1g", *options], self.jar))
-                    except OSError:
-                        pass
-                if pipe is not None:
-                    try:
-                        return self._decode_page(
-                            prepared, meter, key_fifths, page_index, instrument, run_decoder=pipe[1])
+                        return self._decode_page(prepared, meter, key_fifths, page_index, instrument,
+                                                 run_decoder=decode)
                     except _DecoderPipeError:
                         pass
-        else:
-            prepared = self._prepare_page(image, width, annotations, **release)
         return self._decode_page(prepared, meter, key_fifths, page_index, instrument)
 
     @staticmethod
@@ -791,7 +749,7 @@ class Interpreter:
         self._last_page_prediction = None
         labels = self.predict(gray)
         if (eligible and getattr(self, "_sparse_pairs_enabled", False)
-                and type(self.runtime).__module__ == "ai_edge_litert.interpreter"):
+                and is_litert(type(self.runtime))):
             # Own both buffers so changes to a prepared page cannot poison later reads.
             try:
                 self._last_page_prediction = self.runtime, gray.copy(), labels.copy()
@@ -802,7 +760,7 @@ class Interpreter:
     def _can_reuse_large_prediction(self):
         return (getattr(self, "model_sha256", None) == MODEL_SHA256
                 and getattr(self, "_sparse_pairs_enabled", False)
-                and type(getattr(self, "runtime", None)).__module__ == "ai_edge_litert.interpreter")
+                and is_litert(type(getattr(self, "runtime", None))))
 
     def _predict_large_page(self, gray):
         if not gray.flags.c_contiguous:
@@ -841,63 +799,48 @@ class Interpreter:
                 cache.clear()
         return labels
 
-    def _prepare_page(self, image, width, annotations, *, prepare_geometry=None, start_decoder=None,
-                      _release_after_prediction=False, _document_has_later_pages=False, _defer_source=False,
-                      _pdf_detail=None):
+    def _prepare_page(self, image, width, annotations, *, _release_after_prediction=False,
+                      _document_has_later_pages=False, _defer_source=False, _pdf_detail=None):
         auto_annotations = annotations is None
         fixed_width = 2048 if width is None and annotations is not None else width
         gray = recognition_grayscale(image, fixed_width)
         needs_ocr = annotations is None or ("tabWords" in annotations and "words" not in annotations)
-        prediction_done = Event() if start_decoder is not None else None
-
-        def read_annotations():
-            result = self._read_annotations(gray, annotations)
-            if prediction_done is not None and not prediction_done.is_set():
-                start_decoder(gray.size)
-            return result
-
         executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="score-ocr") if needs_ocr else nullcontext()
         with executor as worker:
-            ocr = worker.submit(read_annotations) if worker is not None else None
-            try:
-                # The newly eligible heights previously used the full arena. Keep
-                # it on nonfinal pages so later ink cannot force an extra allocation.
-                pending = getattr(self, "_pending_model", None)
-                if (_document_has_later_pages and pending is not None and pending[1]
-                        and _short_arena.MAX_ARENA_HEIGHT - 80 < gray.shape[0]
-                        <= _short_arena.MAX_CROPPED_VISIBLE_HEIGHT):
-                    self._initialize_model(*pending)
-                    self._pending_model = None
-                observed = None
-                if (getattr(self, "_model_path", None) is None
-                        and getattr(self.predict, "__func__", None) is Interpreter.predict
-                        and getattr(self._predict_prepared_page, "__func__", None) is Interpreter._predict_prepared_page):
-                    from .scan_frame import prepare_rule_strip
-                    frame = prepare_rule_strip(gray)
-                    if frame is None:
-                        labels, observed = self._observed_prediction(gray, self._predict_cached_page)
-                    else:
-                        labels, observed = self._restore_observed_prediction(frame, gray, self._predict_cached_page)
-                elif getattr(self, "_observed_whole_preview", False):
-                    labels, observed = self._observed_prediction(gray, self._predict_cached_page, strip_only=True)
+            ocr = worker.submit(self._read_annotations, gray, annotations) if worker is not None else None
+            # The newly eligible heights previously used the full arena. Keep
+            # it on nonfinal pages so later ink cannot force an extra allocation.
+            pending = getattr(self, "_pending_model", None)
+            if (_document_has_later_pages and pending is not None and pending[1]
+                    and _short_arena.MAX_ARENA_HEIGHT - 80 < gray.shape[0]
+                    <= _short_arena.MAX_CROPPED_VISIBLE_HEIGHT):
+                self._initialize_model(*pending)
+                self._pending_model = None
+            observed = None
+            if (getattr(self, "_model_path", None) is None
+                    and getattr(self.predict, "__func__", None) is Interpreter.predict
+                    and getattr(self._predict_prepared_page, "__func__", None) is Interpreter._predict_prepared_page):
+                from .scan_frame import prepare_rule_strip
+                frame = prepare_rule_strip(gray)
+                if frame is None:
+                    labels, observed = self._observed_prediction(gray, self._predict_cached_page)
                 else:
-                    labels = self._predict_prepared_page(gray)
-                if (_release_after_prediction and ocr is not None and not ocr.done()
-                        and getattr(self, "_sparse_pairs_enabled", False)
-                        and type(self.runtime).__module__ == "ai_edge_litert.interpreter"):
-                    # The CLI has no later page to predict. Let the detector use the memory
-                    # while preserving the model identity for the score receipt.
-                    self._last_page_prediction = None
-                    self._compact_model_path = self._tile_layout = None
-                    self._pending_model = (Path(__file__).parent / "data" / MODEL_NAME, True)
-                    _release_inference_runtime(self)
-            finally:
-                if prediction_done is not None:
-                    prediction_done.set()
+                    labels, observed = self._restore_observed_prediction(frame, gray, self._predict_cached_page)
+            elif getattr(self, "_observed_whole_preview", False):
+                labels, observed = self._observed_prediction(gray, self._predict_cached_page, strip_only=True)
+            else:
+                labels = self._predict_prepared_page(gray)
+            if (_release_after_prediction and ocr is not None and not ocr.done()
+                    and getattr(self, "_sparse_pairs_enabled", False)
+                    and is_litert(type(self.runtime))):
+                # The CLI has no later page to predict. Let the detector use the memory
+                # while preserving the model identity for the score receipt.
+                self._last_page_prediction = None
+                self._compact_model_path = self._tile_layout = None
+                self._pending_model = (Path(__file__).parent / "data" / MODEL_NAME, True)
+                _release_inference_runtime(self)
             corrected = self.paper_whitening.correct(gray, labels)
             if ocr is not None:
-                if prepare_geometry is not None and not ocr.done():
-                    prepare_geometry(gray, labels, corrected)
                 annotations = ocr.result()
         # PDF render buffers can close before asynchronous decoding starts.
         original = image if _defer_source else _crop_source(image, gray)

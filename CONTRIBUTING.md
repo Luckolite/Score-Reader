@@ -25,8 +25,11 @@ Release the same universal `py3-none-any` wheel for supported platforms.
 Package verification enforces the wheel name, metadata, and runtime inventory.
 Keep inference backend selection in `_inference_runtime.py` and decoder
 launch policy in `runtime.py`. Optional host adapters stay outside the
-distribution. CI builds the wheel once on Linux and tests those exact wheel
-bytes on Linux and Windows.
+distribution. CI and PyPI use the same build action. It checks the generated
+rules and builds one universal wheel. CI tests that wheel on Ubuntu. The PyPI
+workflow verifies its tested wheel's digest again before publishing it.
+Keep optional acceleration in the same package and choose it by available
+runtime capabilities. Do not fork recognition or publishing by host OS.
 
 ## Share interpreter changes across platforms
 

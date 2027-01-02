@@ -86,7 +86,7 @@ class _ColumnIndex:
         return True
 
 
-def _column_members(expression, page, column_index=None):
+def _column_members(expression, page, column_index=None, *, matches_position=None):
     from . import cue_caption
     if cue_caption.owns(expression):
         return cue_caption.members(expression, page)
@@ -115,8 +115,11 @@ def _column_members(expression, page, column_index=None):
     if len(notes) != len(page['events']):
         return []
     columns = column_index or _ColumnIndex(page)
-    indices = [i for i in columns.at(m, staff, count)
-               if abs(notes[i]['positionInMeasure']-position) <= .018]
+    candidates = columns.at(m, staff, count)
+    if matches_position is None:
+        indices = [i for i in candidates if abs(notes[i]['positionInMeasure']-position) <= .018]
+    else:
+        indices = [i for i in candidates if matches_position(notes[i]['positionInMeasure'], position)]
     return indices if columns.owns(indices) else []
 
 

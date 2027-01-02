@@ -1,6 +1,5 @@
 # Copyright 2026 Luckolite
 # SPDX-License-Identifier: Apache-2.0
-import sys
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -12,7 +11,6 @@ from sheet_music_recognition.runtime import inference_interpreter
 
 
 class TileDecoderTest(unittest.TestCase):
-    @unittest.skipUnless(sys.platform == "win32", "Windows mixed tile planning")
     def test_resident_bundled_arena_can_enter_mixed_plan_after_small_page(self):
         from sheet_music_recognition import _mixed_tile_decoder as mixed
 
@@ -183,7 +181,8 @@ class TileDecoderTest(unittest.TestCase):
             engine.input = {"index": 0}
             engine.output = {"index": 1}
 
-        with patch.object(reader.sys, "platform", "win32"), patch.object(
+        factory = SimpleNamespace(__module__="ai_edge_litert.interpreter")
+        with patch.object(reader, "inference_interpreter", return_value=factory), patch.object(
             reader.Path, "is_file", return_value=True
         ), patch.object(mixed, "predict", return_value=None) as compact, patch.object(
             decoder, "select", return_value=None
@@ -204,7 +203,6 @@ class TileDecoderTest(unittest.TestCase):
             self.assertIsNone(engine._mixed_tile_recipe)
             self.assertEqual(len(loaded), 1)
 
-    @unittest.skipUnless(sys.platform == "win32", "Tile decoder requires qualified Windows LiteRT")
     def test_core_copies_the_correct_offset_with_stock_litert(self):
         if inference_interpreter(bundled=True).__module__ != "ai_edge_litert.interpreter":
             self.skipTest("LiteRT not available")
@@ -317,7 +315,6 @@ class TileDecoderTest(unittest.TestCase):
         self.assertEqual("joint", selection.mode)
         self.assertEqual(len(rows) * len(columns), len(selection.decisions))
 
-    @unittest.skipUnless(sys.platform == "win32", "Tile decoder requires qualified Windows LiteRT")
     def test_sparse_pair_reuse_blank_and_incompatible_page(self):
         if inference_interpreter(bundled=True).__module__ != "ai_edge_litert.interpreter":
             self.skipTest("LiteRT not available")
@@ -350,7 +347,6 @@ class TileDecoderTest(unittest.TestCase):
         self.assertIsNone(optimized._tile_layout)
         self.assertEqual([1, 320, 320], optimized.output["shape"].tolist())
 
-    @unittest.skipUnless(sys.platform == "win32", "Tile decoder requires qualified Windows LiteRT")
     def test_invalid_layout_uses_the_ordinary_model(self):
         if inference_interpreter(bundled=True).__module__ != "ai_edge_litert.interpreter":
             self.skipTest("LiteRT not available")

@@ -1,0 +1,28 @@
+name: Build Score-Reader
+description: Build and verify the universal Score-Reader wheel from the shared sources
+outputs:
+  wheel:
+    description: Verified wheel path
+    value: ${{ steps.package.outputs.wheel }}
+  sha256:
+    description: Verified wheel SHA-256
+    value: ${{ steps.package.outputs.sha256 }}
+runs:
+  using: composite
+  steps:
+    - id: package
+      shell: bash
+      run: |
+        set -euo pipefail
+        python scripts/generate_pdf_grammar.py --check
+        python scripts/generate_source_tempo_clock.py --check
+        python scripts/build_java.py
+        python scripts/verify_package.py
+        python -m pip wheel . --no-deps -w dist
+        wheels=(dist/*.whl)
+        test "${#wheels[@]}" -eq 1
+        wheel="${wheels[0]}"
+        test -f "$wheel"
+        python scripts/verify_package.py --wheel "$wheel"
+        echo "wheel=$wheel" >> "$GITHUB_OUTPUT"
+        echo "sha256=$(sha256sum "$wheel" | cut -d ' ' -f1)" >> "$GITHUB_OUTPUT"

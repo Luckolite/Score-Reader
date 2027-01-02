@@ -216,4 +216,14 @@ public final class SourceTempoClockOriginalTest {
                                 s.withExpressiveEvents(List.of(distant)), tempo(), Map.of(), 4)
                         .isEmpty());
     }
+
+    @Test
+    public void pageOffsetsPreserveRestatementsAndPrintedPulseChanges() {
+        var result = new java.util.ArrayList<ScoreTempoChange>();
+        var opening = new ScoreTempoChange(0, 0, 90);
+        var dotted = new ScoreTempoChange(0, .5f, 90, 1.5);
+        SourceTempoClock.appendPage(result, List.of(opening, opening, dotted), 0);
+        SourceTempoClock.appendPage(result, List.of(opening), 4);
+        assertEquals(List.of(opening, dotted, new ScoreTempoChange(4, 0, 90)), result);
+    }
 }

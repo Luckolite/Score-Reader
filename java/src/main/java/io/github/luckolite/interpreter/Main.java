@@ -2301,11 +2301,6 @@ public final class Main {
             new ClassValue<>() {
                 @Override
                 protected java.lang.reflect.RecordComponent[] computeValue(Class<?> type) {
-                    // Section resets belong only to playback, never to a decoded guide.
-                    if (type == ScoreDynamicChange.class)
-                        return java.util.Arrays.stream(type.getRecordComponents())
-                                .filter(field -> !field.getName().equals("sectionReset"))
-                                .toArray(java.lang.reflect.RecordComponent[]::new);
                     return type.getRecordComponents();
                 }
             };
@@ -2360,6 +2355,8 @@ public final class Main {
             boolean first = true;
             for (var component : JSON_FIELDS.get(value.getClass())) {
                 String name = component.getName();
+                // Keep exclusions here. Android replaces the reflection cache with its asset index.
+                if (value instanceof ScoreDynamicChange && name.equals("sectionReset")) continue;
                 // An omitted kind is the pitched default in the JSON contract.
                 if (value instanceof ScoreNoteEvent note
                         && note.kind() == ScoreNoteEvent.Kind.PITCHED

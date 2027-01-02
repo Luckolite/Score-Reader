@@ -10,7 +10,7 @@ from .reader import _SAMPLE_EDGE
 
 
 def possible_surround(gray):
-    """Cheap Windows prefilter only. The decoder still proves the paper and staves."""
+    """Screen the page border before requesting a higher-resolution raster. The decoder still proves the paper and staves."""
     h, w = gray.shape
     sample = gray[::max(1, h // 96), ::max(1, w // 96)]
     edge = np.concatenate((sample[0], sample[-1], sample[:, 0], sample[:, -1]))

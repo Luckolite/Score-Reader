@@ -67,7 +67,9 @@ Import a PDF or image, then generate a play-along track. Download on [Google Pla
 ### Install the command-line tool
 
 Use **Python 3.10 or 3.11** and **Java 17+** on your PATH (or set `JAVA_HOME`).
-The standalone distribution uses one platform-independent wheel, including on Windows. Run these commands in a folder where you can save files.
+One universal wheel runs on all supported platforms. The base installation uses
+TensorFlow. For optional LiteRT acceleration, install `score-reader[pdf,audio,litert]`
+where LiteRT 2.3.0 is available. Both use the same bundled model.
 
 ```sh
 python -m pip install "score-reader[pdf,audio]"

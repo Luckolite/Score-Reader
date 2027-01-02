@@ -22,6 +22,8 @@ jobs:
     if: github.ref == 'refs/heads/main' || (github.event_name == 'release' && github.event.release.tag_name != 'v0.2.0' && github.event.release.tag_name != 'v0.2.1')
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      sha256: ${{ steps.package.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -58,16 +60,12 @@ jobs:
           if project['name'] != 'score-reader' or project['version'] != (requested or base):
               raise SystemExit('Package metadata must match the score-reader publication version')
           PY
-      - run: python scripts/build_java.py
-      - run: python scripts/verify_package.py
-      - run: python -m pip wheel . --no-deps -w dist
+      - uses: ./.github/actions/build-wheel
+        id: package
       - name: Test installed wheel
+        env:
+          wheel: ${{ steps.package.outputs.wheel }}
         run: |
-          wheels=(dist/*.whl)
-          test "${#wheels[@]}" -eq 1
-          wheel="${wheels[0]}"
-          test -f "$wheel"
-          python scripts/verify_package.py --wheel "$wheel"
           python -m pip install "$wheel" twine
           python -m twine check --strict "$wheel"
           python -m pip check
@@ -100,4 +98,12 @@ jobs:
         with:
           name: pypi-distributions
           path: dist
+      - name: Verify the tested distribution before publication
+        env:
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          files=(dist/*)
+          test "${#files[@]}" -eq 1
+          test -f "${files[0]}"
+          echo "$SHA256  ${files[0]}" | sha256sum --check
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086

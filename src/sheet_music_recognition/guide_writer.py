@@ -41,16 +41,45 @@ _note_fields = guide_records.note_fields
 _valid_boundary_ties = semantic_wire.valid_boundary_ties
 
 
-def _normalize_notes(notes, guide_version):
+def guide_staff_limit(policy, guide_version):
+    """Return the negotiated checked staff bound, or None for the original unchecked layout."""
+    if policy.EXTENDED_STAFF_VERSION is None:
+        return None
+    return (policy.MAX_PACKED_STAFF_COUNT if guide_version >= policy.EXTENDED_STAFF_VERSION
+            else policy.LEGACY_GUIDE_STAFF_COUNT)
+
+
+def _attack_key(row):
+    return (row.get("measureIndex"), row.get("positionInMeasure"),
+            row.get("staffIndex"), row.get("staffCount"))
+
+
+def _validate_staff(row, limit):
+    count, index = row.get("staffCount"), row.get("staffIndex")
+    if type(count) is not int or type(index) is not int or not 1 <= count <= limit or not 0 <= index < count:
+        raise ValueError(f"Guide format supports at most {limit} staves with valid staff indices")
+
+
+def _normalize_notes(notes, guide_version, policy, staff_limit):
     """Validate note evidence and encode distribution-specific compatibility fields."""
     if not isinstance(notes, list) or any(not isinstance(row, dict)
             or not _valid_boundary_ties(row.get("boundaryTies", 0)) for row in notes):
         raise ValueError("Invalid boundary tie evidence")
     normalized_notes = []
     for row in notes:
+        if staff_limit is not None:
+            _validate_staff(row, staff_limit)
         if guide_version < 284 and row.get("boundaryTies", 0) & 16:
             raise ValueError("Typed tab tie identity requires guide284")
         actual = _field(row, "tupletDivisor")
+        if actual == 9 and 9 in policy.TUPLET_DIVISORS:
+            normal = row.get("tupletNormalNotes")
+            if normal == 8 and guide_version < policy.NONUPLET_VERSION:
+                raise ValueError("Printed nonuplets require guide321 and explicit 9:8 timing")
+            if normal == 4 and guide_version < policy.NESTED_SEXTUPLET_VERSION:
+                raise ValueError("Nested sextuplets require guide316 and explicit 9:4 timing")
+            if normal not in (4, 8):
+                raise ValueError("Nine-note tuplets require explicit 9:4 or 9:8 timing")
         if policy.HAS_OCTUPLETS and actual == 8 and guide_version < 312:
             raise ValueError("Printed octuplets require guide312")
         if type(actual) is int and actual in policy.EXPLICIT_NORMAL_DIVISORS:
@@ -69,15 +98,15 @@ def _normalize_notes(notes, guide_version):
         clef = row.get("clefBottomDiatonic")
         if clef == 23 and row.get("kind", "PITCHED") != "PITCHED":
             raise ValueError("Choral treble requires a pitched note")
-        if clef == 23:
+        if clef == 23 and (policy.CHORAL_TREBLE_VERSION is None or guide_version < policy.CHORAL_TREBLE_VERSION):
             shift = _field(row, "octaveShift")
             if type(shift) is not int or not -1 <= shift <= 2:
                 raise ValueError("Choral treble and octave direction exceed the legacy guide range")
             clef = 30
             row = dict(row, clefBottomDiatonic=clef, octaveShift=shift - 1)
-        if clef in (20, 26, 28) and guide_version < 322:
+        if clef in (20, 26, 28) and guide_version < policy.MOVABLE_C_VERSION:
             raise ValueError("Extended C clefs require guide322")
-        if type(clef) is not int or clef not in (-1, 18, 20, 22, 24, 25, 26, 28, 30, 32, 37):
+        if type(clef) is not int or clef not in (-1, 18, 20, 22, 23, 24, 25, 26, 28, 30, 32, 37):
             raise ValueError("Invalid intrinsic clef")
         if guide_version < 290 and clef == 32:
             raise ValueError("Intrinsic two-octave bass clef requires guide290")
@@ -127,7 +156,7 @@ def _normalize_notes(notes, guide_version):
         if (type(marks) is not int or not -(1 << 31) <= marks < (1 << 31)
                 or marks < 0 and (marks == -1 or not marks & (1 << 15))):
             raise ValueError("Invalid grace slash ownership")
-        if marks < 0:
+        if marks < 0 and (policy.GRACE_SLASH_VERSION is None or guide_version < policy.GRACE_SLASH_VERSION):
             marks &= (1 << 31) - 1
         normalized_notes.append(dict(row, articulations=marks, boundaryTies=row.get("boundaryTies", 0),
                                      tupletNormalNotes=normal, stemDirection=stem,
@@ -140,8 +169,27 @@ def _normalize_notes(notes, guide_version):
 
 def encode(score, guide_version=GUIDE_VERSION):
     """Serialize the complete score object returned by the standalone reader."""
-    if guide_version not in SUPPORTED_GUIDE_VERSIONS or not isinstance(score, dict):
+    return encode_for(score, guide_version, policy=policy)
+
+
+def encode_for(score, guide_version, *, policy, write_tail=None):
+    """Encode with the caller's wire rules and optional trailing layout records.
+
+    Do not replace the package defaults when a host negotiates a newer format.
+    A process can encode standalone and host guides concurrently.
+    """
+    if ((policy.HAS_LAYOUT_TAIL and not callable(write_tail))
+            or (not policy.HAS_LAYOUT_TAIL and write_tail is not None)):
+        raise ValueError("Guide policy and layout writer disagree")
+    if guide_version not in policy.SUPPORTED_GUIDE_VERSIONS or not isinstance(score, dict):
         raise ValueError("Unsupported guide format")
+    staff_limit = guide_staff_limit(policy, guide_version)
+    accepted = score.get("acceptedCrossStaffGrace", False)
+    if policy.CROSS_STAFF_GRACE_VERSION is not None:
+        if type(accepted) is not bool:
+            raise ValueError("Invalid accepted cross-staff grace flag")
+        if accepted and guide_version < policy.CROSS_STAFF_GRACE_VERSION:
+            raise ValueError("Accepted cross-staff grace timing requires guide323")
     output = io.BytesIO()
     _pack(output, "i", guide_version)
     measures = score["measures"]
@@ -166,7 +214,7 @@ def encode(score, guide_version=GUIDE_VERSION):
     _pack(output, "i", _field(score, "firstMeasureNumber"))
     note_fields = _note_fields(guide_version)
     notes = score["notes"]
-    normalized_notes = _normalize_notes(notes, guide_version)
+    normalized_notes = _normalize_notes(notes, guide_version, policy, staff_limit)
     _records(output, normalized_notes, note_fields, 250_000)
     _change_records(output, score, len(measures), guide_version)
     rest_fields = (("measureIndex", "i"),
@@ -196,13 +244,16 @@ def encode(score, guide_version=GUIDE_VERSION):
     if (not isinstance(techniques,list) or any(not isinstance(row,dict)
             or type(row.get("technique")) is not int or not 0<=row["technique"]<=7 for row in techniques)):
         raise ValueError("Invalid playing technique")
-    if guide_version < 291 and any(row["technique"] in (6,7) for row in techniques):
-        raise ValueError("Attack-local bow directions require guide291")
-    # Bow entries are exact attacks, never persistent instructions. Validate before writing.
-    fields=("measureIndex","positionInMeasure","staffIndex","staffCount")
-    attacks={tuple(note.get(k) for k in fields) for note in notes}
+    # Only bow directions need the exact source attack index.
+    attacks = None
     for row in techniques:
-        if row["technique"] in (6,7) and tuple(row.get(k) for k in fields) not in attacks:
+        if row["technique"] not in (6, 7):
+            continue
+        if guide_version < 291:
+            raise ValueError("Attack-local bow directions require guide291")
+        if attacks is None:
+            attacks = {_attack_key(note) for note in notes}
+        if _attack_key(row) not in attacks:
             raise ValueError("Bow direction has no exact source attack")
     _records(output, techniques, (("measureIndex", "i"),
         ("positionInMeasure", "f"), ("staffIndex", "i"), ("staffCount", "i"),
@@ -212,14 +263,18 @@ def encode(score, guide_version=GUIDE_VERSION):
             or type(row.get("fixedTarget", False)) is not bool
             or type(row.get("sharedTiming", row.get("sharedStaffs", False))) is not bool for row in dynamics):
         raise ValueError("Invalid dynamic target")
+    if staff_limit is not None:
+        for row in dynamics:
+            _validate_staff(row, staff_limit)
     dynamic_fields = (("measureIndex", "i"), ("positionInMeasure", "f"),
         ("staffIndex", "i"), ("staffCount", "i"), ("endMeasureIndex", "i"),
         ("endPosition", "f"), ("decibels", "f"), ("direction", "i"), ("sharedStaffs", "?"))
     if guide_version >= 261:
         dynamic_fields += (("fixedTarget", "?"), ("sharedTiming", "?"))
+    dynamics_limit = 32 if staff_limit is None else 4 * staff_limit
     _records(output, [dict(row, fixedTarget=row.get("fixedTarget", False),
                           sharedTiming=row.get("sharedTiming", False) or row.get("sharedStaffs", False))
-                      for row in dynamics], dynamic_fields, len(measures) * 32)
+                      for row in dynamics], dynamic_fields, len(measures) * dynamics_limit)
     directions = score.get("playbackDirections", [])
     expressions = score.get("expressiveEvents", [])
     if not isinstance(directions,list) or not isinstance(expressions,list):
@@ -380,8 +435,8 @@ def encode(score, guide_version=GUIDE_VERSION):
             score, available=guide_version >= expression_wire.WIRE_VERSION,
             artificial_touches=guide_version >= expression_wire.ARTIFICIAL_TOUCH_WIRE_VERSION,
             supplemental_fingerings=guide_version >= expression_wire.SUPPLEMENTAL_FINGERING_WIRE_VERSION))
-    if policy.HAS_LAYOUT_TAIL:
-        guide_layout_wire.write_layout(output, score, guide_version, len(measures), _pack)
+    if write_tail is not None:
+        write_tail(output, score, guide_version, normalized_measures, normalized_notes, accepted)
     if output.tell() > MAX_GUIDE_BYTES:
         raise ValueError("Guide exceeds cache limit")
     return output.getvalue()
@@ -389,10 +444,15 @@ def encode(score, guide_version=GUIDE_VERSION):
 
 def write_new(path, score, guide_version=GUIDE_VERSION):
     """Create one candidate guide without replacing any existing result."""
+    write_new_with(path, score, guide_version, encode)
+
+
+def write_new_with(path, score, guide_version, encoder):
+    """Apply the same create-only file contract to every guide distribution."""
     path = Path(path)
     if path.exists():
         raise FileExistsError(path)
-    data = encode(score, guide_version)
+    data = encoder(score, guide_version)
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor, temporary = tempfile.mkstemp(prefix=".guide-", dir=path.parent)
     try:

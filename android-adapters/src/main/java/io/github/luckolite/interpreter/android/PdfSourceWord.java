@@ -53,6 +53,10 @@ public final class PdfSourceWord {
 
     /** Returns a literal letter and its uniquely attached periods, preserving every native glyph. */
     public List<Token> tokens(String letter, int maximumPeriods) {
+        return tokens(letter, maximumPeriods, .5f, .5f);
+    }
+
+    List<Token> tokens(String letter, int maximumPeriods, float wordGap, float spaceGap) {
         if (letter.codePointCount(0, letter.length()) != 1
                 || !Character.isLetter(letter.codePointAt(0))
                 || maximumPeriods < 0
@@ -68,7 +72,8 @@ public final class PdfSourceWord {
                         .toList();
         for (Glyph base : bases) {
             int start = base.sourceIndex();
-            if (!boundary(base, start, -1) || !boundary(base, start + letter.length(), 1)) continue;
+            if (!boundary(base, start, -1, wordGap, spaceGap)
+                    || !boundary(base, start + letter.length(), 1, wordGap, spaceGap)) continue;
             List<Glyph> attached = new ArrayList<>();
             attached.add(base);
             RectF previous = base.bounds();
@@ -101,16 +106,19 @@ public final class PdfSourceWord {
         return List.copyOf(result);
     }
 
-    private boolean boundary(Glyph base, int position, int direction) {
+    private boolean boundary(
+            Glyph base, int position, int direction, float wordGap, float spaceGap) {
         int cursor = position;
+        float gap = wordGap;
         while (direction < 0 ? cursor > 0 : cursor < text.length()) {
             int codePoint = direction < 0 ? text.codePointBefore(cursor) : text.codePointAt(cursor);
             int index = direction < 0 ? cursor - Character.charCount(codePoint) : cursor;
+            if (Character.isWhitespace(codePoint)) gap = spaceGap;
             if (codePoint == '.' && index('.').get(index) == null) return false;
             if (!Character.isWhitespace(codePoint) && codePoint != '.') {
                 if (!wordCharacter(codePoint)) return true;
                 Glyph neighbor = index(codePoint).get(index);
-                return neighbor != null && separated(base.bounds(), neighbor.bounds());
+                return neighbor != null && separated(base.bounds(), neighbor.bounds(), gap);
             }
             cursor += direction * Character.charCount(codePoint);
         }
@@ -198,10 +206,10 @@ public final class PdfSourceWord {
                 : null;
     }
 
-    private static boolean separated(RectF token, RectF neighbor) {
+    private static boolean separated(RectF token, RectF neighbor, float gap) {
         float rowGap = Math.max(neighbor.top - token.bottom, token.top - neighbor.bottom);
         float wordGap = Math.max(neighbor.left - token.right, token.left - neighbor.right);
         return rowGap >= Math.min(token.height(), neighbor.height()) * .5f
-                || wordGap >= Math.max(token.height(), neighbor.height()) * .5f;
+                || wordGap >= Math.max(token.height(), neighbor.height()) * gap;
     }
 }

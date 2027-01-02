@@ -50,3 +50,26 @@ class GuideRecordsTest(unittest.TestCase):
             self.assertEqual(previous, fields[:len(previous)])
             self.assertEqual(names, [name for name, _ in fields[len(previous):]])
             previous = fields
+
+    def test_encoder_rejects_unsupported_versions_and_stray_tail_writers(self):
+        score = dict(measures=[], notes=[], firstMeasureNumber=0, keyChanges=[], tempoChanges=[],
+                     meterChanges=[], rests=[], techniqueChanges=[], dynamicChanges=[])
+        policy = guide_writer.policy
+        for v in (min(policy.SUPPORTED_GUIDE_VERSIONS) - 1, max(policy.SUPPORTED_GUIDE_VERSIONS) + 1):
+            with self.subTest(version=v), self.assertRaisesRegex(ValueError, "Unsupported guide"):
+                guide_writer.encode_for(score, v, policy=policy)
+        with self.assertRaisesRegex(ValueError, "layout writer"):
+            guide_writer.encode_for(score, policy.GUIDE_VERSION, policy=policy,
+                                    write_tail=lambda *args: self.fail("stray layout was called"))
+
+    def test_negotiated_guide_uses_the_supplied_policy_without_altering_defaults(self):
+        from types import SimpleNamespace
+
+        score = dict(measures=[dict(left=0, right=1, top=0, bottom=1, cadenceQuarterBeats=3)],
+                     notes=[], firstMeasureNumber=1, keyChanges=[], tempoChanges=[],
+                     meterChanges=[], rests=[], techniqueChanges=[], dynamicChanges=[])
+        default = guide_writer.encode(score, 302)
+        rules = vars(guide_writer.policy) | {"LIMITED_CADENCE_VERSIONS": (302, 303)}
+        with self.assertRaisesRegex(ValueError, "guide304"):
+            guide_writer.encode_for(score, 302, policy=SimpleNamespace(**rules))
+        self.assertEqual(default, guide_writer.encode(score, 302))

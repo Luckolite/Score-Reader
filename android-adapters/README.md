@@ -57,6 +57,11 @@ requests source-proved Q/E/S/W/H/T rhythm labels and their periods, and leaves
 staff ownership and decoding to the core. `TabPdfWordsInstrumentedTest` exercises
 that actual reader, including a nonempty native-fret row with explicit durations.
 
+Use TabPdfWords.readPage(page) when you need directions, chord labels, tempo
+headings and staff labels alongside the tablature tokens. It reads one text
+index. PdfTextSource shares the candidate grammar with desktop PDFium.
+Only the score decoder decides which candidates have supporting ink and timing.
+
 ## Integration and tests
 
 The sources use package `io.github.luckolite.interpreter.android`. Include

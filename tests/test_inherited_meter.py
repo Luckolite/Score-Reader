@@ -7,7 +7,7 @@ import unittest
 from zipfile import ZipFile
 
 from sheet_music_recognition.inherited_meter import (
-    AdjacentMeterContext, decoder_reports_adjacent_meter, retain_rhythm_only,
+    AdjacentMeterContext, decoder_reports_adjacent_meter, read_adjacent_pair, retain_rhythm_only,
 )
 
 
@@ -101,6 +101,94 @@ class InheritedMeterTest(unittest.TestCase):
             with ZipFile(jar, "a") as archive:
                 archive.writestr("io/github/luckolite/interpreter/AdjacentMeterObservation.class", b"observer")
             self.assertTrue(decoder_reports_adjacent_meter(jar))
+
+
+class PrintedPairTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.folder = directory.name
+        self.reads = []
+        self.proofs = []
+        self.decoder = object()
+
+    def read(self, page, attempts, *, fault=None):
+        self.reads.append(page)
+        attempt = attempts.begin_attempt()
+        self.assertIs(attempt.isolated_decoder, self.decoder)
+        self.assertTrue(attempt.observe_page(page))
+        origin = dict(width=1600, height=1200, annotationRasterSha256="a"*64,
+                      labelsSha256="b"*64, rasterSha256=("c" if page == 2 else "d")*64)
+        score = dict(firstMeasureNumber=page + 1, measures=[{}], notes=[dict(beamCount=1)],
+                     clockContextSource=dict(origin=origin))
+        evidence = dict(width=1600, height=1200, original="a"*64, labels="b"*64,
+                        corrected=origin["rasterSha256"])
+        if page == 2:
+            score["meterChanges"] = [dict(measureIndex=0, numerator=4, denominator=4)]
+            evidence["meter"] = [4, 4]
+        else:
+            evidence["unmarked"] = True
+        if fault == "foreign":
+            origin.update(documentSha256="e"*64)
+        if fault == "stale":
+            evidence["corrected"] = "f"*64
+        if fault == "pickup":
+            score["openingPickup"] = True
+        if fault == "unproved":
+            evidence.clear()
+        if fault == "contradiction":
+            evidence["meter"] = [3, 4]
+        proof = attempt.take_proof(page, evidence, (4, 4), self.folder, score)
+        if proof:
+            self.proofs.append(page)
+            fields = Path(proof[1]).read_text().split()
+            self.assertEqual(fields[:4], ["meter-evidence-1", "2", "3", "5"])
+            if fault != "unchanged":
+                score = dict(score, notes=[dict(beamCount=2)])
+            if fault == "pitch":
+                score["notes"][0]["staffStep"] = 6
+        attempts.record({"score": score}, attempt)
+        if fault == "duplicate":
+            attempts.record({"score": score}, attempts.begin_attempt())
+        if fault == "substitution":
+            score = dict(score, notes=[dict(beamCount=3)])
+        return score, "grace" if fault == "alternate" else "retained"
+
+    def pair(self, fault=None, on_page=None):
+        self.reads.clear()
+        self.proofs.clear()
+
+        def read(page, attempts):
+            return self.read(page, attempts, fault=fault if on_page == page else None)
+
+        def verify(page, score):
+            return on_page != page or fault != "different guide"
+
+        return read_adjacent_pair("a"*64, 5, 2, 3, read, verify=verify, isolated_decoder=self.decoder)
+
+    def test_unique_selected_pages_apply_an_actual_rhythm_change(self):
+        self.assertEqual(self.pair()["notes"], [dict(beamCount=2)])
+        self.assertEqual(self.reads, [2, 3])
+        self.assertEqual(self.proofs, [3])
+
+    def test_invalid_attempts_never_publish_an_overlay(self):
+        for page in (2, 3):
+            for fault in ("foreign", "stale", "pickup", "unproved", "different guide",
+                          "contradiction", "alternate", "duplicate", "substitution"):
+                with self.subTest(page=page, fault=fault):
+                    self.assertIsNone(self.pair(fault, page))
+                    self.assertEqual(self.reads, [2] if page == 2 else [2, 3])
+                    if page == 2 or fault not in ("alternate", "duplicate", "substitution"):
+                        self.assertFalse(self.proofs)
+        self.assertIsNone(self.pair("unchanged", 3))
+        self.assertIsNone(self.pair("pitch", 3))
+
+    def test_invalid_envelopes_are_rejected_before_rendering(self):
+        for args in ((None, 5, 2, 3), ("a"*64, True, 0, 1), ("a"*64, 5, 2, 4),
+                     ("a"*64, 5, -1, 0), ("a"*64, 5, 4, 5), ("a"*64, 5, False, 1)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                read_adjacent_pair(*args, self.read, verify=None, isolated_decoder=self.decoder)
+        self.assertFalse(self.reads)
 
 
 if __name__ == "__main__":
