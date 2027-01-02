@@ -10,6 +10,9 @@ Contributions are under Apache-2.0. By submitting material, you confirm you have
 
 Start with the [source map](docs/README.md#source-map) to find the entry point,
 its downstream modules, and the relevant test or benchmark directory.
+The [recognition stages](docs/runtime/decoder-reference.md#recognition-stages)
+show where page and note decisions belong. The [fixture guide](java/src/test/fixtures/README.md)
+covers the compressed test resources.
 
 ## Build from source
 

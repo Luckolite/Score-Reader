@@ -8,6 +8,28 @@ The decoder accepts grayscale pixels and segmentation labels as unsigned byte va
 
 To run the bundled segmentation model yourself, pass float32 `[1,3,320,320]` values from 0 to 255, repeating the same grayscale plane across all three channels. The model normalizes its input and returns int64 `[1,320,320]` class IDs. Use the analysis scale, tile stride, and overlap rules in the [model card](../../models/MODEL_CARD.md).
 
+## Recognition stages
+
+Start at [OmrScoreInterpreter](../../java/src/main/java/io/github/luckolite/interpreter/OmrScoreInterpreter.java) for page entry
+points, staff selection and the observations shared across stages. Its
+`analyzePage` path runs [PageNoteAnalysis](../../java/src/main/java/io/github/luckolite/interpreter/PageNoteAnalysis.java) once
+per page. Read `PageNoteAnalysis.read()` for the order of operations.
+
+| Question | Where to look |
+| --- | --- |
+| Which staffs and measures own this region? | [PrintedStaffDiscovery](../../java/src/main/java/io/github/luckolite/interpreter/PrintedStaffDiscovery.java) and [PhysicalStaffOwnership](../../java/src/main/java/io/github/luckolite/interpreter/PhysicalStaffOwnership.java) |
+| Which pixels form a notehead? | [ComponentExtraction](../../java/src/main/java/io/github/luckolite/interpreter/ComponentExtraction.java), then the recovery and exclusion passes before `readHeads()` |
+| Why did a head disappear or move? | [HeadReading.read()](../../java/src/main/java/io/github/luckolite/interpreter/HeadReading.java) processes a single candidate. A failed check ends that candidate and the page loop continues. |
+| Which pitch and duration were read? | [PrintedPitchSteps](../../java/src/main/java/io/github/luckolite/interpreter/PrintedPitchSteps.java), [WrittenAccidentalSelection](../../java/src/main/java/io/github/luckolite/interpreter/WrittenAccidentalSelection.java), [BeamCountEvidence](../../java/src/main/java/io/github/luckolite/interpreter/BeamCountEvidence.java) and [PrintedNoteValues](../../java/src/main/java/io/github/luckolite/interpreter/PrintedNoteValues.java) |
+| Why did the final events change? | Follow the page passes after `readHeads()` through accidental reconciliation, rest placement, voice recovery, ties and `captureAnalysis()`. |
+| How do the events become notation? | [write_musicxml](../../src/sheet_music_recognition/musicxml.py) collects each page on the written timeline, plans the parts, writes each staff and resolves notation across parts. |
+
+Keep temporary measurements in the pass that calculates them. Use page
+state for evidence needed by other heads or later passes. A component's
+identity can distinguish two attacks with identical bounds. When adding a
+rule, test both the intended case and a similar case the rule must leave
+alone.
+
 ## OCR
 
 The standard `SheetInterpreter.analyze` overload uses supplied `Annotations` and bundled glyph templates. It does not start an OCR engine. For staff-local meter, dynamics, and ornaments, pass `new MusicalOcr(inference, meterFontMatcher)` as the sixth argument. The caller owns the `PortableOcr.Inference` instance and its thread safety. Errors propagate and explicit meter annotations take precedence.

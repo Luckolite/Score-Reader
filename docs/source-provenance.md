@@ -83,6 +83,9 @@ Bravura fixture.
 
 ## Source map
 
+The historical entries below use the names at the time of each change.
+For the current modules behind `OmrScoreInterpreter`, see the [recognition stages](runtime/decoder-reference.md#recognition-stages).
+
 Recognition 136 repairs complete clef and signature roles, physical staff expression ownership, phrase contours and complete beam/voice clocks. New source helpers are explicitly included in the Android/desktop selection. Original procedural and existing OFL font regressions contain no private score material. Guide 299, audio 101 and model weights/layouts are unchanged. See [asymmetric phrase arches](recognition/markings/asymmetric-phrase-arches.md) for the added analytic geometry family.
 
 
