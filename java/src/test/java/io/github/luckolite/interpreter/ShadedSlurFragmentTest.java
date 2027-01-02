@@ -68,14 +68,14 @@ public class ShadedSlurFragmentTest {
                     }
                 }
             }
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object head =
                 constructor.newInstance(
                         area, minX, maxX, minY, maxY, sx / (float) area, sy / (float) area);
         var method =
-                BassRailContinuity.class.getDeclaredMethod(
+                CurvedStrokeExclusions.class.getDeclaredMethod(
                         "flatStemlessFragment",
                         byte[].class,
                         int.class,

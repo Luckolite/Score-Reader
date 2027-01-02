@@ -44,7 +44,7 @@ public class AntialiasedStaffCrossingTieTest {
                         int.class,
                         float.class,
                         float.class,
-                        Class.forName(OmrScoreInterpreter.class.getName() + "$Component"),
+                        OmrScoreInterpreter.Component.class,
                         int.class);
         method.setAccessible(true);
         return (boolean)

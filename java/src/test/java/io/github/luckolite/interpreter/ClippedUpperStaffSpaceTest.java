@@ -31,7 +31,7 @@ public class ClippedUpperStaffSpaceTest {
     }
 
     private static boolean isSpace(byte[] prepared, byte[] original) throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         Constructor<?> head = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         head.setAccessible(true);

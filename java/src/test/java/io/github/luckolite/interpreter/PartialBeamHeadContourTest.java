@@ -108,7 +108,7 @@ public class PartialBeamHeadContourTest {
         }
 
         boolean consumer(int ownerCount, boolean raw) throws Exception {
-            Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            Class<?> component = OmrScoreInterpreter.Component.class;
             var constructor =
                     component.getDeclaredConstructor(
                             int.class,
@@ -129,7 +129,7 @@ public class PartialBeamHeadContourTest {
                         constructor.newInstance(
                                 237, x - 11, x + 11, y - 7, y + 7, (float) x, (float) y));
             }
-            Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            Class<?> staff = OmrScoreInterpreter.Staff.class;
             var staffConstructor =
                     staff.getDeclaredConstructor(float.class, float.class, float.class);
             staffConstructor.setAccessible(true);

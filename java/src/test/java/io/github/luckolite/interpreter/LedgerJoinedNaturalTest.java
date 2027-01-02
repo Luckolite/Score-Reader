@@ -29,10 +29,10 @@ public class LedgerJoinedNaturalTest {
         ink(sharp ? 53 : 56, 70, sharp ? 66 : 63, 73, 3);
         if (joined) ink(65, 64, 72, 66, 5);
         ink(70, 59, 83, 71, 2);
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
-        var accidental = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        var accidental = OmrScoreInterpreter.AccidentalCandidate.class;
         var ctor = accidental.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var glyph = constructor.newInstance(161, 54, 65, 52, 84, 59.5f, 66.5f);
@@ -40,7 +40,7 @@ public class LedgerJoinedNaturalTest {
     }
 
     private boolean proves(Object glyph, byte[] source) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var note = ctor.newInstance(144, 70, 83, 59, 71, 76f, 65f);

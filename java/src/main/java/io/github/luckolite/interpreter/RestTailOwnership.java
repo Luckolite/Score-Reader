@@ -100,12 +100,12 @@ final class RestTailOwnership {
                     var notes = joined.stream().map(e -> e.event()).filter(e -> e.measureIndex() == index).toList();
                     if (notes.isEmpty() || notes.stream().anyMatch(e -> e.positionInMeasure() > .35f)) continue;
                     float slope = (row.track.at(x + gap)[0] - row.track.at(x - gap)[0]) / (2 * gap);
-                    var fit = FloatingTremoloPairs.projectedQuarterFrame(labels, prepared, source, w, h,
+                    var fit = RestPlacement.projectedQuarterFrame(labels, prepared, source, w, h,
                             Math.round(x), phase[0], gap, slope);
                     if (fit == null || !continuationQuarterContour(prepared, w, h, row, x, gap)
                             || !continuationQuarterContour(source, w, h, row, x, gap)) continue;
                     var pair = new ArrayList<ScoreRestEvent>();
-                    FloatingTremoloPairs.addPrintedTailRests(pair, prepared, source, w, h, staff, row, bar, index, notes);
+                    RestPlacement.addPrintedTailRests(pair, prepared, source, w, h, staff, row, bar, index, notes);
                     if (pair.size() != 1 || x - left - pair.get(0).positionInMeasure() * (right - left) < 1.5f * gap)
                         continue;
                     pair.add(new ScoreRestEvent(index, (x - left) / (right - left), fit[0] / h, 3 * fit[1] / h, 0, 1, 1));

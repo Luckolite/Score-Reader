@@ -28,7 +28,7 @@ public class ShortBlurredRuleTest {
     }
 
     private int count(byte[][] p) throws Exception {
-        var s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var s = OmrScoreInterpreter.Staff.class;
         var c = s.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var staff = c.newInstance(30f, 94f, 16f);

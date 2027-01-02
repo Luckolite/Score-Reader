@@ -30,7 +30,7 @@ public class TieScratchIsolationTest {
         }
         Method method=TieArcEvidence.class.getDeclaredMethod("hasContinuousTieArc",
                 byte[].class,byte[].class,int.class,int.class,int.class,int.class,float.class,
-                float.class,Class.forName(OmrScoreInterpreter.class.getName()+"$Component"),int.class,int.class,
+                float.class,OmrScoreInterpreter.Component.class,int.class,int.class,
                 boolean.class,boolean.class);
         method.setAccessible(true);
         return (boolean)method.invoke(null,labels,gray,width,height,left,right,center,gap,

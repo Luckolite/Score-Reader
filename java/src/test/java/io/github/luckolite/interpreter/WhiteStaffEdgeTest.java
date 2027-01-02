@@ -23,11 +23,11 @@ public class WhiteStaffEdgeTest {
     }
 
     private static float[] pitch(byte[][] ink, float seed) throws Exception {
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructors()[0];
         sc.setAccessible(true);
         Object staff = sc.newInstance(seed - 64, seed, 16f);
-        var ht = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ht = OmrScoreInterpreter.Component.class;
         var hc = ht.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         Object head = hc.newInstance(100, 203, 217, 115, 125, 210f, 120f);

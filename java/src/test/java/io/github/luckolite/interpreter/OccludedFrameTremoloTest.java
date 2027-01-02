@@ -35,7 +35,7 @@ public class OccludedFrameTremoloTest {
     }
 
     int count(byte[] p) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor =
                 c.getDeclaredConstructor(
                         int.class,
@@ -47,7 +47,7 @@ public class OccludedFrameTremoloTest {
                         float.class);
         ctor.setAccessible(true);
         Object head = ctor.newInstance(286, X, X + 21, 82, 94, 230f, 88f);
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance((float) TOP, (float) (TOP + 4 * G), (float) G);

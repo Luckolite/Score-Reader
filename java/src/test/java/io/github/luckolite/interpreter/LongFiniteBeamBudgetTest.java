@@ -34,7 +34,7 @@ public final class LongFiniteBeamBudgetTest {
         }
 
         int count(int x) throws Exception {
-            var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            var staff = OmrScoreInterpreter.Staff.class;
             var constructor = staff.getDeclaredConstructor(float.class, float.class, float.class);
             constructor.setAccessible(true);
             var method =

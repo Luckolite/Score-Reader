@@ -25,7 +25,7 @@ public class OvertracedPairedBeamTest {
 
     Object head(int x, int y) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(220, x - 10, x + 10, y - 7, y + 7, (float) x, (float) y);
@@ -41,7 +41,7 @@ public class OvertracedPairedBeamTest {
         var h = head(100, 100);
         var other = head(140, 100);
         var hc = h.getClass();
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var ctor = sc.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         Object staff = ctor.newInstance(70f, 134f, 16f);

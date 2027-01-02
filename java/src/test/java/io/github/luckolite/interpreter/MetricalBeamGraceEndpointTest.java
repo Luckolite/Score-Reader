@@ -32,11 +32,11 @@ public class MetricalBeamGraceEndpointTest {
                 gray[y * W + x] = 30;
             }
         var hc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var dc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                OmrScoreInterpreter.DetectedNote.class
                         .getDeclaredConstructors()[0];
         dc.setAccessible(true);
         var detected = new ArrayList<>();
@@ -117,7 +117,7 @@ public class MetricalBeamGraceEndpointTest {
             int x = firstEnd ? 83 + i : 123 - i;
             for (int y = 90; y <= 116; y++) gray[y * W + x] = (byte) (detached ? 255 : 170);
         }
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object first = ctor.newInstance(260, 59, 81, 143, 157, 70f, 150f),

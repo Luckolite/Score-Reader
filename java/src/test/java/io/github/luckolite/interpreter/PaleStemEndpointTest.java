@@ -27,13 +27,13 @@ public class PaleStemEndpointTest {
     }
 
     int beams() throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head =
                 ctor.newInstance(
                         180, (int) cx - 10, (int) cx + 10, (int) cy - 6, (int) cy + 6, cx, cy);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         Object staff = st.newInstance(staffTop, staffBottom, 16f);

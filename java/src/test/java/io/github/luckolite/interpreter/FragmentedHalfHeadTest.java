@@ -34,7 +34,7 @@ public class FragmentedHalfHeadTest {
         byte[] original = draw(pocket, stem, gap, bottom, offset);
         byte[] prepared = offset ? draw(true, true, gap, bottom, true) : original;
 
-        Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staff = OmrScoreInterpreter.Staff.class;
         var staffCtor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         staffCtor.setAccessible(true);
         var index = staff.getDeclaredField("index");
@@ -47,7 +47,7 @@ public class FragmentedHalfHeadTest {
         count.setInt(upper, 2);
         count.setInt(lower, 2);
 
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var comp = component.getDeclaredConstructors()[0];
         comp.setAccessible(true);
         var parts = new ArrayList<>(offset ? List.of(

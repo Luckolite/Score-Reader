@@ -12,7 +12,7 @@ public class RaisedFirstLedgerTest {
     @Test
     public void wideFirstLedgerNeedsBothWingsAndNoIntermediateRule() throws Exception {
         byte[] raw=engraving(), prepared=raw.clone();
-        Class<?> type=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        Class<?> type=OmrScoreInterpreter.Component.class;
         var ctor=type.getDeclaredConstructors()[0]; ctor.setAccessible(true);
         var head=ctor.newInstance(306,90,110,42,60,100f,51f);
         var method=UpperLedgerChains.class.getDeclaredMethod("pairedRaisedFirstUpperLedger",

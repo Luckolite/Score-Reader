@@ -28,12 +28,12 @@ public class DetachedFingeringHeadTest {
 
     int rejected(boolean upper, boolean lowerStem, int fingerX) throws Exception {
         if (lowerStem) for (int y = 112; y <= 160; y++) gray[y * W + 110] = 0;
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var cc = component.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var note = cc.newInstance(300, 90, 110, 104, 120, 100f, 112f);
         var numeral = cc.newInstance(80, fingerX - 6, fingerX + 6, 155, 165, (float) fingerX, 160f);
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var sc = staff.getDeclaredConstructors()[0];
         sc.setAccessible(true);
         var line = sc.newInstance(80f, 144f, 16f);
@@ -98,12 +98,12 @@ public class DetachedFingeringHeadTest {
         byte[] original = raster.clone();
         if (!originalAgrees)
             Arrays.fill(original, 180 * W, 210 * W, (byte) 255);
-        var shape = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var shape = OmrScoreInterpreter.Component.class;
         var component = shape.getDeclaredConstructors()[0];
         component.setAccessible(true);
         var note = component.newInstance(330, 101, 123, 90, 106, 112f, 98f);
         var alias = component.newInstance(100, 103, 117, 164, 174, 110f, 169f);
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var staffCtor = staff.getDeclaredConstructors()[0];
         staffCtor.setAccessible(true);
         var line = staffCtor.newInstance(80f, 144f, 16f);

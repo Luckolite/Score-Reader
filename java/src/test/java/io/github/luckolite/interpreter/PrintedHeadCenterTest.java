@@ -25,7 +25,7 @@ public class PrintedHeadCenterTest {
     }
 
     private static int pitch(byte[] gray, float semanticY) throws Exception {
-        Class<?> head = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> head = OmrScoreInterpreter.Component.class;
         var constructor = head.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object component =

@@ -25,7 +25,7 @@ public class BareFifthTest {
     }
 
     Object mark(int y) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var make = type.getDeclaredConstructors()[0];
         make.setAccessible(true);
         return make.newInstance(178, X - 9, X + 9, y - 6, y + 6, (float) X, (float) y);

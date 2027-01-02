@@ -18,8 +18,8 @@ public final class LedgerSpaceOctaveTest {
 
     @Test
     public void usesTheSamePrintedShaftAndDoubleBeamFromEitherSide() throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        var s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var c = OmrScoreInterpreter.Component.class;
+        var s = OmrScoreInterpreter.Staff.class;
         var component = c.getDeclaredConstructors()[0];
         component.setAccessible(true);
         var staff = s.getDeclaredConstructor(float.class, float.class, float.class);
@@ -62,7 +62,7 @@ public final class LedgerSpaceOctaveTest {
 
     @Test
     public void countsExpandedLedgersWithoutFlatteningAPrintedNinth() throws Exception {
-        var componentType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var componentType = OmrScoreInterpreter.Component.class;
         var component = componentType.getDeclaredConstructors()[0];
         component.setAccessible(true);
         var upper = head(component, 80, 58);

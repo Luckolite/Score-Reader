@@ -31,8 +31,8 @@ public final class PartialSemanticFadedStemTest {
     }
 
     private int count() throws Exception {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var headType = OmrScoreInterpreter.Component.class;
+        var staffType = OmrScoreInterpreter.Staff.class;
         var hc = headType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         Object head = hc.newInstance(180, 90, 110, 144, 156, 100f, 150f);

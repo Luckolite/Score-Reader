@@ -50,7 +50,7 @@ public class InwardVoiceBeamTest {
     }
 
     int count(boolean lower, boolean mirror) throws Exception {
-        Class<?> hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> hc = OmrScoreInterpreter.Component.class;
         Constructor<?> h = hc.getDeclaredConstructors()[0];
         h.setAccessible(true);
         Object upper =
@@ -75,7 +75,7 @@ public class InwardVoiceBeamTest {
                                 (float) (W - 1 - 239),
                                 (float) (H - 1 - 148))
                         : h.newInstance(330, 227, 251, 139, 157, 239f, 148f);
-        Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> sc = OmrScoreInterpreter.Staff.class;
         Constructor<?> c = sc.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         Object staff = mirror ? c.newInstance(119f, 183f, 16f) : c.newInstance(96f, 160f, 16f);

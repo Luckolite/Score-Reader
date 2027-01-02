@@ -123,17 +123,17 @@ public class MeasuredTailEdgeTest {
             Arrays.fill(ink, (byte)245);
             for (int y = 66; y < 74; y++) Arrays.fill(ink, y*W+104, y*W+145, (byte)12);
             for (int y = 77; y < 82; y++) Arrays.fill(ink, y*W+145-length, y*W+145, (byte)12);
-            assertFalse(PrintedTremoloOwnership.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
+            assertFalse(UpperChordHook.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
             for (int y = 66; y <= 160; y++) ink[y*W+106+(y-100)/12] = 14;
-            assertEquals(length == 10, PrintedTremoloOwnership.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
+            assertEquals(length == 10, UpperChordHook.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
         }
     }
 
     @Test public void aTiltedDottedChordKeepsOneAttackEvenWithCorrectValues() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var box = component.getDeclaredConstructors()[0];
         box.setAccessible(true);
-        var note = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+        var note = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructors()[0];
         note.setAccessible(true);
         var method = FlaggedDyadRails.class.getDeclaredMethod("dottedChordHooks", List.class,
@@ -199,10 +199,10 @@ public class MeasuredTailEdgeTest {
     }
 
     @Test public void chordRestsPreserveOnlyOpticallySharedBeams() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var box = component.getDeclaredConstructors()[0];
         box.setAccessible(true);
-        var note = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+        var note = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructors()[0];
         note.setAccessible(true);
         var method = FlaggedDyadRails.class.getDeclaredMethod("alignBeamedDyadPairs", List.class,

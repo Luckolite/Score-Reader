@@ -71,7 +71,7 @@ public final class TripleFlagWholePocketTest {
     }
 
     private static Class<?> componentType() throws Exception {
-        return Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        return OmrScoreInterpreter.Component.class;
     }
 
     private static Object component(int left, int right, int top, int bottom, float x, float y)

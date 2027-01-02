@@ -37,7 +37,7 @@ public final class CurvedOpenLedgerTest {
         staff.pitchTrack = verified ? StaffPitchTrack.fromVerifiedSamples(List.of(
                 new float[]{X-2*G,FLOOR,G}, new float[]{X,FLOOR,G}, new float[]{X+2*G,FLOOR,G}))
                 : StaffPitchTrack.linear(W, FLOOR, G, 0);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var mask = ctor.newInstance(320, X-G, X+G, Y-8, Y+8, (float) X, (float) Y);

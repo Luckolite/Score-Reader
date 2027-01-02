@@ -14,7 +14,7 @@ public final class IncomingBoundaryInkTest {
         var note = IncomingTieGridScenes.note(0, 180, 247 - step * 7, 0, 2, step);
         var event = note.getClass().getDeclaredMethod("event");
         event.setAccessible(true);
-        var proof = FloatingTremoloPairs.class.getDeclaredMethod("markBoundaryTieEvidence",
+        var proof = BoundaryTieAnalysis.class.getDeclaredMethod("markBoundaryTieEvidence",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, int.class);
         proof.setAccessible(true);
         var result = (List<?>) proof.invoke(null, labels, gray, W, H,

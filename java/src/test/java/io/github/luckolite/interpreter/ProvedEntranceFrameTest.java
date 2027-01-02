@@ -21,7 +21,7 @@ public class ProvedEntranceFrameTest {
                                 CurvedEntranceStrokeTest.W,
                                 CurvedEntranceStrokeTest.H,
                                 (byte) 2);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var staff = ctor.newInstance(124f, 172f, 12f);
@@ -32,7 +32,7 @@ public class ProvedEntranceFrameTest {
         gap.setAccessible(true);
         gap.setFloat(staff, 16f);
         var method =
-                BassRailContinuity.class.getDeclaredMethod(
+                CurvedStrokeExclusions.class.getDeclaredMethod(
                         "entranceStrokeFragments",
                         byte[].class,
                         int.class,

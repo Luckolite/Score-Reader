@@ -22,7 +22,7 @@ public class FilledDownstemCoreTest {
     }
 
     private boolean completed() throws Exception {
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object seed = ctor.newInstance(80, 43, 57, 37, 43, 50f, 40f);

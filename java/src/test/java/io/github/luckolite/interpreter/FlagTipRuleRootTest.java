@@ -24,7 +24,7 @@ public class FlagTipRuleRootTest {
     }
 
     boolean flag(boolean up) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(100, 90, 110, 135, 145, 100f, 140f);

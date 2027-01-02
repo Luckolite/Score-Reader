@@ -45,7 +45,7 @@ public class VerifiedTieRuleOwnershipTest {
     }
 
     static boolean detect(Raster r, boolean frame) throws Exception {
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$TieFrame");
+        Class<?> type = OmrScoreInterpreter.TieFrame.class;
         var ctor = type.getDeclaredConstructor(StaffPitchTrack.class);
         ctor.setAccessible(true);
         Object ownership = frame ? ctor.newInstance(r.track) : null;
@@ -60,7 +60,7 @@ public class VerifiedTieRuleOwnershipTest {
                         int.class,
                         float.class,
                         float.class,
-                        Class.forName(OmrScoreInterpreter.class.getName() + "$Component"),
+                        OmrScoreInterpreter.Component.class,
                         int.class,
                         int.class,
                         boolean.class,

@@ -41,7 +41,7 @@ public class PairedFilledHeadsTest {
                 area += tipLabels;
             }
         }
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var stack = constructor.newInstance(area, 79, 101, first, last, 90f, 86.5f);

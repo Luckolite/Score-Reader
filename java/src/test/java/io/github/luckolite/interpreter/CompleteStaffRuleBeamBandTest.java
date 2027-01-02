@@ -36,7 +36,7 @@ public class CompleteStaffRuleBeamBandTest {
     }
 
     int bands() throws Exception {
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var c = sc.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var m =

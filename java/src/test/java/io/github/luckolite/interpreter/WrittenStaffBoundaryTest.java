@@ -70,7 +70,7 @@ public class WrittenStaffBoundaryTest {
     }
 
     @Test public void illustratedLedgerNoiseNeedsLocalInkSupport() throws Exception {
-        var stem = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var stem = OmrScoreInterpreter.Component.class;
         var head = stem.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
                 float.class, float.class);
         head.setAccessible(true);

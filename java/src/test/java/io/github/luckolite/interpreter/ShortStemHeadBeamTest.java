@@ -81,14 +81,14 @@ public class ShortStemHeadBeamTest {
     }
 
     int count(boolean up) throws Exception {
-        Class<?> hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> hc = OmrScoreInterpreter.Component.class;
         Constructor<?> ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head =
                 up
                         ? ctor.newInstance(330, 157, 181, 110, 128, 169f, 119f)
                         : ctor.newInstance(330, 138, 162, 151, 169, 150f, 160f);
-        Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> sc = OmrScoreInterpreter.Staff.class;
         Constructor<?> staffCtor = sc.getDeclaredConstructor(float.class, float.class, float.class);
         staffCtor.setAccessible(true);
         Object staff =

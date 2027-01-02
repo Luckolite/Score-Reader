@@ -263,8 +263,8 @@ public final class LocalAccidentalLineageOriginalTest {
             List<?> heads,
             boolean duplicate)
             throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        var candidate = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        var component = OmrScoreInterpreter.Component.class;
+        var candidate = OmrScoreInterpreter.AccidentalCandidate.class;
         var ctor = candidate.getDeclaredConstructor(component, byte.class);
         ctor.setAccessible(true);
         var candidates = new ArrayList<Object>();
@@ -337,7 +337,7 @@ public final class LocalAccidentalLineageOriginalTest {
 
     static Object component(List<Integer> pixels) throws Exception {
         var s = stats(pixels);
-        var cls = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var cls = OmrScoreInterpreter.Component.class;
         var ctor =
                 cls.getDeclaredConstructor(
                         int.class,

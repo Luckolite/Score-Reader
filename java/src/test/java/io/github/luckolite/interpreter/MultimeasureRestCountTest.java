@@ -78,11 +78,11 @@ public class MultimeasureRestCountTest {
 
     private boolean suppressed(float x, float y, int minX, int maxX, int minY, int maxY)
             throws Exception {
-        var ht = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ht = OmrScoreInterpreter.Component.class;
         var hc = ht.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var head = hc.newInstance(75, minX, maxX, minY, maxY, x, y);
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var staff = sc.newInstance(100f, 180f, 20f);

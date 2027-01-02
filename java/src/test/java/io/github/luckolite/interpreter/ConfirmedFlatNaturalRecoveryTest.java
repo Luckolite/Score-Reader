@@ -48,7 +48,7 @@ public final class ConfirmedFlatNaturalRecoveryTest {
     private record Query(Class<?> component, Object head, List<?> choices) {}
 
     private Query query() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var shape = type.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         shape.setAccessible(true);
@@ -67,7 +67,7 @@ public final class ConfirmedFlatNaturalRecoveryTest {
             count++;
         }
         var glyph = shape.newInstance(count, minX, maxX, minY, maxY, sumX / (float) count, sumY / (float) count);
-        var choice = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate")
+        var choice = OmrScoreInterpreter.AccidentalCandidate.class
                 .getDeclaredConstructor(type, byte.class);
         choice.setAccessible(true);
         return new Query(type, head, List.of(choice.newInstance(glyph, OmrMeasurePostProcessor.CLEF_OR_KEY)));

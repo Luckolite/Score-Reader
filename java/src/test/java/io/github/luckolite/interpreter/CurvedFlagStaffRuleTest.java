@@ -11,7 +11,7 @@ public class CurvedFlagStaffRuleTest {
     private final byte[] gray = new byte[w * h], labels = new byte[w * h];
 
     private boolean flag(boolean up) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(100, 99, 119, 49, 61, 110f, 55f);
@@ -53,7 +53,7 @@ public class CurvedFlagStaffRuleTest {
     }
 
     private int tipBelowRule() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(100, 82, 101, 131, 149, 92f, 140f);
@@ -176,7 +176,7 @@ public class CurvedFlagStaffRuleTest {
     }
 
     private boolean extendedLedgerFlag(byte[] original) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(210, 99, 121, 26, 42, 110f, 34f);

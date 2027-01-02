@@ -97,7 +97,7 @@ public final class LongLowerLedgerTieTest {
     }
 
     private static Object head(int x, int y) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         ctor.setAccessible(true);

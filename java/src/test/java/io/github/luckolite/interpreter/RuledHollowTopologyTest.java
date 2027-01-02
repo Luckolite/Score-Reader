@@ -32,7 +32,7 @@ public class RuledHollowTopologyTest {
                 for (int x = 38; x <= 39; x++) gray[y * w + x] = (byte) 255;
         if (rule) for (int x = 15; x <= 50; x++) gray[21 * w + x] = 0;
         if (leak) for (int y = top; y <= 18; y++) gray[y * w + 32] = (byte) 255;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(200, 25, 40, top, bottom, 32.5f, 21f);

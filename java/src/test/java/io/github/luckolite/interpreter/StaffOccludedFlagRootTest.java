@@ -27,7 +27,7 @@ public class StaffOccludedFlagRootTest {
     }
 
     boolean flag(boolean up) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ct = c.getDeclaredConstructors()[0];
         ct.setAccessible(true);
         int cy = up ? 145 : H - 1 - 145;

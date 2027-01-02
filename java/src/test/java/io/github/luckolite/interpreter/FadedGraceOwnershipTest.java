@@ -30,7 +30,7 @@ public class FadedGraceOwnershipTest {
 
     Object head(int cx, int cy, int halfW, int halfH, int area) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(
@@ -49,8 +49,8 @@ public class FadedGraceOwnershipTest {
 
     List<ScoreNoteEvent> mark(List<Object> heads, List<ScoreNoteEvent> src, String method, boolean withLabels)
             throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        var dc = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var hc = OmrScoreInterpreter.Component.class;
+        var dc = OmrScoreInterpreter.DetectedNote.class;
         var ctor = dc.getDeclaredConstructor(ScoreNoteEvent.class, hc, float.class);
         ctor.setAccessible(true);
         var detected = new ArrayList<>();
@@ -175,8 +175,8 @@ public class FadedGraceOwnershipTest {
 
     private List<ScoreNoteEvent> markTwoPlanes(String method, List<Object> heads,
             List<ScoreNoteEvent> notes, byte[] original) throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
-        var dc = Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote");
+        var hc = OmrScoreInterpreter.Component.class;
+        var dc = OmrScoreInterpreter.DetectedNote.class;
         var ctor = dc.getDeclaredConstructor(ScoreNoteEvent.class,hc,float.class);
         ctor.setAccessible(true);
         var observed = new ArrayList<>();
@@ -217,7 +217,7 @@ public class FadedGraceOwnershipTest {
         assertTrue(grace(prefix));
         assertEquals(1,prefix.stemDirection());
         var resolve = FilledHeadContours.class.getDeclaredMethod("resolveWrittenStem",
-                ScoreNoteEvent.class,int.class,Class.forName(OmrScoreInterpreter.class.getName()+"$TailChordAttack"));
+                ScoreNoteEvent.class,int.class,OmrScoreInterpreter.TailChordAttack.class);
         resolve.setAccessible(true);
         assertEquals(1,((ScoreNoteEvent)resolve.invoke(null,prefix,0,null)).stemDirection());
         assertEquals(-1,((ScoreNoteEvent)resolve.invoke(null,prefix,-1,null)).stemDirection());

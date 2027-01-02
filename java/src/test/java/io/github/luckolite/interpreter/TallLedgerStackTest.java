@@ -38,7 +38,7 @@ public final class TallLedgerStackTest {
     }
 
     private static boolean bare(byte[] gray, byte[] raw) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var heads = new java.util.ArrayList<>();

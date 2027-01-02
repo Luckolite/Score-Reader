@@ -44,14 +44,14 @@ public class OffsetSharpSpinesTest {
                     sy += y;
                 }
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(area, l, r, t, b, sx / (float) area, sy / (float) area);
     }
 
     private Object candidate(Object c) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        var type = OmrScoreInterpreter.AccidentalCandidate.class;
         var ctor = type.getDeclaredConstructor(c.getClass(), byte.class);
         ctor.setAccessible(true);
         return ctor.newInstance(c, (byte) 3);

@@ -14,8 +14,8 @@ public class LocalBeamStaffFrameTest {
 
     static {
         try {
-            ST = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
-            HC = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            ST = OmrScoreInterpreter.Staff.class;
+            HC = OmrScoreInterpreter.Component.class;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

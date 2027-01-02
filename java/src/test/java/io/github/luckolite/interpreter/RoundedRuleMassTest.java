@@ -39,7 +39,7 @@ public class RoundedRuleMassTest {
     }
 
     int count() throws Exception {
-        var s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var s = OmrScoreInterpreter.Staff.class;
         var c = s.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var staff = c.newInstance((float) TOP, (float) (TOP + 4 * G), (float) G);

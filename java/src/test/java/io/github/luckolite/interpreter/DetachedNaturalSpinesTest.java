@@ -13,8 +13,8 @@ public class DetachedNaturalSpinesTest {
 
     @Test
     public void separatedOffsetSpinesAndBothConnectorsOwnTheNatural() throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        Class<?> accidental = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        Class<?> component = OmrScoreInterpreter.Component.class;
+        Class<?> accidental = OmrScoreInterpreter.AccidentalCandidate.class;
         var make = component.getDeclaredConstructors()[0];
         var candidate = accidental.getDeclaredConstructors()[0];
         make.setAccessible(true);

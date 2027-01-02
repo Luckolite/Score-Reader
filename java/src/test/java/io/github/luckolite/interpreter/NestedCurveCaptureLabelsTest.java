@@ -31,7 +31,7 @@ public class NestedCurveCaptureLabelsTest {
     }
 
     byte[] clean(boolean retained) {
-        return BassRailContinuity.printedSlurLabels(
+        return CurvedStrokeExclusions.printedSlurLabels(
                 labels,
                 g,
                 W,

@@ -710,7 +710,7 @@ final class LedgerShaftOwnership {
                 || Float.isFinite(ledgerLineWithSingleWing(raw, width, height, head, head.centerY(), gap))) return false;
         var a = SingleShaftChords.directionalVoiceShaft(gray, width, height, head, gap, 1);
         var b = SingleShaftChords.directionalVoiceShaft(raw, width, height, head, gap, 1);
-        return FloatingTremoloPairs.corroboratesVoiceShaft(a, b, gap) && Math.abs(b[0] - head.minX()) <= .24f * gap
+        return SharedVoiceStems.corroboratesVoiceShaft(a, b, gap) && Math.abs(b[0] - head.minX()) <= .24f * gap
                 && Math.min(a[1], b[1]) >= bottom - 2.8f * gap;
     }
 

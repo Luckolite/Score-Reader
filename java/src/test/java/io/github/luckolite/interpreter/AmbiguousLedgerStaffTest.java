@@ -20,7 +20,10 @@ public class AmbiguousLedgerStaffTest {
     }
 
     private static Object call(String name, Object... args) throws Exception {
-        for (var m : ScoreMethodLookup.in(RegionalPitchFrames.class, StaffHeadAssignment.class, UpperLedgerChains.class).getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(
+                RegionalPitchFrames.class,
+                StaffHeadAssignment.class,
+                UpperLedgerChains.class).getDeclaredMethods())
             if (m.getName().equals(name) && m.getParameterCount() == args.length) {
                 m.setAccessible(true);
                 return m.invoke(null, args);

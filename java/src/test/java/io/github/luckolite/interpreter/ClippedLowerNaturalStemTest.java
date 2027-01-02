@@ -14,7 +14,7 @@ public class ClippedLowerNaturalStemTest {
 
     @Test
     public void pairedOffsetStemExtendsBelowTheFlatShapedMask() throws Exception {
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(350,135,155,89,111,145f,100f);

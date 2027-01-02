@@ -41,7 +41,7 @@ public final class PairedStaccatoAugmentationTest {
         stem(gray, 120 - 9 * direction, first, orientedY(181, direction));
         stem(gray, 162 - 9 * direction, next, orientedY(183, direction));
 
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         Constructor<?> box =
                 component.getDeclaredConstructor(
                         int.class,
@@ -111,7 +111,7 @@ public final class PairedStaccatoAugmentationTest {
         for (int y : new int[]{65, 77})
             for (int row = y; row < y + 8; row++)
                 Arrays.fill(raw, row * WIDTH + 128, row * WIDTH + 161, (byte) 20);
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var box = component.getDeclaredConstructors()[0];
         box.setAccessible(true);
         Object head = body(box, 120, 144, 9, 8, 228);

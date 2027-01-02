@@ -99,7 +99,7 @@ public final class FollowingSoloLedgerPitchTest {
         var upper = new OmrScoreInterpreter.Staff(66, 130, GAP);
         var lower = new OmrScoreInterpreter.Staff(261, 325, GAP);
         var rows = java.util.List.of(upper, lower);
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var note = constructor.newInstance(250, X - 10, X + 10, Y - 8, Y + 8, (float) X, (float) Y);

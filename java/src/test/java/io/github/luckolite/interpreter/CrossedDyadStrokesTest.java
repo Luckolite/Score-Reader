@@ -119,10 +119,10 @@ public final class CrossedDyadStrokesTest {
         for (int line=30; line<=90; line+=15) Arrays.fill(ink,line*WIDTH,line*WIDTH+WIDTH,(byte)20);
         for (int line : new int[]{105,120}) Arrays.fill(ink,line*WIDTH+49,line*WIDTH+82,(byte)20);
         var raw=ink.clone();
-        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var component=OmrScoreInterpreter.Component.class;
         var create=component.getDeclaredConstructors()[0];
         create.setAccessible(true);
-        var note=Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote");
+        var note=OmrScoreInterpreter.DetectedNote.class;
         var detect=note.getDeclaredConstructors()[0];
         detect.setAccessible(true);
         var a=detect.newInstance(new ScoreNoteEvent(0,.3f,0,0,1,.5f,false,0,0),
@@ -146,7 +146,7 @@ public final class CrossedDyadStrokesTest {
     }
 
     private boolean separate(byte[] raw, int markX) throws Exception {
-        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var component=OmrScoreInterpreter.Component.class;
         var create=component.getDeclaredConstructors()[0];
         create.setAccessible(true);
         var mark=create.newInstance(136, markX-7, markX+7, TOP, bottom, (float)markX, (TOP+bottom)*.5f);
@@ -178,7 +178,7 @@ public final class CrossedDyadStrokesTest {
             Arrays.fill(ink,(80+j)*WIDTH+58,(80+j)*WIDTH+75,(byte)20);
             Arrays.fill(ink,(129+j)*WIDTH+63,(129+j)*WIDTH+80,(byte)20);
         }
-        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var component=OmrScoreInterpreter.Component.class;
         var create=component.getDeclaredConstructors()[0];
         create.setAccessible(true);
         var upper=create.newInstance(221,58,74,74,86,66f,80f);
@@ -350,7 +350,7 @@ public final class CrossedDyadStrokesTest {
     }
 
     private int sibling(byte[] ink, byte[] raw, byte[] labels, boolean shared) throws Exception {
-        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var component=OmrScoreInterpreter.Component.class;
         var create=component.getDeclaredConstructors()[0];
         create.setAccessible(true);
         Object high=create.newInstance(194,56,74,62,76,65f,70f);
@@ -383,7 +383,7 @@ public final class CrossedDyadStrokesTest {
     }
 
     private boolean tip(byte[] raw, int count) throws Exception {
-        var component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var component=OmrScoreInterpreter.Component.class;
         var create=component.getDeclaredConstructors()[0];
         create.setAccessible(true);
         var mark=create.newInstance(110,72,84,46,58,78f,52f);

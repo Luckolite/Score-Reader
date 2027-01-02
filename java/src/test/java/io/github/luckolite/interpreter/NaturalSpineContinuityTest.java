@@ -29,12 +29,12 @@ public class NaturalSpineContinuityTest {
                     y1 = Math.max(y1, y);
                 }
         var component =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         component.setAccessible(true);
         Object c =
                 component.newInstance(area, x0, x1, y0, y1, sx / (float) area, sy / (float) area);
-        var candidate = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        var candidate = OmrScoreInterpreter.AccidentalCandidate.class;
         var ctor = candidate.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var method =

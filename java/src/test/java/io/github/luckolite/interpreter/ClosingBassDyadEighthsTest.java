@@ -14,8 +14,8 @@ public class ClosingBassDyadEighthsTest {
 
     @Test
     public void sharedClosingRailCorrectsOnlyTheExtraBeamWithOrWithoutAnOpeningEighth() throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        Class<?> detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        Class<?> component = OmrScoreInterpreter.Component.class;
+        Class<?> detected = OmrScoreInterpreter.DetectedNote.class;
         var head = component.getDeclaredConstructors()[0];
         var detection = detected.getDeclaredConstructors()[0];
         head.setAccessible(true);
@@ -94,8 +94,8 @@ public class ClosingBassDyadEighthsTest {
 
     @Test
     public void pairedRailRepairsSplitValueWithClippedNeighborMask() throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        Class<?> detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        Class<?> component = OmrScoreInterpreter.Component.class;
+        Class<?> detected = OmrScoreInterpreter.DetectedNote.class;
         var head = component.getDeclaredConstructors()[0];
         var detection = detected.getDeclaredConstructors()[0];
         head.setAccessible(true);
@@ -162,8 +162,8 @@ public class ClosingBassDyadEighthsTest {
 
     @Test
     public void mixedDurationDyadsNeedThreeAttachedShaftsOnShadedPaper() throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        Class<?> detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        Class<?> component = OmrScoreInterpreter.Component.class;
+        Class<?> detected = OmrScoreInterpreter.DetectedNote.class;
         var head = component.getDeclaredConstructors()[0];
         var detection = detected.getDeclaredConstructors()[0];
         head.setAccessible(true);

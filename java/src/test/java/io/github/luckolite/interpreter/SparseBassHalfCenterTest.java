@@ -37,7 +37,7 @@ public class SparseBassHalfCenterTest {
         if (semantic) for (int y = Y + 2; y <= Y + 9; y++)
             Arrays.fill(labels, y * WIDTH + X + 2, y * WIDTH + X + 14, OmrMeasurePostProcessor.NOTEHEAD);
         byte[] raw = draw(originalPocket, originalStem), analysis = draw(true, true);
-        Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staff = OmrScoreInterpreter.Staff.class;
         var ctor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         Object lower = ctor.newInstance((float) (BOTTOM - 4 * GAP), (float) (BOTTOM + 3), (float) GAP);

@@ -56,13 +56,13 @@ final class OmrScoreInterpreter {
         if (BeamedFlatBarline.multipleStaves(techniqueGeometry(staffs), bar, height))
             return new Analysis(List.of(), List.of());
         return PageNoteAnalysis.analyzeDetectedStaffs(labels, gray, width, height, measures, annotationGray,
-                new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024), List.of(), staffs, null);
+                RawCourtesyBudget.forPage(), List.of(), staffs, null);
     }
 
     static Analysis analyze(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures) {
         return analyze(labels, gray, width, height, measures,
-                new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024));
+                RawCourtesyBudget.forPage());
     }
 
     static Analysis analyze(
@@ -75,14 +75,14 @@ final class OmrScoreInterpreter {
                 height,
                 measures,
                 annotationGray,
-                new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024));
+                RawCourtesyBudget.forPage());
     }
 
     static Analysis analyze(
             byte[] labels, byte[] gray, int width, int height, List<MeasureRegion> measures,
             byte[] annotationGray, List<MeasureRegion> rejectedLedgerRows) {
         return analyze(labels, gray, width, height, measures, annotationGray,
-                new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024), rejectedLedgerRows);
+                RawCourtesyBudget.forPage(), rejectedLedgerRows);
     }
 
     record Analysis(
@@ -226,7 +226,7 @@ final class OmrScoreInterpreter {
                 : MixedStaffBrace.prove(selectedFrames, physicalStaffs, measures, annotationGray, gray, width, height);
         var score = measures.isEmpty() ? new Analysis(List.of(), List.of())
                 : PageNoteAnalysis.analyzeDetectedStaffs(labels, gray, width, height, measures, annotationGray,
-                        new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024), rejectedLedgerRows, staffs, preview, tieBraces);
+                        RawCourtesyBudget.forPage(), rejectedLedgerRows, staffs, preview, tieBraces);
         return new PageAnalysis(score, physicalStaffs, tieBraces);
     }
 
@@ -453,6 +453,10 @@ final class OmrScoreInterpreter {
             this.byteLimit = byteLimit;
         }
 
+        static RawCourtesyBudget forPage() {
+            return new RawCourtesyBudget(64_000_000L, 16L * 1024 * 1024);
+        }
+
         static RawCourtesyBudget unavailable() {
             return new RawCourtesyBudget(0, 0);
         }
@@ -466,97 +470,6 @@ final class OmrScoreInterpreter {
             workUsed += work;
             bytesUsed += bytes;
             return true;
-        }
-    }
-
-    /** The private mask is produced once by exact-component retention and never escapes. */
-    record CourtesyNaturalBody(
-            Component component,
-            byte[] ink,
-            int width,
-            int left,
-            int top,
-            byte[] heads,
-            float pitchY) {
-        // A model island belongs to the complete raw glyph only if the WHOLE
-        // island is contained by that body and intersects its retained literal ink.
-        // The one-pixel exterior proves the island was not clipped by this crop.
-        CourtesyNaturalBody withHeadOwnership(byte[] labels, int pageWidth, int pageHeight) {
-            int x0 = Math.max(0, component.minX - 1), y0 = Math.max(0, component.minY - 1);
-            int x1 = Math.min(pageWidth - 1, component.maxX + 1);
-            int y1 = Math.min(pageHeight - 1, component.maxY + 1);
-            int w = x1 - x0 + 1, h = y1 - y0 + 1;
-            boolean[] seen = new boolean[w * h];
-            int[] queue = new int[w * h];
-            byte[] owned = new byte[ink.length];
-            for (int at = 0; at < seen.length; at++) {
-                if (seen[at]
-                        || labels[(y0 + at / w) * pageWidth + x0 + at % w]
-                                != OmrMeasurePostProcessor.NOTEHEAD) continue;
-                int count = 1;
-                queue[0] = at;
-                seen[at] = true;
-                boolean contained = true, overlap = false;
-                for (int i = 0; i < count; i++) {
-                    int local = queue[i], x = local % w, y = local / w;
-                    int gx = x0 + x, gy = y0 + y;
-                    if (gx < component.minX
-                            || gx > component.maxX
-                            || gy < component.minY
-                            || gy > component.maxY) contained = false;
-                    if (owns(gx, gy)) overlap = true;
-                    for (int yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++)
-                        for (int xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) {
-                            int next = yy * w + xx;
-                            if (!seen[next]
-                                    && labels[(y0 + yy) * pageWidth + x0 + xx]
-                                            == OmrMeasurePostProcessor.NOTEHEAD) {
-                                seen[next] = true;
-                                queue[count++] = next;
-                            }
-                        }
-                }
-                if (contained && overlap)
-                    for (int i = 0; i < count; i++) {
-                        int local = queue[i], gx = x0 + local % w, gy = y0 + local / w;
-                        owned[(gy - top) * width + gx - left] = 1;
-                    }
-            }
-            return new CourtesyNaturalBody(component, ink, width, left, top, owned, pitchY);
-        }
-
-        boolean ownsSeed(
-                AccidentalCandidate seed, byte[] labels, int pageWidth, RawCourtesyBudget budget) {
-            Component c = seed.component;
-            if (c.minX < component.minX
-                    || c.maxX > component.maxX
-                    || c.minY < component.minY
-                    || c.maxY > component.maxY) return false;
-            long area = (long) (c.maxX - c.minX + 1) * (c.maxY - c.minY + 1);
-            if (budget == null || !budget.prepay(8 * area + 32, 0)) return false;
-            for (int y = c.minY; y <= c.maxY; y++)
-                for (int x = c.minX; x <= c.maxX; x++)
-                    if (seed.matches(labels[y * pageWidth + x]) && owns(x, y)) return true;
-            return false;
-        }
-
-        boolean ownsHead(int x, int y) {
-            int xx = x - left, yy = y - top;
-            return xx >= 0
-                    && xx < width
-                    && yy >= 0
-                    && yy < ink.length / width
-                    && heads != null
-                    && heads[yy * width + xx] != 0;
-        }
-
-        boolean owns(int x, int y) {
-            int xx = x - left, yy = y - top;
-            return xx >= 0
-                    && xx < width
-                    && yy >= 0
-                    && yy < ink.length / width
-                    && ink[yy * width + xx] != 0;
         }
     }
 
@@ -597,8 +510,6 @@ final class OmrScoreInterpreter {
     record CompactSecondTriad(List<Component> heads, int stemDirection) {}
 
     record TailChordAttack(int beams, float x) {}
-
-    record LinkedThird(Component parent, int[] axis) {}
 
     // Opposed voices can put an upper head left of a shaft and a lower one right.
     // A single duration for the connected mask would erase one voice's rhythm.
@@ -658,21 +569,11 @@ final class OmrScoreInterpreter {
         }
     }
 
-    record ParallelRows(float top, float gap) {}
-
     record CompactGraceRail(float left, float right, int y, float gap) {}
-
-    record BassBeamStrip(int top, int bottom) {}
 
     record CurvedExitHeads(List<Component> heads, List<CurvedExitInk.Mark> marks) {}
 
     record HollowChordBody(Component head, Component dot, int[] stem, float score) {}
-
-    record OpeningBassFlagChord(Component lower, Component middle, Component upper) {}
-
-    record OpeningBassFlagHead(float attackX, int step) {}
-
-    record DisplacedLedgerHalf(Component lower, float ledger) {}
 
     static final class WrittenAccidentalChoice {
         private final int accidental;
@@ -762,18 +663,9 @@ final class OmrScoreInterpreter {
 
     record NaturalCorners(int left, int right, int top, int bottom) {}
 
-    record MixedOctaveSign(int accidental, Component glyph) {}
-
-    record AccidentalInk(
-            byte[] labels, int width, int height, AccidentalCandidate candidate) {}
-
-    record UpperLedgerLadder(List<Float> rows, int step) {}
-
     record SplitThirdFrame(float[] phase, RecoveredStaffHead owner) {}
 
     record RecoveredStaffHead(Staff staff, MeasureRegion measure, float[] phase) {}
-
-    record RegionalRail(float x, float floor, float gap, float nominal) {}
 
     static final class RegionalPitchBudget {
         // Use the bounded reserve for each row's first two nine-position windows.
@@ -791,17 +683,6 @@ final class OmrScoreInterpreter {
             if (shared == 0) return false;
             shared--;
             return true;
-        }
-    }
-
-    static final class RegionalPitchFrame {
-        final SelectedMeasureOrigins.PhysicalMember physical;
-        final RegionalPitchBudget budget;
-        final java.util.Map<Integer, List<RegionalRail>> samples = new java.util.HashMap<>();
-
-        RegionalPitchFrame(SelectedMeasureOrigins.PhysicalMember physical, RegionalPitchBudget budget) {
-            this.physical = physical;
-            this.budget = budget;
         }
     }
 
@@ -1033,7 +914,7 @@ final class OmrScoreInterpreter {
         IdentityHashMap<MeasureRegion,Boolean> producedRegions;
         SelectedMeasureOrigins.RegisteredPitch registeredPitch;
         SelectedMeasureOrigins.RegisteredPitch verifiedSuffix;
-        RegionalPitchFrame regionalPitchFrame;
+        RegionalPitchFrames.RegionalPitchFrame regionalPitchFrame;
         ClippedStaffFrame.Frame clipped;
         StaffPitchTrack sharedRuleTrack;
         boolean sharedRuleTrackChecked;

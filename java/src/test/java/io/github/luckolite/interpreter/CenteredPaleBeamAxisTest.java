@@ -25,10 +25,10 @@ public class CenteredPaleBeamAxisTest {
     }
 
     private Object detect(String method, boolean endpoint) throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         Object head = ctor.newInstance(180, 90, 112, 144, 156, 100f, 150f);

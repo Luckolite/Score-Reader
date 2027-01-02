@@ -30,7 +30,7 @@ public class DisplacedHalfPairTest {
     }
 
     @Test public void sparseRepairRequiresIndependentHollowOwnersOnBothPlanes() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object joined = ctor.newInstance(736, 36, 84, 50, 80, 60f, 65f);
@@ -46,7 +46,7 @@ public class DisplacedHalfPairTest {
     }
 
     @Test public void bothHollowCoresAndOneCentralStemProveTheHalfValue() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object a = ctor.newInstance(368, 36, 59, 60, 80, 48f, 70f);

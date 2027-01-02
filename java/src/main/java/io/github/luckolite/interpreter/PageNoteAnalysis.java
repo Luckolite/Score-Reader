@@ -4,11 +4,11 @@ package io.github.luckolite.interpreter;
 
 import static io.github.luckolite.interpreter.BeamCountEvidence.detectBeamCount;
 import static io.github.luckolite.interpreter.ComponentExtraction.componentAuthenticationBudget;
-import static io.github.luckolite.interpreter.FloatingTremoloPairs.anotherHeadOwnsVoiceShaft;
-import static io.github.luckolite.interpreter.FloatingTremoloPairs.bareVoiceTip;
-import static io.github.luckolite.interpreter.FloatingTremoloPairs.sharedBeamTouchesHead;
+import static io.github.luckolite.interpreter.SharedVoiceStems.anotherHeadOwnsVoiceShaft;
+import static io.github.luckolite.interpreter.SharedVoiceStems.bareVoiceTip;
+import static io.github.luckolite.interpreter.SharedVoiceStems.sharedBeamTouchesHead;
 import static io.github.luckolite.interpreter.HollowHeadEvidence.hasOpenCenter;
-import static io.github.luckolite.interpreter.PrintedTremoloOwnership.recordBeamRepair;
+import static io.github.luckolite.interpreter.TerminalBeamRecovery.recordBeamRepair;
 import static io.github.luckolite.interpreter.SingleShaftChords.directionalVoiceShaft;
 import static io.github.luckolite.interpreter.StaffHeadAssignment.nearestHeadStaff;
 import static io.github.luckolite.interpreter.StaffHeadAssignment.staffForHead;
@@ -42,6 +42,7 @@ final class PageNoteAnalysis {
                 rejectedLedgerRows, staffs, preview, tieBraces).read();
     }
 
+    // Inputs are shared with each HeadReading for this page only.
     final byte[] labels;
     final byte[] gray;
     final int width;
@@ -53,6 +54,8 @@ final class PageNoteAnalysis {
     final List<Staff> staffs;
     private final DecodePreview preview;
     private final List<MixedStaffBrace.SystemPair> tieBraces;
+
+    // Component identity distinguishes separate attacks even when bounds coincide.
     private IdentityHashMap<Component,RestFigureOrigins.HeadOrigin> restHeadOrigins;
     ExactComponentMembers.Collector memberCollector;
     private ExactComponentMembers.CollectorPair members;
@@ -79,6 +82,8 @@ final class PageNoteAnalysis {
     IdentityHashMap<Component,Integer> unlabelledHalfShafts;
     IdentityHashMap<Component,Boolean> sharedLedgerBodies;
     IdentityHashMap<Component,Boolean> sharedUpperLedgerRails;
+
+    // Symbol masks and recovered candidates used by the later pitch and rhythm passes.
     private ExactComponentMembers.Collector symbolMembers;
     ExactComponentMembers.Collector clefKeyMembers;
     List<Component> symbolComponents;
@@ -977,7 +982,7 @@ final class PageNoteAnalysis {
                                 gray, width, height, head.minX(), head.minY(), head.maxX(), head.maxY()));
         headerGlyphs = clefOrKeyComponents;
         crossingMeterHeads = new HashMap<Component, Component>();
-        PrintedTremoloOwnership.removeMeterFragments(notationHeads, staffs, measures, headerGlyphs, crossingMeterHeads, physicalSplitCache,
+        HeaderMeterExclusions.removeMeterFragments(notationHeads, staffs, measures, headerGlyphs, crossingMeterHeads, physicalSplitCache,
                 labels, gray, annotationGray, width, height);
         splitHeader = FragmentedHeadRecovery.reservePrintedHeaders(notationHeads, rawHeadComponents, headerGlyphs,
                 symbolComponents, staffs, measures, labels, gray, annotationGray, width, height);
@@ -1048,7 +1053,7 @@ final class PageNoteAnalysis {
                 }
             }
             if (staff != null && LedgerSpaceOwnership.plausibleHead(head, staff.gap)) {
-                if (BassRailContinuity.ownedByCurvedStroke(gray, annotationGray, width, height, head, staff, headComponents))
+                if (CurvedStrokeExclusions.ownedByCurvedStroke(gray, annotationGray, width, height, head, staff, headComponents))
                     rejectedSlurHeads.add(head);
                 else heads.add(head);
             } else if (staff != null && staff.count == 1 && staff.gap >= 12
@@ -1232,8 +1237,8 @@ final class PageNoteAnalysis {
         beamLabels = BeamJunctionOwnership.withoutBeamHeadIslands(labels, width, rejectedBeamHeads);
         heads.removeAll(BeamMaskEvidence.ownedDyadRailMasks(gray, width, height, heads, staffs));
         curvedEntranceOwners = new java.util.HashSet<Component>();
-        heads.removeAll(BassRailContinuity.entranceStrokeFragments(gray, width, height, heads, staffs, curvedEntranceOwners));
-        curvedExits = BassRailContinuity.curvedExitHeadFragments(labels, gray, width, height, heads, staffs);
+        heads.removeAll(CurvedStrokeExclusions.entranceStrokeFragments(gray, width, height, heads, staffs, curvedEntranceOwners));
+        curvedExits = CurvedStrokeExclusions.curvedExitHeadFragments(labels, gray, width, height, heads, staffs);
         heads.removeAll(curvedExits.heads());
         List<Component> shortTies = LedgerHeadRecovery.shortTieBowlHeads(labels, gray, width, height, heads, staffs);
         shortTies.addAll(LedgerHeadRecovery.graceSlurHeads(gray, width, height, heads, staffs));
@@ -1691,7 +1696,7 @@ final class PageNoteAnalysis {
                 head ->
                         HeaderMeterInk.isHeaderMeterDigit(
                                 labels, gray, width, height, head, staffs, headerGlyphs)
-                                && !PrintedTremoloOwnership.flaggedSecond(labels, gray, annotationGray, width, height, head, staffs));
+                                && !HeaderMeterExclusions.flaggedSecond(labels, gray, annotationGray, width, height, head, staffs));
         List<PlayingTechniqueDetector.Staff> directionStaffs = new ArrayList<>();
         for (Staff staff : staffs)
             directionStaffs.add(
@@ -1932,8 +1937,8 @@ final class PageNoteAnalysis {
                     ? new DetectedNote(note.event().withBeamAndStem(2, note.event().stemDirection()),
                             note.head(), note.staffGap())
                     : note);
-        PrintedTremoloOwnership.removeSustainedRuleAliases(detected, gray, annotationGray, width, height);
-        PrintedTremoloOwnership.removeOpeningHeaderFragments(detected, measures, staffs, annotationGray == null ? gray : annotationGray,
+        HeaderMeterExclusions.removeSustainedRuleAliases(detected, gray, annotationGray, width, height);
+        HeaderMeterExclusions.removeOpeningHeaderFragments(detected, measures, staffs, annotationGray == null ? gray : annotationGray,
                 width, height);
         WrittenAccidentalSelection.removeOwnedSharpFragments(detected, writtenAccidentalChoices, labels, gray, width);
         WrittenAccidentalSelection.resolveNeighborAccidentals(detected, writtenAccidentalChoices, labels, gray, annotationGray, width, height);
@@ -2196,7 +2201,7 @@ final class PageNoteAnalysis {
                             staff.count,
                             restTrack));
         }
-        rests = FloatingTremoloPairs.detectOwnedRests(labels, gray, annotationGray, width, height, measures, staffs, restStaffs, result, joined, restHeadOrigins);
+        rests = RestPlacement.detectOwnedRests(labels, gray, annotationGray, width, height, measures, staffs, restStaffs, result, joined, restHeadOrigins);
         // Small stemless model heads can be augmentation dots of an independently
         // recognized rest. Re-read those dots without letting the mistaken head
         // claim ownership, but require the same rest to have survived the first pass.
@@ -2248,8 +2253,8 @@ final class PageNoteAnalysis {
                             height,
                             measures,
                             restStaffs,
-                            FloatingTremoloPairs.restOriginNotes(owners, joined, restHeadOrigins),
-                            FloatingTremoloPairs.rawWholeRestDirections(
+                            RestPlacement.restOriginNotes(owners, joined, restHeadOrigins),
+                            RestPlacement.rawWholeRestDirections(
                                     owners,
                                     joined,
                                     staffs,
@@ -2424,7 +2429,7 @@ final class PageNoteAnalysis {
                     result.remove(note.event());
                     heads.remove(note.head());
                 }
-                rests = FloatingTremoloPairs.detectOwnedRests(labels, gray, annotationGray, width, height, measures, staffs, restStaffs, result, joined, restHeadOrigins);
+                rests = RestPlacement.detectOwnedRests(labels, gray, annotationGray, width, height, measures, staffs, restStaffs, result, joined, restHeadOrigins);
             }
         }
     }
@@ -3063,7 +3068,7 @@ final class PageNoteAnalysis {
                         keyChanges,
                         printedAccidental);
         tiedNotes =
-                FloatingTremoloPairs.markBoundaryTieEvidence(
+                BoundaryTieAnalysis.markBoundaryTieEvidence(
                         tieLabels, tieGray, width, height, joined, finalNotes, measures.size());
         voicedNotes = new ArrayList<>();
         for (int i = 0; i < tiedNotes.size(); i++) {
@@ -3111,7 +3116,7 @@ final class PageNoteAnalysis {
             voicedNotes.add(FilledHeadContours.resolveWrittenStem(tiedNotes.get(i), printedDirection, sharedTailBeams.get(printed.head())));
         }
         NoteArticulationDetector.recoverShaftMarks(voicedNotes, anchors, gray, annotationGray, width, height);
-        BassRailContinuity.restoreSlashedDyads(joined, voicedNotes, labels, gray, width, height);
+        SlashedDyadRecovery.restoreSlashedDyads(joined, voicedNotes, labels, gray, width, height);
         for (var repaired : LedgerSpaceOwnership.restoreOpposedHollowValues(joined, voicedNotes, gray, annotationGray, width, height)) {
             var facts = new ArrayList<>(printedValueAdmissions.getOrDefault(repaired, List.of()));
             facts.add("OPPOSED_HOLLOW_HALF");
@@ -3154,17 +3159,17 @@ final class PageNoteAnalysis {
             recordBeamRepair(printedValueAdmissions, printedValueRoutes, repaired,
                     "OWNED_INCLINED_BASS_CHORD_EIGHTHS", 1);
         }
-        for (var repaired : PrintedTremoloOwnership.recoverConvergingTerminalUpstemBeams(
+        for (var repaired : TerminalBeamRecovery.recoverConvergingTerminalUpstemBeams(
                 joined, voicedNotes, gray, annotationGray, width, height)) {
             recordBeamRepair(printedValueAdmissions, printedValueRoutes, repaired,
                     "OWNED_CONVERGING_TERMINAL_DOUBLE_RAIL", 2);
         }
-        for (var repaired : PrintedTremoloOwnership.recoverNarrowedSeamTerminalQuartets(
+        for (var repaired : TerminalBeamRecovery.recoverNarrowedSeamTerminalQuartets(
                 joined, voicedNotes, gray, annotationGray, width, height)) {
             recordBeamRepair(printedValueAdmissions, printedValueRoutes, repaired,
                     "OWNED_CLOSED_NARROW_SEAM_QUARTET", 2);
         }
-        for (var repaired : PrintedTremoloOwnership.recoverInterruptedTerminalDoubleBeams(
+        for (var repaired : TerminalBeamRecovery.recoverInterruptedTerminalDoubleBeams(
                 joined, voicedNotes, staffs, labels, gray, annotationGray, width, height)) {
             recordBeamRepair(printedValueAdmissions, printedValueRoutes, repaired,
                     "OWNED_INTERRUPTED_TERMINAL_DOUBLE_BEAM", 2);
@@ -3325,7 +3330,7 @@ final class PageNoteAnalysis {
             var n = voicedNotes.get(i);
             var printed = joined.get(i);
             if (sharedFlaggedLedgers.contains(printed.head())
-                    || FloatingTremoloPairs.sharedDottedFlagAndDoubleBeam(n, printed, labels, gray, voiceSource,
+                    || SharedVoiceStems.sharedDottedFlagAndDoubleBeam(n, printed, labels, gray, voiceSource,
                     width, height, staffs)) {
                 if (sharedFlaggedLedgers.contains(printed.head()))
                     n = n.withArticulations(NoteOrnament.withTremolo(n.articulations(), 0));
@@ -3350,14 +3355,14 @@ final class PageNoteAnalysis {
                     || n.articulations() != 0 && !markedSharedHead
                     || n.crossStaffBeam()) continue;
             if (n.beamCount() < 1) {
-                if (FloatingTremoloPairs.sharedChordQuarter(voicedNotes, joined, i, gray, voiceSource, width, height)) {
+                if (SharedVoiceStems.sharedChordQuarter(voicedNotes, joined, i, gray, voiceSource, width, height)) {
                     voicedNotes.set(i, n.withStemDirection(1));
                     voicedNotes.add(n.withStemDirection(-1));
                     clockFinalHeads.add(printed.head());
                 }
                 continue;
             }
-            if (FloatingTremoloPairs.sharedOpeningFlagAndDoubleBeam(n, printed, joined, gray, voiceSource, width, height)) {
+            if (SharedVoiceStems.sharedOpeningFlagAndDoubleBeam(n, printed, joined, gray, voiceSource, width, height)) {
                 voicedNotes.set(i, n.withBeamDotsAndStem(2, 0, -1, 0));
                 voicedNotes.add(n.withBeamDotsAndStem(0, 0, 1, .5f));
                 clockFinalHeads.add(printed.head());
@@ -3398,17 +3403,17 @@ final class PageNoteAnalysis {
             if (Math.min(upBeams, downBeams) == 1) continue;
             boolean rescuedInclinedUpstem = missingInclinedShaft && rawUp != null && rawDown != null
                     && sharedBeamTouchesHead(voiceSource, width, height, h, frame, gap, rawUp)
-                    && FloatingTremoloPairs.sharedUpstemReachesBeam(gray, width, height, h, frame, gap, up, rawUp)
+                    && SharedVoiceStems.sharedUpstemReachesBeam(gray, width, height, h, frame, gap, up, rawUp)
                     && detectBeamCount(labels, gray, width, height, h, frame, false, false, rawUp) == 1
-                    && FloatingTremoloPairs.bareVoiceTipBelowRule(gray, width, height, frame, gap, down)
-                    && FloatingTremoloPairs.narrowFadingVoiceTip(voiceSource, width, height, h, gap, rawDown);
+                    && SharedVoiceStems.bareVoiceTipBelowRule(gray, width, height, frame, gap, down)
+                    && SharedVoiceStems.narrowFadingVoiceTip(voiceSource, width, height, h, gap, rawDown);
             if (rescuedInclinedUpstem) {
                 up = rawUp;
                 upBeams = 1;
             } else if (missingInclinedShaft) {
                 continue;
             }
-            if (!FloatingTremoloPairs.corroboratesVoiceShaft(up, rawUp, gap) || !FloatingTremoloPairs.corroboratesVoiceShaft(down, rawDown, gap)
+            if (!SharedVoiceStems.corroboratesVoiceShaft(up, rawUp, gap) || !SharedVoiceStems.corroboratesVoiceShaft(down, rawDown, gap)
                     || voiceSource != gray
                             && (upBeams != detectBeamCount(labels, voiceSource, width, height, h, frame,
                                         false, false, rawUp)
@@ -3425,8 +3430,8 @@ final class PageNoteAnalysis {
                     && !(upBeams == 1 && voiceSource != gray
                             && sharedBeamTouchesHead(gray, width, height, h, frame, gap, up)
                             && sharedBeamTouchesHead(voiceSource, width, height, h, frame, gap, rawUp)
-                            && FloatingTremoloPairs.narrowFadingVoiceTip(gray, width, height, h, gap, down)
-                            && FloatingTremoloPairs.narrowFadingVoiceTip(voiceSource, width, height, h, gap, rawDown))) continue;
+                            && SharedVoiceStems.narrowFadingVoiceTip(gray, width, height, h, gap, down)
+                            && SharedVoiceStems.narrowFadingVoiceTip(voiceSource, width, height, h, gap, rawDown))) continue;
             if ((upBeams == 0) != (downBeams == 0)) {
                 int[] beamed = upBeams > 0 ? up : down;
                 int[] rawBeamed = upBeams > 0 ? rawUp : rawDown;
@@ -3724,4 +3729,6 @@ final class PageNoteAnalysis {
     }
 
     record CrossHeadIdentity(int x, int y, int staffIndex, int staffCount) {}
+
+    record OpeningBassFlagHead(float attackX, int step) {}
 }

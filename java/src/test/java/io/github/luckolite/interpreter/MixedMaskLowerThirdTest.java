@@ -52,7 +52,7 @@ public class MixedMaskLowerThirdTest {
             Arrays.fill(gray, y * WIDTH + X + 8, y * WIDTH + X + 11, (byte) 0);
             Arrays.fill(labels, y * WIDTH + X + 8, y * WIDTH + X + 11, OmrMeasurePostProcessor.STEM_OR_REST);
         }
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var heads = new ArrayList<>();
@@ -95,7 +95,7 @@ public class MixedMaskLowerThirdTest {
             for (int x = X - 10; x <= X + 10; x++)
                 labels[y * WIDTH + x] = split && x < X
                         ? OmrMeasurePostProcessor.CLEF_OR_KEY : OmrMeasurePostProcessor.SYMBOL;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var heads = new ArrayList<>();

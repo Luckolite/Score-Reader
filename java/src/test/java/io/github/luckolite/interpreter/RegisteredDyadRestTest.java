@@ -411,10 +411,10 @@ public final class RegisteredDyadRestTest {
     private Object candidate(int x, int y, int step, int stem, boolean tied, int direction) throws Exception {
         var note = new ScoreNoteEvent(0, x / (float) W, step, 0, 1, y / (float) H, tied)
                 .withBeamAndStem(stem, direction, stem == 0 ? 1 : 0);
-        var head = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var head = OmrScoreInterpreter.Component.class;
         var component = head.getDeclaredConstructors()[0];
         component.setAccessible(true);
-        var wrap = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+        var wrap = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructor(ScoreNoteEvent.class, head, float.class);
         wrap.setAccessible(true);
         return wrap.newInstance(note, component.newInstance(35, x - 4, x + 4, y - 3, y + 3, (float) x, (float) y), (float) GAP);
@@ -925,10 +925,10 @@ public final class RegisteredDyadRestTest {
         var components = new java.util.ArrayList<Object>();
         var joined = new java.util.ArrayList<Object>();
         var notes = new java.util.ArrayList<ScoreNoteEvent>();
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var head = component.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
-        var detection = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+        var detection = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
         head.setAccessible(true);
         detection.setAccessible(true);

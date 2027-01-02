@@ -30,10 +30,10 @@ public class CompleteStaffEvidencePriorityTest {
     }
 
     private float[] local() throws Exception {
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructors()[0];
         sc.setAccessible(true);
-        var ct = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ct = OmrScoreInterpreter.Component.class;
         var cc = ct.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var staff = sc.newInstance(80f, 136f, 14f);

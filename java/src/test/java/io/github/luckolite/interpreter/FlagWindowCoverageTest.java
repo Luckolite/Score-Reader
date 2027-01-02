@@ -28,7 +28,7 @@ public class FlagWindowCoverageTest {
         if(control==4)for(int d=0;d<=Math.round(gap*2.3f);d++)for(int x=0;x<width;x++) {
             gray[(end+sign*d)*width+x]=0;labels[(end+sign*d)*width+x]=1;
         }
-        Class<?> type=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        Class<?> type=OmrScoreInterpreter.Component.class;
         var constructor=type.getDeclaredConstructors()[0];constructor.setAccessible(true);
         float headY=end+sign*gap*4;
         Object head=constructor.newInstance(200,60,80,Math.round(headY-5),Math.round(headY+5),70f,headY);

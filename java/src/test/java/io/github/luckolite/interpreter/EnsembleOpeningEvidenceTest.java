@@ -33,7 +33,7 @@ public final class EnsembleOpeningEvidenceTest {
     }
 
     private void glyph(int area, int x, int y, int r, int b) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component").getDeclaredConstructors()[0];
+        var c = OmrScoreInterpreter.Component.class.getDeclaredConstructors()[0];
         c.setAccessible(true);
         glyphs.add(c.newInstance(area, x, r, y, b, (x + r) / 2f, (y + b) / 2f));
     }

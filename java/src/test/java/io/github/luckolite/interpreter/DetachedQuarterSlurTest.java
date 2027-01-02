@@ -32,7 +32,7 @@ public class DetachedQuarterSlurTest {
                     l[y * W + x] = ll[(H - 1 - y) * W + W - 1 - x];
                 }
         }
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ct =
                 c.getDeclaredConstructor(
                         int.class,
@@ -53,7 +53,7 @@ public class DetachedQuarterSlurTest {
                         cy + 9,
                         up ? X - 12f : W - 1 - X + 12f,
                         (float) cy);
-        var t = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var t = OmrScoreInterpreter.Staff.class;
         var st = t.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         Object staff = st.newInstance(100f, 180f, 20f);

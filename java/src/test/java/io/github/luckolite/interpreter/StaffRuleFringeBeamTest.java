@@ -19,7 +19,7 @@ public class StaffRuleFringeBeamTest {
     }
 
     private int bands() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var staff = ctor.newInstance(80f, 136f, 14f);
@@ -84,7 +84,7 @@ public class StaffRuleFringeBeamTest {
         prepare();
         rect(147, 78, 8, 1, 0);
         rect(147, 82, 8, 1, 0);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var staff = ctor.newInstance(80f, 146f, 16.5f);

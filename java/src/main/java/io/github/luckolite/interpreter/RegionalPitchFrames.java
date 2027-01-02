@@ -1411,4 +1411,17 @@ final class RegionalPitchFrames {
         }
         return count;
     }
+
+    private record RegionalRail(float x, float floor, float gap, float nominal) {}
+
+    static final class RegionalPitchFrame {
+        final SelectedMeasureOrigins.PhysicalMember physical;
+        final RegionalPitchBudget budget;
+        final java.util.Map<Integer, List<RegionalRail>> samples = new java.util.HashMap<>();
+
+        RegionalPitchFrame(SelectedMeasureOrigins.PhysicalMember physical, RegionalPitchBudget budget) {
+            this.physical = physical;
+            this.budget = budget;
+        }
+    }
 }

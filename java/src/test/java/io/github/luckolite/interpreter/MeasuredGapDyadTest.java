@@ -39,7 +39,7 @@ public final class MeasuredGapDyadTest {
         var tail = new SelectedMeasureOrigins.RegisteredPitch(track,
                 List.of(new SelectedMeasureOrigins.StaffSpan(X-100,X-halfWidth),
                         new SelectedMeasureOrigins.StaffSpan(X+halfWidth,X+100)));
-        var type = Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var make = type.getDeclaredConstructors()[0];
         make.setAccessible(true);
         var head = make.newInstance(236,X-10,X+10,Y-8,Y+8,(float)X,(float)Y);

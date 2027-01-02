@@ -25,11 +25,11 @@ public class StablePaleSingleBeamTest {
     }
 
     boolean proof() throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(180, 90, 110, 158, 170, 100f, 164f);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         Object staff = st.newInstance(96f, 160f, 16f);

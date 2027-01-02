@@ -49,7 +49,7 @@ public class CompactBeamPocketSynthetic {
 
     static Object component(int area, int l, int r, int t, int b, float x, float y)
             throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var k = c.getDeclaredConstructors()[0];
         k.setAccessible(true);
         return k.newInstance(area, l, r, t, b, x, y);
@@ -61,7 +61,7 @@ public class CompactBeamPocketSynthetic {
         heads.add(target);
         if (owners > 0) heads.add(component(275, 74, 96, 112, 128, 85, 120));
         if (owners > 1) heads.add(component(275, 130, 152, 86, 102, 141, 94));
-        Class<?> st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> st = OmrScoreInterpreter.Staff.class;
         var ctor = st.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var staffs = new ArrayList<>();

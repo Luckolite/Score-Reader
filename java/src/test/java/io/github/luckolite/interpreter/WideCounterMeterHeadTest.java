@@ -36,7 +36,7 @@ public class WideCounterMeterHeadTest {
     }
 
     boolean fragment() throws Exception {
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type = OmrScoreInterpreter.Component.class;
         var ctor =
                 type.getDeclaredConstructor(
                         int.class,
@@ -48,12 +48,12 @@ public class WideCounterMeterHeadTest {
                         float.class);
         ctor.setAccessible(true);
         Object head = ctor.newInstance(80, 96, 106, 73, 81, 101f, 77f);
-        Class<?> staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staffType = OmrScoreInterpreter.Staff.class;
         var sc = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance(40f, 104f, 16f);
         var method =
-                PrintedTremoloOwnership.class.getDeclaredMethod(
+                HeaderMeterExclusions.class.getDeclaredMethod(
                         "inlineEightMeterFragment",
                         byte[].class,
                         int.class,

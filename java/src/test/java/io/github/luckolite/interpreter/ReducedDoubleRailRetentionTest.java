@@ -35,11 +35,11 @@ public class ReducedDoubleRailRetentionTest {
                 gray[y * w + x] = 40;
                 labels[y * w + x] = 4;
             }
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var hc = headType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         Object head = hc.newInstance(110, 93, 107, 115, 125, 100f, 120f);
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var sc = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance(160f, 224f, 16f);

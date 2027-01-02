@@ -34,8 +34,8 @@ public class ProvedStaffPitchPhaseTest {
     }
 
     private float[] local(float bottom, float headY, boolean proved) throws Exception {
-        Class<?> st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff"),
-                ht = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> st = OmrScoreInterpreter.Staff.class,
+                ht = OmrScoreInterpreter.Component.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance(bottom - 80, bottom, 20f);

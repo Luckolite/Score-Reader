@@ -32,7 +32,7 @@ public class CompactLedgerMaskTest {
     }
 
     private static int read(byte[] gray, byte[] raw, int gap) throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         ctor.setAccessible(true);

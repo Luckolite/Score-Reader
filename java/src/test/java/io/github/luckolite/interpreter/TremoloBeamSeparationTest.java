@@ -26,7 +26,7 @@ public class TremoloBeamSeparationTest {
     }
 
     private boolean twoBeams(int slashY) throws ReflectiveOperationException {
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var ctor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var method = TremoloStrokeEvidence.class.getDeclaredMethod("admitsTwoBeamsBeforeSlash",

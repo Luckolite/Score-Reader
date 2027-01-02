@@ -38,14 +38,14 @@ public class HeadBeamOcclusionTest {
                 labels[l.length - 1 - i] = l[i];
             }
         }
-        Class<?> hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> hc = OmrScoreInterpreter.Component.class;
         Constructor<?> h = hc.getDeclaredConstructors()[0];
         h.setAccessible(true);
         Object head =
                 mirrored
                         ? h.newInstance(330, 157, 181, 110, 128, 169f, 119f)
                         : h.newInstance(330, 138, 162, 151, 169, 150f, 160f);
-        Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> sc = OmrScoreInterpreter.Staff.class;
         Constructor<?> s = sc.getDeclaredConstructor(float.class, float.class, float.class);
         s.setAccessible(true);
         Object staff = mirrored ? s.newInstance(135f, 199f, 16f) : s.newInstance(80f, 144f, 16f);

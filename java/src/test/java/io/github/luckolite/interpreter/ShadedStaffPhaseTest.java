@@ -22,8 +22,8 @@ public class ShadedStaffPhaseTest {
             }
         for (int line = 0; line < 5; line++)
             for (int x = 30; x < 390; x++) l[(164 - line * 16) * w + x] = 4;
-        Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff"),
-                hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> sc = OmrScoreInterpreter.Staff.class,
+                hc = OmrScoreInterpreter.Component.class;
         var s = sc.getDeclaredConstructor(float.class, float.class, float.class);
         s.setAccessible(true);
         var c = hc.getDeclaredConstructors()[0];

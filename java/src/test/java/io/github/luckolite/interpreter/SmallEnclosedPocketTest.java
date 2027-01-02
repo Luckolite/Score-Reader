@@ -27,7 +27,7 @@ public class SmallEnclosedPocketTest {
     }
 
     private boolean open(float gap) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(480, 20, 43, 20, 39, 31.5f, 29.5f);

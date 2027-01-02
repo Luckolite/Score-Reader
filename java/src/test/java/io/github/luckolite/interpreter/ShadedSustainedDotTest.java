@@ -34,7 +34,7 @@ public final class ShadedSustainedDotTest {
     }
 
     Object component(int l, int r, int t, int b, float x, float y) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         Constructor<?> k = c.getDeclaredConstructors()[0];
         k.setAccessible(true);
         return k.newInstance(120, l, r, t, b, x, y);
@@ -42,7 +42,7 @@ public final class ShadedSustainedDotTest {
 
     int count(byte[] p, boolean hollow, float slope, List<Object> excluded, List<Object> neighbors)
             throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         Method m =
                 AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
@@ -77,7 +77,7 @@ public final class ShadedSustainedDotTest {
     }
 
     int tracked(byte[] p, StaffPitchTrack track) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         Method m =
                 AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",

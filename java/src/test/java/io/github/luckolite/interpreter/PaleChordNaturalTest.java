@@ -55,7 +55,7 @@ public class PaleChordNaturalTest {
     }
 
     private static boolean proves(byte[] gray, byte[] original, boolean chord) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var bounds = component.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         bounds.setAccessible(true);

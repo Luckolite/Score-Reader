@@ -21,7 +21,7 @@ public final class InclinedTrackedTremoloTest {
                 int yy = y + Math.round(pageSlope * (x - X));
                 if (yy >= 0 && yy < H) p[yy * W + x] = flat[y * W + x];
             }
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var hc =
                 c.getDeclaredConstructor(
                         int.class,
@@ -42,7 +42,7 @@ public final class InclinedTrackedTremoloTest {
                         94 + Math.max(0, shift),
                         230f,
                         88f + pageSlope * 10);
-        Class<?> st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance(30f, 94f, (float) G);

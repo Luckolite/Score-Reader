@@ -52,7 +52,7 @@ public class OpeningLowerLedgerQuarterTest {
         var staff = new OmrScoreInterpreter.Staff(77, 153, 19);
         staff.index = 1;
         staff.count = 2;
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var head = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
                 float.class, float.class);
         head.setAccessible(true);

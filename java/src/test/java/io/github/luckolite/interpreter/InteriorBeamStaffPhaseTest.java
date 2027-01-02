@@ -42,12 +42,12 @@ public class InteriorBeamStaffPhaseTest {
     }
 
     private static float[] localFlatPitch(Page p) throws Exception {
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var staffConstructor =
                 staffType.getDeclaredConstructor(float.class, float.class, float.class);
         staffConstructor.setAccessible(true);
         var staff = staffConstructor.newInstance(BOTTOM + 10 - GAP * 4, BOTTOM + 10, GAP);
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var headConstructor = headType.getDeclaredConstructors()[0];
         headConstructor.setAccessible(true);
         var head = headConstructor.newInstance(200, LEFT, RIGHT, 61, 71, X, 66f);

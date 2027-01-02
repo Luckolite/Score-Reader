@@ -37,7 +37,7 @@ public class BlurredPrintedStaffBandTest {
     }
 
     int count() throws Exception {
-        var s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var s = OmrScoreInterpreter.Staff.class;
         var c = s.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var staff = c.newInstance(40f, 104f, 16f);

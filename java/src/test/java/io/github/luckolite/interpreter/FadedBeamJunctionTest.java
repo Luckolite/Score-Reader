@@ -48,11 +48,11 @@ public class FadedBeamJunctionTest {
                     gray[y * W + x] = 80;
                     labels[y * W + x] = 2;
                 }
-        Class<?> hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> hc = OmrScoreInterpreter.Component.class;
         Constructor<?> constructor = hc.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         head = constructor.newInstance(180, 90, 112, 144, 156, 100f, 150f);
-        Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> sc = OmrScoreInterpreter.Staff.class;
         constructor = sc.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         staff = constructor.newInstance(100f, 157f, 14.25f);

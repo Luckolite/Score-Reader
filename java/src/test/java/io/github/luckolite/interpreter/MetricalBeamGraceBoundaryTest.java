@@ -14,11 +14,11 @@ public class MetricalBeamGraceBoundaryTest {
         byte[] gray = new byte[w * h], labels = new byte[w * h];
         Arrays.fill(gray, (byte) 255);
         var hc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var dc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                OmrScoreInterpreter.DetectedNote.class
                         .getDeclaredConstructors()[0];
         dc.setAccessible(true);
         var detected = new ArrayList<Object>();

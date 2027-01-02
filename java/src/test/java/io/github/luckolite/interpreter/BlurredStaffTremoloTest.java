@@ -32,7 +32,7 @@ public class BlurredStaffTremoloTest {
     }
 
     int[] counts(byte[] p) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor =
                 c.getDeclaredConstructor(
                         int.class,
@@ -44,7 +44,7 @@ public class BlurredStaffTremoloTest {
                         float.class);
         ctor.setAccessible(true);
         Object head = ctor.newInstance(286, X, X + 21, 82, 94, 230f, 88f);
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var sc = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance((float) TOP, (float) (TOP + 4 * G), (float) G);
@@ -108,7 +108,7 @@ public class BlurredStaffTremoloTest {
         for (int cy : real ? new int[] {184, 198} : new int[] {8, 22, 36})
             for (int x = X - 35; x <= X + 35; x++)
                 for (int dy = -2; dy <= 2; dy++) p[(cy + dy) * W + x] = 20;
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor =
                 c.getDeclaredConstructor(
                         int.class,
@@ -120,7 +120,7 @@ public class BlurredStaffTremoloTest {
                         float.class);
         ctor.setAccessible(true);
         Object head = ctor.newInstance(286, X, X + 21, 134, 146, 230f, 140f);
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance(132f, 196f, 16f);

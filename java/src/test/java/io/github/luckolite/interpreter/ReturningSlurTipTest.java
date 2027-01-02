@@ -84,10 +84,10 @@ public final class ReturningSlurTipTest {
     }
 
     private static List<?> rejected(byte[] prepared, byte[] original) throws Exception {
-        Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staff = OmrScoreInterpreter.Staff.class;
         var staffConstructor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         staffConstructor.setAccessible(true);
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var head = component.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         head.setAccessible(true);

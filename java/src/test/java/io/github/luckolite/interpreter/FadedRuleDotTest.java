@@ -33,7 +33,7 @@ public class FadedRuleDotTest {
     }
 
     int dots(int headY) throws Exception {
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(150, 92, 108, headY - 6, headY + 6, 100f, (float) headY);

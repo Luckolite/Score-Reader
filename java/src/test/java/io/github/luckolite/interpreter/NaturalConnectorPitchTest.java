@@ -27,7 +27,7 @@ public final class NaturalConnectorPitchTest {
         assertEquals(1, cs.size());
         Object c = cs.get(0);
         var ac =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate")
+                OmrScoreInterpreter.AccidentalCandidate.class
                         .getDeclaredConstructors()[0];
         ac.setAccessible(true);
         Object a = ac.newInstance(c, (byte) 3);

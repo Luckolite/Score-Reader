@@ -87,7 +87,7 @@ public final class ThinThirdRailTest {
             Arrays.fill(prepared, y * SIZE + 61, y * SIZE + 96, (byte) 0);
         byte[] interrupted = prepared.clone();
         for (int y = 80; y < 113; y++) interrupted[y * SIZE + 79] = (byte) 255;
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(280, 60, 80, 117, 133, 70f, 125f);

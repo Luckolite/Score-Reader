@@ -38,7 +38,7 @@ public class ProjectedRestFrameTest {
     }
 
     private float[] prove(byte[] raw, float slope, float floor) {
-        return FloatingTremoloPairs.projectedQuarterFrame(labels, gray, raw, W, H, X, floor, G, slope);
+        return RestPlacement.projectedQuarterFrame(labels, gray, raw, W, H, X, floor, G, slope);
     }
 
     @Test public void followsBothTiltDirectionsWithSmallPhaseErrors() {

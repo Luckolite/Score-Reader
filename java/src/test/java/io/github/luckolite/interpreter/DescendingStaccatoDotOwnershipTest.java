@@ -59,7 +59,7 @@ public class DescendingStaccatoDotOwnershipTest {
         if (split) oval(gray, 63, 43, 3, 3);
         if (useTrueDot) oval(gray, 81, 59, 3, 3);
 
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var neighbors = new java.util.ArrayList<>();
@@ -101,7 +101,7 @@ public class DescendingStaccatoDotOwnershipTest {
         oval(gray, 99, 49, 2, 3);
         if (haveArticulation) oval(gray, 59, 33, 3, 3);
 
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var current = ctor.newInstance(280, 48, 70, 50, 66, 59f, 58f);
@@ -147,7 +147,7 @@ public class DescendingStaccatoDotOwnershipTest {
             boolean offset) throws Exception {
         var gray = new byte[WIDTH * HEIGHT];
         Arrays.fill(gray, (byte) 255);
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var neighbors = new java.util.ArrayList<>();
@@ -186,7 +186,7 @@ public class DescendingStaccatoDotOwnershipTest {
         var gray = new byte[WIDTH * HEIGHT];
         Arrays.fill(gray, (byte) 255);
         int cx = 37, y = 109;
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(250, cx - 12, cx + 12, y - 7, y + 7, (float) cx, (float) y);
@@ -214,7 +214,7 @@ public class DescendingStaccatoDotOwnershipTest {
             throws Exception {
         var gray = new byte[WIDTH * HEIGHT];
         Arrays.fill(gray, (byte) 255);
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var neighbors = new java.util.ArrayList<>();

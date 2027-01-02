@@ -27,7 +27,7 @@ public class ThinRuleTremoloTest {
     }
 
     int strokes() throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object h = ctor.newInstance(220, 189, 210, 83, 97, 200f, 90f);

@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
 public class ClefCurlRasterBoundaryTest {
     private Object component(int area, int x1, int x2, int y1, int y2, float x, float y)
             throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         return ctor.newInstance(area, x1, x2, y1, y2, x, y);
@@ -21,7 +21,7 @@ public class ClefCurlRasterBoundaryTest {
     }
 
     private Object join(Object body, Object tail) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var staff = ctor.newInstance(100f, 160f, 15f);

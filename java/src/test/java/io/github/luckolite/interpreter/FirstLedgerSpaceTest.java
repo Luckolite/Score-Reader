@@ -167,7 +167,7 @@ public class FirstLedgerSpaceTest {
         int reach = extended ? 55 : 17;
         Arrays.fill(ink, line*W + X - reach, line*W + X + reach + 1, (byte) 25);
         if (sourceLine) raw = ink.clone();
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(275, X - 11, X + 11, Y - 8, Y + 8, (float) X, (float) Y);

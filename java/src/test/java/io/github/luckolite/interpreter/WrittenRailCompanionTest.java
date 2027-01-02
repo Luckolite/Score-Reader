@@ -89,10 +89,10 @@ public class WrittenRailCompanionTest {
         int w = 280, h = 450;
         byte[] g = new byte[w * h], l = new byte[w * h];
         Arrays.fill(g, (byte) 245);
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var hc = headType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var sc = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var heads = new ArrayList<Object>();

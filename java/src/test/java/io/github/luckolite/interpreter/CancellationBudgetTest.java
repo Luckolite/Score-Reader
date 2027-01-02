@@ -13,7 +13,7 @@ public final class CancellationBudgetTest {
 
     static {
         try {
-            B = Class.forName(OmrScoreInterpreter.class.getName() + "$RawCourtesyBudget");
+            B = OmrScoreInterpreter.RawCourtesyBudget.class;
         } catch (Exception e) {
             throw new ExceptionInInitializerError(e);
         }

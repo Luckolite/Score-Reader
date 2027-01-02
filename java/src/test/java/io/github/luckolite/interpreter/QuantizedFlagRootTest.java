@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 
 public class QuantizedFlagRootTest extends PaleFlagRootTest {
     boolean rooted() throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var c = hc.getDeclaredConstructors()[0];
         c.setAccessible(true);
         var head = c.newInstance(180, 90, 110, 144, 156, 100f, 150f);

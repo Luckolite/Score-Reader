@@ -42,7 +42,7 @@ public class SlopedStaffBeamTest {
         }
 
         int count(int from, int to, boolean tracked) throws Exception {
-            Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            Class<?> staff = OmrScoreInterpreter.Staff.class;
             var c = staff.getDeclaredConstructor(float.class, float.class, float.class);
             c.setAccessible(true);
             Object s = c.newInstance(90f, 154f, 16f);

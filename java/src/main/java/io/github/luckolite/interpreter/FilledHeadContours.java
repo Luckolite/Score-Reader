@@ -166,8 +166,8 @@ final class FilledHeadContours {
             var up = attachedRawStem(gray, width, height, moving, gap);
             var original = attachedRawStem(raw, width, height, moving, gap);
             return BassLedgerEvidence.pairedUpstem(up, original, moving, gap)
-                    && FloatingTremoloPairs.bareVoiceTip(gray, width, height, moving, gap, up)
-                    && FloatingTremoloPairs.bareVoiceTip(raw, width, height, moving, gap, original)
+                    && SharedVoiceStems.bareVoiceTip(gray, width, height, moving, gap, up)
+                    && SharedVoiceStems.bareVoiceTip(raw, width, height, moving, gap, original)
                     && !CurvedFlagEvidence.hasCurvedFlag(labels, raw, width, height, moving, gap, original[0], original[1], true);
         }
         return false;

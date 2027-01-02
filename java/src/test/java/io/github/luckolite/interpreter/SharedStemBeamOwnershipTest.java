@@ -253,14 +253,14 @@ public class SharedStemBeamOwnershipTest {
 
     int caller(boolean mirror) throws Exception {
         if (mirror) count(true);
-        Class<?> hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         float cx = mirror ? W - 1 - X : X, cy = mirror ? H - 1 - Y : Y;
         int left = mirror ? W - 1 - (X + 12) : X - 12, right = mirror ? W - 1 - (X - 12) : X + 12;
         int top = mirror ? H - 1 - (Y + 8) : Y - 8, bottom = mirror ? H - 1 - (Y - 8) : Y + 8;
         Object head = ctor.newInstance(300, left, right, top, bottom, cx, cy);
-        Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> sc = OmrScoreInterpreter.Staff.class;
         var staffCtor = sc.getDeclaredConstructor(float.class, float.class, float.class);
         staffCtor.setAccessible(true);
         Object localFrame = staffCtor.newInstance(cy - G * 4, cy, (float) G);

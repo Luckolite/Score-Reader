@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
-import io.github.luckolite.interpreter.OmrScoreInterpreter.*;
-
 final class RasterEvidence {
     private RasterEvidence() {}
 

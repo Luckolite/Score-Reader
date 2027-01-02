@@ -49,7 +49,7 @@ public class StemSlashOwnershipTest {
 
     @Test
     public void largerHalfNoteDoesNotStrandAMaskTooLargeForTheCompactFilter() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -69,7 +69,7 @@ public class StemSlashOwnershipTest {
     }
 
     private static boolean owns(byte[] prepared, byte[] original) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -137,7 +137,7 @@ public class StemSlashOwnershipTest {
     }
 
     private static boolean sharedStem(byte[] prepared, byte[] original, boolean withLower) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -173,8 +173,8 @@ public class StemSlashOwnershipTest {
         return ink;
     }
     @Test public void onlyContinuousSameDirectionStemCarriesUpperRhythm() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        var detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var component = OmrScoreInterpreter.Component.class;
+        var detected = OmrScoreInterpreter.DetectedNote.class;
         var box = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         var make = detected.getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
@@ -210,8 +210,8 @@ public class StemSlashOwnershipTest {
 
     @Test public void sourceEighthBeforeSparseTremoloRequiresItsOwnInk() throws Exception {
         int w = 320, h = 240;
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        var detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var component = OmrScoreInterpreter.Component.class;
+        var detected = OmrScoreInterpreter.DetectedNote.class;
         var box = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         var make = detected.getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
@@ -254,7 +254,7 @@ public class StemSlashOwnershipTest {
 
     @Test
     public void returningFlagNeedsAnInteriorAndADetachedDarkWall() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -274,7 +274,7 @@ public class StemSlashOwnershipTest {
 
     @Test
     public void aDownstemPairNeedsTwoSlantedBreaksAndAFilledHead() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);

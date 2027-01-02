@@ -29,14 +29,14 @@ public class ProvedOccludedPhaseTest {
     }
 
     private float[] local(float gap, boolean proved) throws Exception {
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance(208 - gap * 4, 208f, gap);
         var flag = st.getDeclaredField("printedPhase");
         flag.setAccessible(true);
         flag.setBoolean(staff, proved);
-        var ht = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ht = OmrScoreInterpreter.Component.class;
         var hc = ht.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var head = hc.newInstance(380, 289, 315, 183, 201, 302f, 192.2f);

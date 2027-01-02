@@ -40,7 +40,7 @@ public class PrintedBarlineDotEndpointTest {
     }
 
     Object head(int minX, int maxX, int minY, int maxY, float cx, float cy) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var ct = c.getDeclaredConstructors()[0];
         ct.setAccessible(true);
         return ct.newInstance(

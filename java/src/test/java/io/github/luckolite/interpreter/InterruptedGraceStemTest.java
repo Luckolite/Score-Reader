@@ -26,11 +26,11 @@ public class InterruptedGraceStemTest {
         }
         byte[] before = gray.clone();
         var hc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var dc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                OmrScoreInterpreter.DetectedNote.class
                         .getDeclaredConstructors()[0];
         dc.setAccessible(true);
         var events = new ArrayList<ScoreNoteEvent>();

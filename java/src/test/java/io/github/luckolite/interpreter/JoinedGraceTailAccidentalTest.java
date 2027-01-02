@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 /** Original reduced note and tail shapes; no private score or model output. */
 public class JoinedGraceTailAccidentalTest {
     private Object component(int area, int left, int right, int top, int bottom) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor =
                 type.getDeclaredConstructor(
                         int.class,

@@ -67,7 +67,7 @@ public final class ClippedTripletRailAliasTest {
             }
             oneMember = first;
             original = gray.clone();
-            component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            component = OmrScoreInterpreter.Component.class;
             var ctor = component.getDeclaredConstructor(
                     int.class, int.class, int.class, int.class, int.class, float.class, float.class);
             ctor.setAccessible(true);

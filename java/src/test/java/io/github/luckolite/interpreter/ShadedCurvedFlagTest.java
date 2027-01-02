@@ -23,7 +23,7 @@ public final class ShadedCurvedFlagTest {
     }
 
     private boolean flag(byte[] p, boolean up) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(100, 99, 119, 49, 61, 110f, 55f);

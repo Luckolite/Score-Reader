@@ -22,7 +22,7 @@ public class PaleContrastingBeamRuleTest {
     }
 
     private boolean finite() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var method =
@@ -113,7 +113,7 @@ public class PaleContrastingBeamRuleTest {
     public void twoStaffOverlaidBandsRemainSixteenths() throws Exception {
         setup(250, 224, 2);
         rectangle(96, 624, 96, 102, 40);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var method =

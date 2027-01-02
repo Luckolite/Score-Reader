@@ -40,7 +40,7 @@ public final class BeamShoulderDotOriginalTest {
     }
 
     private int count(float gap) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(260, 90, 112, 71, 89, 101f, 80f);

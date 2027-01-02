@@ -169,11 +169,11 @@ public class SlashedGraceFlagInkTest {
                     gray[y * W + x] = 30;
                     labels[y * W + x] = 2;
                 }
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var cc = hc.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         Object head = cc.newInstance(60, 91, 101, 116, 124, 96f, 120f);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var cs = sc.getDeclaredConstructor(float.class, float.class, float.class);
         cs.setAccessible(true);
         Object staff = cs.newInstance(56f, 120f, 16f);

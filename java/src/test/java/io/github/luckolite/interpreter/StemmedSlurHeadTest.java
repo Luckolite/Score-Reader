@@ -26,7 +26,7 @@ public final class StemmedSlurHeadTest {
         }
 
         Object component(int area, int l, int r, int t, int b, float x, float y) throws Exception {
-            Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            Class<?> c = OmrScoreInterpreter.Component.class;
             Constructor<?> ctor =
                     c.getDeclaredConstructor(
                             int.class,
@@ -76,7 +76,7 @@ public final class StemmedSlurHeadTest {
         }
 
         List<?> rejected(boolean raw) throws Exception {
-            Class<?> s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            Class<?> s = OmrScoreInterpreter.Staff.class;
             Constructor<?> ctor = s.getDeclaredConstructor(float.class, float.class, float.class);
             ctor.setAccessible(true);
             Method m =
@@ -105,7 +105,7 @@ public final class StemmedSlurHeadTest {
         p.slur();
         Object h = p.heads.get(2);
         Method m =
-                BassRailContinuity.class.getDeclaredMethod(
+                CurvedStrokeExclusions.class.getDeclaredMethod(
                         "rawSlurBowl",
                         byte[].class,
                         int.class,

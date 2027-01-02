@@ -1203,7 +1203,7 @@ final class FadedBeamEvidence {
         int[] up = attachedRawStem(gray, width, height, head, gap);
         int[] down = attachedRawStem(raw, width, height, head, gap);
         if (up == null || down == null || up[2] != 1 || down[2] != 1
-                || !FloatingTremoloPairs.corroboratesVoiceShaft(up, down, gap)) return false;
+                || !SharedVoiceStems.corroboratesVoiceShaft(up, down, gap)) return false;
         var prepared = NoteArticulationDetector.invertedAtShaft(
                 labels, gray, width, height, head.centerX(), head.centerY(), gap, up[1]);
         var original = NoteArticulationDetector.invertedAtShaft(

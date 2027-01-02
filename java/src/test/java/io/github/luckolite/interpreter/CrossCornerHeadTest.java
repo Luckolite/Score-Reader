@@ -23,11 +23,11 @@ public class CrossCornerHeadTest {
     }
 
     boolean detect(float cx) throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var c = hc.getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object h = c.newInstance(35, Math.round(cx) - 3, Math.round(cx) + 3, 147, 153, cx, 150f);
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object s = sc.newInstance(118f, 182f, 16f);

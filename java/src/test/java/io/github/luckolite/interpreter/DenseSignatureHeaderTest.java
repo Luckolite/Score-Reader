@@ -67,7 +67,7 @@ public class DenseSignatureHeaderTest {
         for (int x = 154; x <= 157; x++)
             for (int y = 146; y <= 151; y++) f.labels[y * 640 + x] = 2;
 
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var find = ComponentExtraction.class.getDeclaredMethod(
                 "findComponents", byte[].class, int.class, int.class, byte.class);
         var locate = PrintedStaffDiscovery.class.getDeclaredMethod(
@@ -109,7 +109,7 @@ public class DenseSignatureHeaderTest {
             for (int x = 100 + i * 16 + (i == 5 && separated ? 13 : 0);
                     x <= 102 + i * 16 + (i == 5 && separated ? 13 : 0);
                     x++) for (int y = tops[i]; y < tops[i] + 34; y++) f.ink(x, y, 3);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var m =

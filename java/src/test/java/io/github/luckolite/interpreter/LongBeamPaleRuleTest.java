@@ -26,7 +26,7 @@ public class LongBeamPaleRuleTest {
     }
 
     int count() throws Exception {
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var m =
@@ -104,7 +104,7 @@ public class LongBeamPaleRuleTest {
     }
 
     private boolean edge(int first, int last) throws Exception {
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var m =

@@ -149,7 +149,7 @@ public class RoundedSlashedGracePrefixTest {
                 new ScoreNoteEvent(0, .06f, 3, 0, 2, .5f, false, 0, 0, 2, 1),
                 new ScoreNoteEvent(0, .24f, 7, 0, 2, .37f, false, 1, 0, 2, 2),
                 new ScoreNoteEvent(0, .25f, step, 0, 2, .5f, false, 1, 0, 2, 2)));
-        var ctor = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+        var ctor = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructor(ScoreNoteEvent.class, small.getClass(), float.class);
         ctor.setAccessible(true);
         var notes = new ArrayList<>();

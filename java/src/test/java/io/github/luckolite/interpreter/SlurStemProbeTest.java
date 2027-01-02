@@ -55,7 +55,7 @@ public class SlurStemProbeTest {
     }
 
     private int beams() throws Exception {
-        var hcType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hcType = OmrScoreInterpreter.Component.class;
         var hc = hcType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         int center = down ? 110 : 90;
@@ -68,7 +68,7 @@ public class SlurStemProbeTest {
                         down ? 81 : 111,
                         (float) center,
                         (float) y(105));
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var staff = sc.newInstance(down ? 90f : 10f, down ? 170f : 90f, 20f);

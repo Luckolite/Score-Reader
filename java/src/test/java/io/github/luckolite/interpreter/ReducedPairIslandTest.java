@@ -34,7 +34,7 @@ public class ReducedPairIslandTest {
 
     int count(boolean right, boolean broad) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object a = c.newInstance(130, 118, 132, 154, 166, 125f, 160f),
@@ -44,7 +44,7 @@ public class ReducedPairIslandTest {
                                 ? c.newInstance(150, 137, 153, 126, 138, 145f, 132f)
                                 : c.newInstance(44, 141, 148, 128, 135, 145f, 132f);
         var sc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                OmrScoreInterpreter.Staff.class
                         .getDeclaredConstructors()[0];
         sc.setAccessible(true);
         Object staff = sc.newInstance(90f, 170f, 20f);

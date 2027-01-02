@@ -23,7 +23,7 @@ public class MeasuredStaffScaleTest {
         var frame = new SelectedMeasureOrigins.PhysicalMember(new Object(),
                 new int[]{84, 96, 108, 120, 132}, 12, 20, 340, 0, null);
         frame.resolvedRegions.put(region, true);
-        var constructor = Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+        var constructor = OmrScoreInterpreter.Component.class
                 .getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(118, 173, 187, 121, 131, 180f, 126f);

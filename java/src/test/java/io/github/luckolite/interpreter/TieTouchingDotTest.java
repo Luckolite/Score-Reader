@@ -31,7 +31,7 @@ public class TieTouchingDotTest {
 
     private Object head(int left, int right, int top, int bottom, float x, float y)
             throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         return ctor.newInstance(180, left, right, top, bottom, x, y);

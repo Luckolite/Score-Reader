@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 /** Original measure rectangles; no private score coordinates. */
 public class OpeningGraceMeasureTest {
     int assign(float x, List<MeasureRegion> measures) throws Exception {
-        var cls = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var cls = OmrScoreInterpreter.Staff.class;
         var c = cls.getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object staff = c.newInstance(100f, 164f, 16f);

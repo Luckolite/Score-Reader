@@ -39,7 +39,7 @@ public final class CurvedLedgerBeamEndTest {
 
     private boolean admits(byte[] raw, boolean peer) throws Exception {
         var staff = new OmrScoreInterpreter.Staff(134, 198, 16);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var left = constructor.newInstance(240, 110, 130, 148, 164, 120f, 156f);

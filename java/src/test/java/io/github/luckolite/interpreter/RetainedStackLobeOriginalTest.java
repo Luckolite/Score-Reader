@@ -50,7 +50,7 @@ public class RetainedStackLobeOriginalTest {
                         sy += y;
                     }
             var ctor =
-                    Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                    OmrScoreInterpreter.Component.class
                             .getDeclaredConstructors()[0];
             ctor.setAccessible(true);
             return ctor.newInstance(n, l, r, t, b, sx / (float) n, sy / (float) n);
@@ -58,7 +58,7 @@ public class RetainedStackLobeOriginalTest {
 
         Object staff() throws Exception {
             var ctor =
-                    Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                    OmrScoreInterpreter.Staff.class
                             .getDeclaredConstructors()[0];
             ctor.setAccessible(true);
             return ctor.newInstance(80f, 144f, 16f);

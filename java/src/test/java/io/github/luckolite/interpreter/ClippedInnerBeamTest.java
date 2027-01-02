@@ -47,14 +47,14 @@ public class ClippedInnerBeamTest {
                     l[(H - 1 - y) * W + (W - 1 - x)] = ll[y * W + x];
                 }
         }
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object h =
                 up
                         ? ctor.newInstance(220, 139, 159, 177, 191, 149f, 184f)
                         : ctor.newInstance(220, 140, 160, 68, 82, 150f, 75f);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var cs = sc.getDeclaredConstructor(float.class, float.class, float.class);
         cs.setAccessible(true);
         Object st = cs.newInstance(up ? 113f : 90f, up ? 169f : 146f, 14f);

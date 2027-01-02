@@ -16,7 +16,7 @@ public class JoinedNaturalProtectionTest {
             for (int y = 59; y <= 62; y++) for (int x = 63; x < 70; x++) f.labels[y * f.W + x] = 0;
         Object original = f.original();
         var cc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         cc.setAccessible(true);
         Object union = cc.newInstance(unionArea, contained ? 58 : 65, 78, 29, 75, 66f, 51f);
@@ -71,7 +71,7 @@ public class JoinedNaturalProtectionTest {
             for (int y = 59; y <= 62; y++)
                 for (int x = 63; x < 70; x++) gray[y * f.W + x] = (byte) 255;
         var cc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         cc.setAccessible(true);
         Object union = cc.newInstance(400, 58, 78, 29, 75, 66f, 51f);
@@ -112,7 +112,7 @@ public class JoinedNaturalProtectionTest {
         int w = f.W, h = f.H;
         byte[] ink = new byte[w*h];
         for (int i = 0; i < ink.length; i++) ink[i] = (byte)(f.labels[i] == 0 ? 250 : 12);
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type = OmrScoreInterpreter.Component.class;
         var box = type.getDeclaredConstructors()[0];
         box.setAccessible(true);
         var joined = box.newInstance(270, 60, 82, 30, 73, 67f, 52f);

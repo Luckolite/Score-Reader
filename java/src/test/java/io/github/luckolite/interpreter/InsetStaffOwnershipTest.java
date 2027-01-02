@@ -18,7 +18,7 @@ public final class InsetStaffOwnershipTest {
     private static final Method FIND, OWNER, INSET_OWNER;
     static {
         try {
-            COMPONENT = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            COMPONENT = OmrScoreInterpreter.Component.class;
             HEAD = COMPONENT.getDeclaredConstructors()[0];
             HEAD.setAccessible(true);
             FIND = PrintedStaffDiscovery.class.getDeclaredMethod("findStaffs", byte[].class, byte[].class,

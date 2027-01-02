@@ -21,7 +21,7 @@ public class AdjacentFlagRootTest {
     }
 
     private Object staff() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         return ctor.newInstance(80f, 139f, 14.75f);
@@ -170,7 +170,7 @@ public class AdjacentFlagRootTest {
             }
         }
         var frame = staff();
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(240, 99, 119, 22, 38, 109f, 30f);

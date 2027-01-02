@@ -71,7 +71,7 @@ public class ChordFlagReturnTest {
     }
 
     private boolean clippedTurn(boolean includeBody, boolean includePeer) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var make = c.getDeclaredConstructors()[0];
         make.setAccessible(true);
         var head = make.newInstance(190, 55, 73, 72, 86, 64f, 79f);

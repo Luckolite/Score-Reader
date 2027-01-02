@@ -89,11 +89,11 @@ public class PairedGraceAttachmentTest {
                     gray[(y + b * (printedBeams == 3 || spacing < 16 ? 8 : 11) + dy) * W + x] = 40;
         }
         var hc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var dc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                OmrScoreInterpreter.DetectedNote.class
                         .getDeclaredConstructors()[0];
         dc.setAccessible(true);
         var events = new ArrayList<ScoreNoteEvent>();

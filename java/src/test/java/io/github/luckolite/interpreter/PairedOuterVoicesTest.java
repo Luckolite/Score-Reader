@@ -105,7 +105,7 @@ public class PairedOuterVoicesTest {
         var staff = new OmrScoreInterpreter.Staff(50, 170, 30);
         staff.count = 2;
         staff.index = 1;
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(525, 77, 103, 213, 241, 90f, 227f);

@@ -11,7 +11,10 @@ public class CrossedLedgerPitchOriginalTest {
     static final int W = 440, H = 380;
 
     static Object call(String name, Object... args) throws Exception {
-        for (var m : ScoreMethodLookup.in(PrintedPitchSteps.class, RegionalPitchFrames.class, UpperLedgerChains.class).getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(
+                PrintedPitchSteps.class,
+                RegionalPitchFrames.class,
+                UpperLedgerChains.class).getDeclaredMethods())
             if (m.getName().equals(name) && m.getParameterCount() == args.length) {
                 try {
                     m.setAccessible(true);
@@ -35,7 +38,7 @@ public class CrossedLedgerPitchOriginalTest {
         Ink(String mode) throws Exception {
             Arrays.fill(g, (byte) 255);
             var sc =
-                    Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                    OmrScoreInterpreter.Staff.class
                             .getDeclaredConstructors()[0];
             sc.setAccessible(true);
             upper = sc.newInstance(40f, 96f, 14f);
@@ -45,7 +48,7 @@ public class CrossedLedgerPitchOriginalTest {
             set(lower, "index", 1);
             set(lower, "count", 2);
             var hc =
-                    Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                    OmrScoreInterpreter.Component.class
                             .getDeclaredConstructors()[0];
             hc.setAccessible(true);
             head = hc.newInstance(245, 190, 210, 151, 167, 200f, 159f);

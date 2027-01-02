@@ -15,7 +15,7 @@ public class StaccatoBelowNeighborTest {
     }
 
     private Object component(int x, int y, int halfWidth) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         return ctor.newInstance(60, x - halfWidth, x + halfWidth, y - 5, y + 5, (float) x, (float) y);

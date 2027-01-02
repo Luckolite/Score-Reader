@@ -20,14 +20,14 @@ public class OffsetParallelBeamIslandTest {
     }
 
     private int rejected(boolean wideHead) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var cc = type.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var fragment =
                 wideHead
                         ? cc.newInstance(140, 154, 174, 91, 107, 164f, 99f)
                         : cc.newInstance(40, 160, 169, 97, 101, 164.5f, 99f);
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var sc = staff.getDeclaredConstructors()[0];
         sc.setAccessible(true);
         var line = sc.newInstance(80f, 144f, 16f);

@@ -14,7 +14,7 @@ public class IsolatedBeamProbeTest {
         for (int y = 45; y <= 50; y++) for (int x = 100; x <= 200; x++) gray[y * 300 + x] = 0;
         for (int y = 57; y <= 62; y++)
             for (int x = 150 - halfWidth; x <= 150 + halfWidth; x++) gray[y * 300 + x] = 0;
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var ctor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var method =

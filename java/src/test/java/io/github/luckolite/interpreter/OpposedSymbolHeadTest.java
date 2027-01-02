@@ -12,7 +12,7 @@ public class OpposedSymbolHeadTest {
     private final byte[] gray = new byte[W * H], labels = new byte[W * H];
 
     private static Object component(int area, int l, int r, int t, int b) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var c = type.getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(area, l, r, t, b, (l + r) / 2f, (t + b) / 2f);

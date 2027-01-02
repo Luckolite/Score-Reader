@@ -37,10 +37,10 @@ public class RecenteredFlagRootTest {
     }
 
     private boolean roots(int original, int edge) throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         var method =
@@ -75,7 +75,7 @@ public class RecenteredFlagRootTest {
     }
 
     private boolean direct(int axis, int far) throws Exception {
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         var method =
@@ -106,10 +106,10 @@ public class RecenteredFlagRootTest {
     }
 
     private boolean fromQuarter(byte[] raw) throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         var method = OpposedStemTips.class.getDeclaredMethod("displacedSecondDoubleFlag",
@@ -140,10 +140,10 @@ public class RecenteredFlagRootTest {
     }
 
     private boolean centered(byte[] raw) throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         var method = OpposedStemTips.class.getDeclaredMethod("displacedSecondDoubleFlag",

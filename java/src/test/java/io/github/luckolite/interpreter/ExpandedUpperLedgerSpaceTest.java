@@ -60,7 +60,7 @@ public class ExpandedUpperLedgerSpaceTest {
     }
 
     private static int detachedFilledFlanks(byte[] ink) throws Exception {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var constructor = headType.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -81,7 +81,7 @@ public class ExpandedUpperLedgerSpaceTest {
     }
 
     private static boolean disconnectedHollowWing(byte[] ink) throws Exception {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var constructor = headType.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -127,7 +127,7 @@ public class ExpandedUpperLedgerSpaceTest {
     }
 
     private static boolean hasDetachedLedgerWings(byte[] source) throws Exception {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var constructor = headType.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -140,7 +140,7 @@ public class ExpandedUpperLedgerSpaceTest {
     }
 
     private static float stemCrossedSpace(byte[] source) throws Exception {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var constructor = headType.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -178,7 +178,7 @@ public class ExpandedUpperLedgerSpaceTest {
     }
 
     private static int read(byte[] original, byte[] normalized, int y, int step) throws Exception {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var constructor = headType.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);

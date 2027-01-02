@@ -44,9 +44,9 @@ public final class FusedSecondLedgerTest {
 
     @Test
     public void chipNeedsTwoCompleteAlignedPairsAndNoOwnStem() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+        var component = OmrScoreInterpreter.Component.class
                 .getDeclaredConstructors()[0];
-        var detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+        var detected = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructors()[0];
         component.setAccessible(true);
         detected.setAccessible(true);

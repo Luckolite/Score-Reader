@@ -20,7 +20,7 @@ public class SixteenthDotOwnerTest {
     }
 
     private Object part(int x, int y, int rx, int ry) throws Exception {
-        var ctor = Class.forName(OmrScoreInterpreter.class.getName()+"$Component").getDeclaredConstructors()[0];
+        var ctor = OmrScoreInterpreter.Component.class.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         return ctor.newInstance((int)(Math.PI*rx*ry),x-rx,x+rx,y-ry,y+ry,(float)x,(float)y);
     }

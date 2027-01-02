@@ -38,7 +38,7 @@ public class BrightRuleTremoloOwnershipTest {
     }
 
     int count(boolean knownFrame) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ct = c.getDeclaredConstructors()[0];
         ct.setAccessible(true);
         Object h =

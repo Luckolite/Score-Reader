@@ -29,7 +29,7 @@ public class FiniteRuleMassTest {
     }
 
     boolean finite() throws Exception {
-        var s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var s = OmrScoreInterpreter.Staff.class;
         var c = s.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var m =

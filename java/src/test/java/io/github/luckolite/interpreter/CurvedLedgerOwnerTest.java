@@ -12,8 +12,8 @@ public class CurvedLedgerOwnerTest {
         int w = 360, h = 380;
         byte[] gray = new byte[w * h], labels = new byte[w * h];
         Arrays.fill(gray, (byte) 255);
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component"),
-                s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> c = OmrScoreInterpreter.Component.class,
+                s = OmrScoreInterpreter.Staff.class;
         var cc = c.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var sc = s.getDeclaredConstructors()[0];

@@ -109,7 +109,7 @@ public class ExpandedSecondLowerLedgerTest {
     }
 
     private static Object oval() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         return constructor.newInstance(270, 65, 85, CY - 9, CY + 9, 75f, (float) CY);

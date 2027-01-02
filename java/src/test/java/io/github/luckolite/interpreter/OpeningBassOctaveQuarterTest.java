@@ -27,7 +27,7 @@ public class OpeningBassOctaveQuarterTest {
     }
 
     private boolean accepts(byte[] prepared, byte[] raw) throws ReflectiveOperationException {
-        var comp = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var comp = OmrScoreInterpreter.Component.class;
         var makeHead = comp.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         var read = FadedBeamEvidence.class.getDeclaredMethod("openingBassOctaveQuarter",

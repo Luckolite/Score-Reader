@@ -49,7 +49,7 @@ public class FlatHeaderNaturalOwnershipTest {
         if (!sourceBridge)
             for (int y = 146; y <= 151; y++)
                 for (int x = 120; x <= 123; x++) source[y * W + x] = (byte) 255;
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var construct = staff.getDeclaredConstructor(float.class, float.class, float.class);
         construct.setAccessible(true);
         var counter = SignatureCancellationInk.class.getDeclaredMethod("countHeaderFlatSpines",

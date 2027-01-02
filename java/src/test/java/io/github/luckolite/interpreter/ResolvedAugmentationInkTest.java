@@ -28,7 +28,7 @@ public class ResolvedAugmentationInkTest {
     }
 
     int count(float gap, boolean hollow) throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(120, 94, 106, 75, 85, 100f, 80f);

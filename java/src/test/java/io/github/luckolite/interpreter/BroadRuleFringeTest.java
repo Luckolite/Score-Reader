@@ -19,7 +19,7 @@ public class BroadRuleFringeTest {
                     l[y * w + x] = 4;
                 }
         for (int y : new int[] {78, 82}) for (int x = 140; x <= 160; x++) g[y * w + x] = (byte) 120;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var staff = ctor.newInstance(80f, 136f, 14f);

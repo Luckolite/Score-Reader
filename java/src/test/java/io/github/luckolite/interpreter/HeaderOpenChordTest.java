@@ -28,7 +28,7 @@ public class HeaderOpenChordTest {
 
     Object component(int left, int right, int top, int bottom, int area) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(
@@ -38,7 +38,7 @@ public class HeaderOpenChordTest {
     boolean rejected() throws Exception {
         Object head = component(87, 113, 140, 180, 600), clef = component(25, 55, 50, 174, 300);
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                OmrScoreInterpreter.Staff.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object staff = c.newInstance(80f, 160f, 20f);
@@ -96,7 +96,7 @@ public class HeaderOpenChordTest {
         var lower = component(87, 113, 110, 130, 400);
         var parent = component(81, 113, 90, 130, 800);
         var staff = new OmrScoreInterpreter.Staff(40, 120, 20);
-        var method = PrintedTremoloOwnership.class.getDeclaredMethod("opposedStemMeterStack",
+        var method = HeaderMeterExclusions.class.getDeclaredMethod("opposedStemMeterStack",
                 byte[].class, byte[].class, int.class, int.class, parent.getClass(), List.class,
                 List.class, Map.class);
         method.setAccessible(true);

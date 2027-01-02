@@ -32,11 +32,11 @@ public class SixthPrintedRuleTest {
     }
 
     private static float[] pitch(byte[][] data) throws Exception {
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var sc = staffType.getDeclaredConstructors()[0];
         sc.setAccessible(true);
         Object staff = sc.newInstance(100f, 164f, 16f);
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var hc = headType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         Object head = hc.newInstance(220, 200, 220, 118, 130, 210f, 124f);

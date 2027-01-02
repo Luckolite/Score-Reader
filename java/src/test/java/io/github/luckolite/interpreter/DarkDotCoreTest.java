@@ -31,7 +31,7 @@ public class DarkDotCoreTest {
     }
 
     int read() throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ct = c.getDeclaredConstructors()[0];
         ct.setAccessible(true);
         Object head = ct.newInstance(220, 100, 120, 122, 138, 110f, 130f);

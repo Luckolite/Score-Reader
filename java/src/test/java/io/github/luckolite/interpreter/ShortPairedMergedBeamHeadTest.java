@@ -40,7 +40,7 @@ public class ShortPairedMergedBeamHeadTest {
     }
 
     int rejected(boolean twoOwners, boolean broadIsland) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var cc = component.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var left = cc.newInstance(310, 106, 128, 150, 168, 117f, 159f);
@@ -49,7 +49,7 @@ public class ShortPairedMergedBeamHeadTest {
                 broadIsland
                         ? cc.newInstance(130, 142, 158, 105, 116, 150f, 111f)
                         : cc.newInstance(84, 144, 156, 107, 116, 150f, 111f);
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var sc = staff.getDeclaredConstructors()[0];
         sc.setAccessible(true);
         var line = sc.newInstance(110f, 174f, 16f);

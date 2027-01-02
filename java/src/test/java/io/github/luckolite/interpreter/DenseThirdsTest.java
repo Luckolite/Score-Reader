@@ -24,7 +24,7 @@ public class DenseThirdsTest {
             }
         }
         if (shaft) for (int y = 78; y <= 170; y++) gray[y*w + 90] = 0;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var stack = constructor.newInstance(area, 90, 110, 70, 120, 100f, 95f);

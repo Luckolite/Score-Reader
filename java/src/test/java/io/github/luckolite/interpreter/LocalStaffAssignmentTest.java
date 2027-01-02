@@ -18,7 +18,7 @@ public final class LocalStaffAssignmentTest {
 
     static {
         try {
-            COMPONENT = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            COMPONENT = OmrScoreInterpreter.Component.class;
             HEAD = COMPONENT.getDeclaredConstructors()[0];
             HEAD.setAccessible(true);
             OWNER = StaffHeadAssignment.class.getDeclaredMethod("staffForHead", byte[].class,

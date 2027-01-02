@@ -16,7 +16,7 @@ public final class ReversedLedgerStaffOwnershipTest {
     private static final Method OWNER;
     static {
         try {
-            Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            Class<?> component = OmrScoreInterpreter.Component.class;
             HEAD = component.getDeclaredConstructors()[0];
             HEAD.setAccessible(true);
             OWNER = StaffHeadAssignment.class.getDeclaredMethod("staffForHead", byte[].class,

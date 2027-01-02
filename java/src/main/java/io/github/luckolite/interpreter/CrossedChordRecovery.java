@@ -100,7 +100,7 @@ final class CrossedChordRecovery {
         if (lower == null) return false;
         int[] a = bassLedgerThirdShaft(labels, gray, width, height, upper, lower, physical, false);
         int[] b = bassLedgerThirdShaft(labels, raw, width, height, upper, lower, physical, false);
-        return FloatingTremoloPairs.corroboratesVoiceShaft(a, b, gap);
+        return SharedVoiceStems.corroboratesVoiceShaft(a, b, gap);
     }
 
     /** A filled bass third can carry a single beam below a wide ledger space. */
@@ -120,7 +120,7 @@ final class CrossedChordRecovery {
         if (lower == null) return false;
         int[] a = bassLedgerThirdShaft(labels, gray, width, height, upper, lower, physical, true);
         int[] b = bassLedgerThirdShaft(labels, raw, width, height, upper, lower, physical, true);
-        return FloatingTremoloPairs.corroboratesVoiceShaft(a, b, gap);
+        return SharedVoiceStems.corroboratesVoiceShaft(a, b, gap);
     }
 
     /** Admit a second-ledger bass head only with its filled chord partner and a shared single rail. */
@@ -194,7 +194,7 @@ final class CrossedChordRecovery {
                 || Float.isFinite(ledgerLineWithSingleWing(ink, width, height, upper, ledger - gap, gap))) return null;
         int[] a = SingleShaftChords.directionalVoiceShaft(ink, width, height, upper, gap, 1);
         int[] b = SingleShaftChords.directionalVoiceShaft(ink, width, height, lower, gap, 1);
-        if (!FloatingTremoloPairs.corroboratesVoiceShaft(a, b, gap) || Math.abs(a[0] - upper.minX()) > gap * .18f
+        if (!SharedVoiceStems.corroboratesVoiceShaft(a, b, gap) || Math.abs(a[0] - upper.minX()) > gap * .18f
                 || b[1] - lower.centerY() < gap * (beamed ? 1.95f : 3.2f)
                 || b[1] - lower.centerY() > gap * (beamed ? 3.45f : 4.0f))
             return null;
@@ -859,8 +859,8 @@ final class CrossedChordRecovery {
         // Preserve the light gap below the treble beam in the unprepared image.
         int[] original = StemAttachmentEvidence.attachedRawStem(raw, width, height, head, gap, blank, 195, 5, null, 1.55f);
         if (!FadedBeamEvidence.sameUpstem(prepared, original, gap) || head.centerY() - original[1] > gap * 2.10f
-                || !FloatingTremoloPairs.bareVoiceTip(gray, width, height, head, gap, prepared)
-                || !FloatingTremoloPairs.bareVoiceTip(raw, width, height, head, gap, original)
+                || !SharedVoiceStems.bareVoiceTip(gray, width, height, head, gap, prepared)
+                || !SharedVoiceStems.bareVoiceTip(raw, width, height, head, gap, original)
                 || hasCurvedFlag(labels, gray, width, height, head, gap, prepared[0], prepared[1], true)
                 || hasCurvedFlag(labels, raw, width, height, head, gap, original[0], original[1], true))
             return false;

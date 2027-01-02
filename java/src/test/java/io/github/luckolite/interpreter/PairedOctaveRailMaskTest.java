@@ -22,7 +22,7 @@ public class PairedOctaveRailMaskTest {
         byte[] gray = new byte[labels.length];
         Arrays.fill(gray, (byte) 255);
 
-        Class<?> head = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> head = OmrScoreInterpreter.Component.class;
         var component =
                 head.getDeclaredConstructor(
                         int.class,
@@ -33,7 +33,7 @@ public class PairedOctaveRailMaskTest {
                         float.class,
                         float.class);
         component.setAccessible(true);
-        Class<?> staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staffType = OmrScoreInterpreter.Staff.class;
         var staffConstructor =
                 staffType.getDeclaredConstructor(float.class, float.class, float.class);
         staffConstructor.setAccessible(true);

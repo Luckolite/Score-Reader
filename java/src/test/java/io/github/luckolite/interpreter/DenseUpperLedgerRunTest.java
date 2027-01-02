@@ -84,7 +84,7 @@ public class DenseUpperLedgerRunTest {
         }
 
         int read() throws Exception {
-            Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            Class<?> component = OmrScoreInterpreter.Component.class;
             var constructor = component.getDeclaredConstructors()[0];
             constructor.setAccessible(true);
             var left = constructor.newInstance(205, 107, 123, 18 + PAD, 32 + PAD, 115f, 25f + PAD);

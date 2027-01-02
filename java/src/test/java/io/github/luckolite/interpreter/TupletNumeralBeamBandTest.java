@@ -64,7 +64,7 @@ public class TupletNumeralBeamBandTest {
         }
 
         int bands() throws Exception {
-            Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            Class<?> staff = OmrScoreInterpreter.Staff.class;
             Constructor<?> ctor =
                     staff.getDeclaredConstructor(float.class, float.class, float.class);
             ctor.setAccessible(true);

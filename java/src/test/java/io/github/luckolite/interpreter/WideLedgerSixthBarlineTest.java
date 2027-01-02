@@ -44,14 +44,14 @@ public class WideLedgerSixthBarlineTest {
         fill(gray, right + 2, right + 22, 138, 147);
 
         Class<?> component =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+                OmrScoreInterpreter.Component.class;
         var head = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         head.setAccessible(true);
         Object before = head.newInstance(321, left, left + 22, 134, 150, left + 11f, 142f);
         Object center = head.newInstance(321, middle, middle + 22, 126, 142, middle + 11f, 134f);
         Object after = head.newInstance(321, right, right + 22, 134, 150, right + 11f, 142f);
-        Class<?> staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staffType = OmrScoreInterpreter.Staff.class;
         var makeStaff = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         makeStaff.setAccessible(true);
         Object staff = makeStaff.newInstance(230f, 294f, GAP);

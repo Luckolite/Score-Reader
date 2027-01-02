@@ -84,7 +84,7 @@ public final class BorrowedInnerDoubleRailTest {
         }
 
         boolean owns(byte[] source) throws Exception {
-            Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            Class<?> type = OmrScoreInterpreter.Component.class;
             Constructor<?> ctor = type.getDeclaredConstructor(
                     int.class, int.class, int.class, int.class, int.class, float.class, float.class);
             ctor.setAccessible(true);

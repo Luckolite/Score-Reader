@@ -20,11 +20,11 @@ public class FourPhysicalUpperLedgerOriginalTest {
             for (int yy = y; yy <= y + 1; yy++)
                 for (int x = broad ? 20 : 46; x <= (broad ? 150 : 74); x++) g[yy * w + x] = 0;
         }
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var hc = c.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         Object head = hc.newInstance(276, 50, 70, 52, 68, 60f, 60f);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var ctor = sc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object staff = ctor.newInstance(top, top + 4 * gap, gap);

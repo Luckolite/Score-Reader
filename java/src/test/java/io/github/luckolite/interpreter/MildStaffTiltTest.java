@@ -82,14 +82,14 @@ public class MildStaffTiltTest {
     public void edgeSpacePitchUsesTheMildTrack() throws Exception {
         byte[] g = rules(.0065f), labels = new byte[W * H];
         for (int i = 0; i < g.length; i++) if ((g[i] & 255) < 170) labels[i] = 4;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(180f, 236f, 14f);
         var field = type.getDeclaredField("pitchTrack");
         field.setAccessible(true);
         field.set(staff, StaffPitchTrack.detect(g, W, H, 180, 236, 14));
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var hc = headType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         float cy = bottom(1800, .0065f) + .5f - 21;

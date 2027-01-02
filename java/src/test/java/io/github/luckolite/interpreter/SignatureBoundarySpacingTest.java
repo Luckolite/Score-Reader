@@ -17,7 +17,7 @@ public class SignatureBoundarySpacingTest {
                 g[y * w + x] = 0;
                 if (!rawOnly) l[y * w + x] = 1;
             }
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var c = type.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var m =

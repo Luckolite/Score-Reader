@@ -117,7 +117,7 @@ public class StretchedLowerLedgerSpaceTest {
     }
 
     private static boolean firstLedgerSpace(byte[] gray, byte[] original) throws ReflectiveOperationException {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         Constructor<?> constructor = component.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -155,7 +155,7 @@ public class StretchedLowerLedgerSpaceTest {
     }
 
     private static int pitch(byte[] gray, byte[] original) throws ReflectiveOperationException {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         Constructor<?> constructor = component.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);

@@ -34,7 +34,7 @@ public class CompactAugmentationDotTest {
         }
 
         int count() throws Exception {
-            var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            var type = OmrScoreInterpreter.Component.class;
             var ctor = type.getDeclaredConstructors()[0];
             ctor.setAccessible(true);
             var head =
@@ -153,7 +153,7 @@ public class CompactAugmentationDotTest {
     }
 
     @Test public void paperCorrectionCannotCreateADotOnASingleThinStroke() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var reject = AugmentationDotCount.class.getDeclaredMethod("correctedDotSpeck",

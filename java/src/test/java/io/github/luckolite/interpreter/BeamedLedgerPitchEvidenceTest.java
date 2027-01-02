@@ -152,7 +152,7 @@ public final class BeamedLedgerPitchEvidenceTest {
     private static int expandedDyad(byte[] a, byte[] b, int y, int top) throws Exception {
         var h = head(y);
         var low = head(top);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var staff = ctor.newInstance((float) top, top + 4 * GAP, GAP);
@@ -167,7 +167,7 @@ public final class BeamedLedgerPitchEvidenceTest {
     }
 
     private static Object head(int y) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         ctor.setAccessible(true);
@@ -176,7 +176,10 @@ public final class BeamedLedgerPitchEvidenceTest {
 
     private static boolean paired(String name, byte[] a, byte[] b, int y, int bottom) throws Exception {
         var h = head(y);
-        var m = ScoreMethodLookup.in(LedgerShaftOwnership.class, StaffHeadAssignment.class, UpperLedgerChains.class).getDeclaredMethod(name, byte[].class, byte[].class,
+        var m = ScoreMethodLookup.in(
+                LedgerShaftOwnership.class,
+                StaffHeadAssignment.class,
+                UpperLedgerChains.class).getDeclaredMethod(name, byte[].class, byte[].class,
                 int.class, int.class, h.getClass(), float.class, float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, a, b, W, H, h, (float) bottom, GAP);

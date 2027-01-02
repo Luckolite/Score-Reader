@@ -30,12 +30,12 @@ public class NestedCurveHeadTest {
     }
 
     boolean read() throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(80, 155, 171, 144, 158, 163f, 151f);
         var m =
-                BassRailContinuity.class.getDeclaredMethod(
+                CurvedStrokeExclusions.class.getDeclaredMethod(
                         "flatStemlessFragment", byte[].class, int.class, int.class, c, float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, g, W, H, head, 16f);

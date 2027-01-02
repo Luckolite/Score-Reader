@@ -19,7 +19,7 @@ public final class VerifiedRuleBeamBandTest {
     }
 
     int count(byte[] p, float slope, boolean verified, int bottom) throws Exception {
-        Class<?> st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> st = OmrScoreInterpreter.Staff.class;
         var ctor = st.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         Object staff = ctor.newInstance((float) TOP, (float) (TOP + 4 * G), (float) G);

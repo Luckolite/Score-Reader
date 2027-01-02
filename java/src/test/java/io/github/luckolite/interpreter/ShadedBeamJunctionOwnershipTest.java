@@ -16,7 +16,7 @@ public class ShadedBeamJunctionOwnershipTest {
 
     Object component(int area, int l, int r, int t, int b, float x, float y) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(area, l, r, t, b, x, y);
@@ -50,7 +50,7 @@ public class ShadedBeamJunctionOwnershipTest {
         main = component(185, 140, 160, 94, 106, 150, up ? 200 : 100);
         tiny = component(35, 140, 146, 157, 162, 143, up ? 140 : 160);
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                OmrScoreInterpreter.Staff.class
                         .getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         staff = c.newInstance(144f, 208f, G);

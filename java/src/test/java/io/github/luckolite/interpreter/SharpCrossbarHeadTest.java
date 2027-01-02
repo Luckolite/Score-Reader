@@ -178,7 +178,7 @@ public final class SharpCrossbarHeadTest {
     public void sharpCounterRequiresTheBarlineAndNoLabeledHead() throws Exception {
         var page = new SharpPitchAlignmentTest.Page(124, 124);
         int width = SharpPitchAlignmentTest.W, height = SharpPitchAlignmentTest.H;
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var make = c.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         make.setAccessible(true);
@@ -242,7 +242,7 @@ public final class SharpCrossbarHeadTest {
         var heads = new java.util.ArrayList<>(List.of(top, target));
         if (both) heads.add(low);
         if (duplicate) heads.add(IncomingTieGridScenes.make("Component", 220, 194, 214, 143, 159, 204f, 151f));
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var staffs = List.of(ctor.newInstance(102f, 166f, 16f), ctor.newInstance(280f, 344f, 16f));

@@ -26,7 +26,7 @@ public final class CompressedStaffEdgeAliasTest {
         rails(gray, 220, 19);
         if (printAlias) rails(gray, aliasTop, 6);
 
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var constructor = type.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var staffs = new ArrayList<>(List.of(
@@ -85,7 +85,7 @@ public final class CompressedStaffEdgeAliasTest {
         }
         if (printSmallStaff) rails(gray, 299, 6);
 
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var constructor = type.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var curved = constructor.newInstance(220, 296, 19);

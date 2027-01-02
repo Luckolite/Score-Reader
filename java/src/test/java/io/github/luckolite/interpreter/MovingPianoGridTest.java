@@ -65,7 +65,7 @@ public final class MovingPianoGridTest {
 
     @Test public void pairedSlopingRailsNeedASecondRailAndClearPaper() throws Exception {
         int w = 180, h = 200;
-        var c = Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(55, 55, 65, 95, 105, 60f, 100f);

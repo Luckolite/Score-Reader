@@ -25,10 +25,10 @@ public class PairedGracePrincipalDotTest {
     }
 
     private static boolean owns(byte[] prepared, byte[] original) throws Exception {
-        Class<?> head = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> head = OmrScoreInterpreter.Component.class;
         var headConstructor=head.getDeclaredConstructors()[0];
         headConstructor.setAccessible(true);
-        Class<?> detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        Class<?> detected = OmrScoreInterpreter.DetectedNote.class;
         var detectedConstructor=detected.getDeclaredConstructors()[0];
         detectedConstructor.setAccessible(true);
 

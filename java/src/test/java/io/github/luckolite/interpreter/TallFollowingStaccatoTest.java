@@ -60,7 +60,7 @@ public final class TallFollowingStaccatoTest {
             }
         }
 
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         Constructor<?> box =
                 component.getDeclaredConstructor(
                         int.class,

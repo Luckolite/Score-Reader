@@ -249,7 +249,7 @@ public class WholeMovingUnisonOriginalTest {
                     minY = Math.min(minY, y);
                     maxY = Math.max(maxY, y);
                 }
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head =

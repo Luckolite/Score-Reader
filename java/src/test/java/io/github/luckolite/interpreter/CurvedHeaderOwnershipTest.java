@@ -84,7 +84,7 @@ public class CurvedHeaderOwnershipTest {
                 for (int x = hx - 8; x <= hx + 8; x++)
                     if ((x - hx) * (x - hx) / 64.0 + (y - hy) * (y - hy) / 25.0 <= 1)
                         ink(x, y, 2, 45);
-            Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            Class<?> sc = OmrScoreInterpreter.Staff.class;
             Constructor<?> ctor = sc.getDeclaredConstructors()[0];
             ctor.setAccessible(true);
             staff = ctor.newInstance(150f, 214f, 16f);

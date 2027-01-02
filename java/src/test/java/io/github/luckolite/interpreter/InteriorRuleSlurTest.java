@@ -32,14 +32,14 @@ public final class InteriorRuleSlurTest {
     }
 
     private static boolean rejected(byte[] gray, byte[] raw) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var make = c.getDeclaredConstructors()[0];
         make.setAccessible(true);
         var head = make.newInstance(72, X - 4, X + 4, Y - 5, Y + 5, (float) X, (float) Y);
-        var s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var s = OmrScoreInterpreter.Staff.class;
         var staff = s.getDeclaredConstructor(float.class, float.class, float.class);
         staff.setAccessible(true);
-        var method = BassRailContinuity.class.getDeclaredMethod("ownedByCurvedStroke",
+        var method = CurvedStrokeExclusions.class.getDeclaredMethod("ownedByCurvedStroke",
                 byte[].class, byte[].class, int.class, int.class, c, s, List.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, raw, W, H, head, staff.newInstance(64f, 128f, 16f), List.of(head));

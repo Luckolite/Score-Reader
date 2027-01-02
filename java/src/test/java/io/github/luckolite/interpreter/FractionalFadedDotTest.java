@@ -19,7 +19,7 @@ public class FractionalFadedDotTest {
             for (int x = -2; x <= 2; x++)
                 if (x * x / 4.0 + y * y <= 1.3) gray[(80 + y) * w + 126 + x] = (byte) 145;
         if (elongated) for (int x = -3; x <= 3; x++) gray[80 * w + 126 + x] = (byte) 145;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(180, 90, 110, 73, 87, 100f, 80f);

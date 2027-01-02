@@ -35,7 +35,7 @@ public class PairedFlatBowlsTest {
     }
 
     private static boolean proves(byte[] ink, int[] members, float lowerY) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var component = c.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         component.setAccessible(true);

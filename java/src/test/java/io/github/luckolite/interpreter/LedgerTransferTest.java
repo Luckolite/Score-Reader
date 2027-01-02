@@ -52,7 +52,7 @@ public class LedgerTransferTest {
         var staff = new OmrScoreInterpreter.Staff(30, 110, 20);
         staff.count = 2;
         staff.index = 1;
-        var c = Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(380, 79, 101, 145, 165, 90f, 156f);

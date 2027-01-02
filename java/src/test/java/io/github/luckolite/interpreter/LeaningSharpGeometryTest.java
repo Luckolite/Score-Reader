@@ -65,13 +65,13 @@ public class LeaningSharpGeometryTest {
                     sx += x;
                     sy += y;
                 }
-        Class<?> hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> hc = OmrScoreInterpreter.Component.class;
         Constructor<?> ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object component =
                 ctor.newInstance(
                         area, minX, maxX, minY, maxY, sx / (float) area, sy / (float) area);
-        Class<?> ac = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        Class<?> ac = OmrScoreInterpreter.AccidentalCandidate.class;
         Constructor<?> ca = ac.getDeclaredConstructors()[0];
         ca.setAccessible(true);
         if (split) {

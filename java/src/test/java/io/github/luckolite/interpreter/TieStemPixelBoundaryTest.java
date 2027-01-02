@@ -15,7 +15,7 @@ public class TieStemPixelBoundaryTest {
         for (int y = 74; y <= 86; y++) for (int x = 44; x <= 56; x++) gray[y * w + x] = 0;
         int edge = direction < 0 ? 56 : 44;
         for (int d = 0; d <= length; d++) gray[(cy + direction * d) * w + edge] = 0;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(169, 44, 56, 74, 86, (float) cx, (float) cy);

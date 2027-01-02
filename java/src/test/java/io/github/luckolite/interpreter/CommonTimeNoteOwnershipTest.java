@@ -43,7 +43,7 @@ public class CommonTimeNoteOwnershipTest {
         body.setAccessible(true);
         staff.setAccessible(true);
         var head = body.newInstance(30, 135, 141, 96, 102, 138f, 99f);
-        var read = PrintedTremoloOwnership.class.getDeclaredMethod("soloOpeningCommonTimeHeads",
+        var read = HeaderMeterExclusions.class.getDeclaredMethod("soloOpeningCommonTimeHeads",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, List.class);
         read.setAccessible(true);
         var bars = List.of(new MeasureRegion(110f / p.w, 450f / p.w, 60f / p.h, 170f / p.h));

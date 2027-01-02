@@ -33,7 +33,7 @@ public class StaggeredSharpMembershipTest {
     }
 
     private static boolean proves(byte[] plane, int[] members, float pitchY) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var constructor = c.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);

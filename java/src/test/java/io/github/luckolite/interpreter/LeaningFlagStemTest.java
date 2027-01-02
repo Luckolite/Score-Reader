@@ -39,7 +39,7 @@ public class LeaningFlagStemTest {
     }
 
     private int beams() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head =
@@ -51,7 +51,7 @@ public class LeaningFlagStemTest {
                         y(110) + 6,
                         down ? 110f : 90f,
                         (float) y(110));
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var staff = sc.newInstance(30f, 94f, 16f);

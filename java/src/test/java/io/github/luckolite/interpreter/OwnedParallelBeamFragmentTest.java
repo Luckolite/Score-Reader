@@ -31,7 +31,7 @@ public class OwnedParallelBeamFragmentTest {
     }
 
     private int rejected(boolean owner, boolean tallOffset) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var cc = component.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var main = cc.newInstance(310, 122, 142, 151, 169, 132f, 160f);
@@ -39,7 +39,7 @@ public class OwnedParallelBeamFragmentTest {
                 tallOffset
                         ? cc.newInstance(150, 141, 159, 91, 109, 150f, 100f)
                         : cc.newInstance(219, 141, 159, 103, 117, 150f, 110f);
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var sc = staff.getDeclaredConstructors()[0];
         sc.setAccessible(true);
         var line = sc.newInstance(80f, 144f, 16f);

@@ -46,7 +46,7 @@ public final class OpposedHollowLedgerSpaceTest {
 
     private static boolean provesSpace(byte[] original, byte[] prepared, boolean movingPeer)
             throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);

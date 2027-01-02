@@ -50,7 +50,7 @@ public class CompactDownstemBeamBodyAliasTest {
                 for (int y = bottom - 14; y <= bottom; y++)
                     pixel(x, y, x >= 83 && x <= 104 && y >= 116 && y <= 126 ? 2 : 5);
             }
-            component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            component = OmrScoreInterpreter.Component.class;
             var ctor = component.getDeclaredConstructors()[0];
             ctor.setAccessible(true);
             left = ctor.newInstance(280, 61, 77, 43, 63, 69f, 53f);

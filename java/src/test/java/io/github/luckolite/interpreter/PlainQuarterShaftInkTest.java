@@ -63,7 +63,7 @@ public class PlainQuarterShaftInkTest {
     }
 
     private static boolean bare(byte[] labels, byte[] prepared, byte[] original) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(210, 51, 71, 67, 81, 61f, 74f);

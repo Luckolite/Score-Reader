@@ -32,11 +32,11 @@ public class PaleLongBeamStemTest {
     }
 
     int beams() throws Exception {
-        var ct = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ct = OmrScoreInterpreter.Component.class;
         var cc = ct.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var head = cc.newInstance(220, 90, 110, y(220) - 7, y(220) + 7, 100f, (float) y(220));
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var m =

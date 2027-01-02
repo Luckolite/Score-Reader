@@ -32,7 +32,7 @@ public class OpeningBassRuleNaturalTest {
     }
 
     private static boolean matches(byte[] prepared, byte[] original) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var glyph = constructor.newInstance(280, 45, 57, Y - 29, Y + 21, 50f, (float) Y);

@@ -45,7 +45,7 @@ public class ShadedStemBlankCapBeamTest {
                     labels[y * W + x] = l[(H - 1 - y) * W + W - 1 - x];
                 }
         }
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var ctor =
                 c.getDeclaredConstructor(
                         int.class,
@@ -66,7 +66,7 @@ public class ShadedStemBlankCapBeamTest {
                         center + 7,
                         upward ? W - 1 - X - 11.5f : X + 11.5f,
                         (float) center);
-        Class<?> t = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> t = OmrScoreInterpreter.Staff.class;
         var sc = t.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         Object staff = sc.newInstance(upward ? 175f : 80f, upward ? 239f : 144f, 16f);

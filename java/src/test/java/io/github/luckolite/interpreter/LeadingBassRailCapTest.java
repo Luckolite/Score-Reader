@@ -15,7 +15,7 @@ public class LeadingBassRailCapTest {
 
     @Test
     public void closedLeadingEdgeWithoutAnotherShaftOwnsCompactMask() throws Exception {
-        Class<?> type=Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type=OmrScoreInterpreter.Component.class;
         var ctor=type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head=ctor.newInstance(98,87,101,104,113,93f,109f);
@@ -38,7 +38,7 @@ public class LeadingBassRailCapTest {
 
     @Test
     public void compactRailNeedsThreeDyadsAndTwoContinuousInkPlanes() throws Exception {
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var owns = BassRailContinuity.class.getDeclaredMethod("railHasBassDyadOwners",

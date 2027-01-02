@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 /** Original reduced-head geometry, independent of any score image. */
 public class TrailingGraceFlagHeadTest {
     private Object component(int area, int minX, int maxX, int minY, int maxY) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor =
                 type.getDeclaredConstructor(
                         int.class,
@@ -25,7 +25,7 @@ public class TrailingGraceFlagHeadTest {
     }
 
     private List<?> rejected(List<Object> heads) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var constructor = type.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(292f, 366f, 18.5f);

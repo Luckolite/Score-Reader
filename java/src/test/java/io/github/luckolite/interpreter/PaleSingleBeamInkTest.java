@@ -102,11 +102,11 @@ public class PaleSingleBeamInkTest {
         rect(109, 111, 80, 150, shaft);
         for (int beam = 0; beam < beamCount; beam++)
             rect(110, 180, 80 + beam * 12, 86 + beam * 12, 35);
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(180, 90, 110, 144, 156, 100f, 150f);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         Object staff = st.newInstance(70f, 134f, 16f);

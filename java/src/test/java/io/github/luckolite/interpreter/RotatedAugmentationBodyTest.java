@@ -32,7 +32,7 @@ public class RotatedAugmentationBodyTest {
     }
 
     int count(float gap) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(180, 90, 110, 73, 87, 100f, 80f);
@@ -104,7 +104,7 @@ public class RotatedAugmentationBodyTest {
         Arrays.fill(gray, (byte) 250);
         gray[80 * W + 116] = 100;
         if (size == 2) gray[81 * W + 116] = 100;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(30, 100, 110, 76, 84, 105f, 80f);

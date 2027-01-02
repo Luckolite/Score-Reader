@@ -1380,4 +1380,8 @@ final class HollowChordRecovery {
         }
         return total >= 5;
     }
+
+    record OpeningBassFlagChord(Component lower, Component middle, Component upper) {}
+
+    record DisplacedLedgerHalf(Component lower, float ledger) {}
 }

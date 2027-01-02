@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 /** Optional positive beam evidence cannot consume an unfunded legacy raw-path budget. */
 public class BarlineBeamBudgetTest {
     static Class<?> budgetType() throws Exception {
-        return Class.forName(OmrScoreInterpreter.class.getName() + "$RawCourtesyBudget");
+        return OmrScoreInterpreter.RawCourtesyBudget.class;
     }
 
     static Object budget(long work, long bytes) throws Exception {
@@ -57,8 +57,8 @@ public class BarlineBeamBudgetTest {
     @Test
     public void alignedOpposedHeadCannotAcquireAnAdditionalBeamValue() throws Exception {
         var page = new BarlineOpposedBeamOriginalTest.Page("valid");
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> component = OmrScoreInterpreter.Component.class;
+        Class<?> staff = OmrScoreInterpreter.Staff.class;
         var hc =
                 component.getDeclaredConstructor(
                         int.class,

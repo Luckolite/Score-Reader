@@ -28,11 +28,11 @@ public class ShaftCrossedUpperLedgerTest {
                 for (int x = 89; x <= (longRule && rule == 2 ? 220 : 113); x++)
                     gray[row * width + x] = 0;
         }
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var componentConstructor = component.getDeclaredConstructors()[0];
         componentConstructor.setAccessible(true);
         Object head = componentConstructor.newInstance(275, 89, 111, 53, 69, 100f, 61f);
-        Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staff = OmrScoreInterpreter.Staff.class;
         var staffConstructor = staff.getDeclaredConstructors()[0];
         staffConstructor.setAccessible(true);
         Object frame = staffConstructor.newInstance(125f, 189f, 16f);

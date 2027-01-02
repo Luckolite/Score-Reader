@@ -34,7 +34,7 @@ public final class OpposedHalfDotTest {
         else if (nextStem < 0) shaft(gray, 61, 82, 130);
         oval(gray, 73, 65, 3, 3, 0);
 
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(300, 39, 61, 57, 73, 50f, 65f);

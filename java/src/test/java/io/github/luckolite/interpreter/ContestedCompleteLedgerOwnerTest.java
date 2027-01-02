@@ -127,8 +127,8 @@ public class ContestedCompleteLedgerOwnerTest {
                 if ((x - 180) * (x - 180) / 121f + (y - 189) * (y - 189) / 81f <= 1)
                     g[y * 400 + x] = 0;
         for (int y = 120; y <= 189; y++) for (int x = 190; x <= 191; x++) g[y * 400 + x] = 0;
-        Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff"),
-                hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> sc = OmrScoreInterpreter.Staff.class,
+                hc = OmrScoreInterpreter.Component.class;
         var c = sc.getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object upper = c.newInstance(63f, 135f, 18f), lower = c.newInstance(239f, 311f, 18f);

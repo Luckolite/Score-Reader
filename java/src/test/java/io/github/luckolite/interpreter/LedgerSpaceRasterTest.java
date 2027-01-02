@@ -25,7 +25,7 @@ public class LedgerSpaceRasterTest {
     }
 
     Object head(float cy, boolean small) throws Exception {
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type = OmrScoreInterpreter.Component.class;
         var c = type.getDeclaredConstructors()[0];
         c.setAccessible(true);
         int rx = small ? 7 : 13, ry = small ? 5 : 8;

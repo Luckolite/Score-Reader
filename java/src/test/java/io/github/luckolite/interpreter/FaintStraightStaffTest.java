@@ -121,7 +121,7 @@ public class FaintStraightStaffTest {
                                 java.util.List.of(new MeasureRegion(.02f, .98f, .2f, .6f)));
         assertEquals(1, staffs.size());
         Object staff = staffs.get(0);
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var constructor = headType.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object head = constructor.newInstance(80, 959, 971, 77, 83, 965f, 80f);

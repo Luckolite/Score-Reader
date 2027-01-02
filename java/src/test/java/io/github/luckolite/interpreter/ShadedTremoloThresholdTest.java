@@ -25,7 +25,7 @@ public final class ShadedTremoloThresholdTest {
     }
 
     private int[] count(byte[] p) throws Exception {
-        Class<?> h = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> h = OmrScoreInterpreter.Component.class;
         var ctor =
                 h.getDeclaredConstructor(
                         int.class,

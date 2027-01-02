@@ -40,7 +40,7 @@ public final class DisplacedBassHalfChordTest {
     }
 
     private static boolean proved(byte[] raw, byte[] gray, boolean checkTip) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var body = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         body.setAccessible(true);

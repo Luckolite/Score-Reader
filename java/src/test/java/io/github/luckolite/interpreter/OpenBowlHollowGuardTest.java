@@ -32,7 +32,7 @@ public class OpenBowlHollowGuardTest {
     }
 
     private boolean pocket() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var c = type.getDeclaredConstructors()[0];
         c.setAccessible(true);
         var head = c.newInstance(300, 94, 112, 88, 113, 103f, 100.5f);

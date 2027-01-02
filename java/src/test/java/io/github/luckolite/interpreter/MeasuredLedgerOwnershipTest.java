@@ -163,7 +163,7 @@ public final class MeasuredLedgerOwnershipTest {
         staff.measuredTailFrame = frame;
         for (int i = 0; i < bars; i++)
             frame.resolvedRegions.put(new MeasureRegion(.2f, .7f + i * .1f, .1f, .9f), true);
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
                 float.class, float.class);
         ctor.setAccessible(true);
@@ -178,7 +178,7 @@ public final class MeasuredLedgerOwnershipTest {
 
 
     private static boolean provedSlopedPair(byte[] raw, byte[] corrected) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
                 float.class, float.class);
         ctor.setAccessible(true);
@@ -206,7 +206,7 @@ public final class MeasuredLedgerOwnershipTest {
     }
 
     private static boolean proved(byte[] raw, byte[] corrected) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructor(int.class,int.class,int.class,int.class,int.class,
                 float.class,float.class);
         ctor.setAccessible(true);
@@ -243,7 +243,7 @@ public final class MeasuredLedgerOwnershipTest {
         previous.count = 2;
         var upper = new OmrScoreInterpreter.Staff(84, 132, GAP);
         upper.count = 2;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
                 float.class, float.class);
         ctor.setAccessible(true);
@@ -354,7 +354,7 @@ public final class MeasuredLedgerOwnershipTest {
         int gap = 18, y = 24, floor = 156;
         var staff = new OmrScoreInterpreter.Staff(floor-4*gap, floor, gap);
         staff.count = 1;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var make = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         make.setAccessible(true);
         var head = make.newInstance(300, X-11, X+11, y-9, y+9, (float)X, (float)y);
@@ -379,7 +379,7 @@ public final class MeasuredLedgerOwnershipTest {
         var staff = new OmrScoreInterpreter.Staff(69,117,GAP);
         staff.count = 2;
         staff.index = 1;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var make = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         make.setAccessible(true);
         var head = make.newInstance(149, X-8, X+8, 39, 51, (float)X, 45f);
@@ -554,7 +554,7 @@ public final class MeasuredLedgerOwnershipTest {
     }
 
     @Test public void displacedUnisonRequiresBothAlignedDots() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(140,X-8,X+8,74,86,(float)X,80f);
@@ -574,17 +574,17 @@ public final class MeasuredLedgerOwnershipTest {
     @Test public void displacedSecondRejectsOpposingStem() {
         byte[] ink=paper(245);
         for (int i=85;i<=115;i++) ink[i*W+X]=24;
-        assertTrue(BassRailContinuity.sharedDownstroke(ink,W,H,X,80,74,GAP));
+        assertTrue(SlashedDyadRecovery.sharedDownstroke(ink,W,H,X,80,74,GAP));
         for (int i=40;i<=70;i++) ink[i*W+X]=24;
-        assertFalse(BassRailContinuity.sharedDownstroke(ink,W,H,X,80,74,GAP));
-        assertFalse(BassRailContinuity.sharedDownstroke(paper(245),W,H,X,80,74,GAP));
+        assertFalse(SlashedDyadRecovery.sharedDownstroke(ink,W,H,X,80,74,GAP));
+        assertFalse(SlashedDyadRecovery.sharedDownstroke(paper(245),W,H,X,80,74,GAP));
     }
 
     @Test public void sharedSharpOnlyCarriesOnItsOwnRow() throws Exception {
-        var type=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var type=OmrScoreInterpreter.Component.class;
         var component=type.getDeclaredConstructors()[0];
         component.setAccessible(true);
-        var note=Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote");
+        var note=OmrScoreInterpreter.DetectedNote.class;
         var detected=note.getDeclaredConstructors()[0];
         detected.setAccessible(true);
         var event=note.getDeclaredMethod("event");

@@ -852,7 +852,7 @@ final class SingleShaftChords {
         int[] a = directionalVoiceShaft(gray, width, height, head, gap, direction, 220, 2f);
         if (a == null) return null;
         int[] b = directionalVoiceShaft(raw, width, height, head, gap, direction, 220, 2f);
-        if (!FloatingTremoloPairs.corroboratesVoiceShaft(a, b, gap)) return null;
+        if (!SharedVoiceStems.corroboratesVoiceShaft(a, b, gap)) return null;
         return new int[][] {a, b};
     }
 

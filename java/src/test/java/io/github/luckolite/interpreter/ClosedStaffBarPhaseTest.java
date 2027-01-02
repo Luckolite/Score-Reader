@@ -70,11 +70,11 @@ public class ClosedStaffBarPhaseTest {
     public void realPitchPathUsesClosedRawRulesDespiteMissingSemanticStripes() throws Exception {
         float slope = -.10f, x = 190, y = 124, bottom = 180;
         byte[] gray = page(slope, true, -1, true), labels = new byte[W * H];
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var constructor = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var staff = constructor.newInstance(bottom + GAP - 4 * GAP, bottom + GAP, GAP);
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var headConstructor = headType.getDeclaredConstructors()[0];
         headConstructor.setAccessible(true);
         var head = headConstructor.newInstance(200, 182, 198, 119, 129, x, y);

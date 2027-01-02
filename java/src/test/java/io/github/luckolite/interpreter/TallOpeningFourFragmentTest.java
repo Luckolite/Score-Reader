@@ -32,7 +32,7 @@ public class TallOpeningFourFragmentTest {
     }
 
     private Object head(int x, int y) throws ReflectiveOperationException {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -41,10 +41,10 @@ public class TallOpeningFourFragmentTest {
 
     private List<?> fragments(List<?> heads, List<MeasureRegion> measures)
             throws ReflectiveOperationException {
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var constructor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
-        var method = PrintedTremoloOwnership.class.getDeclaredMethod("tallOpeningFourFragments",
+        var method = HeaderMeterExclusions.class.getDeclaredMethod("tallOpeningFourFragments",
                 byte[].class, int.class, int.class, List.class, List.class, List.class);
         method.setAccessible(true);
         return (List<?>) method.invoke(null, gray, WIDTH, HEIGHT, heads,

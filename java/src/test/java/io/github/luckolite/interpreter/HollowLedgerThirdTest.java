@@ -70,7 +70,7 @@ public class HollowLedgerThirdTest {
     }
 
     private static int recover(byte[] ink, byte[] raw, int y, boolean labeled) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var heads = new ArrayList<>();
@@ -112,10 +112,10 @@ public class HollowLedgerThirdTest {
     }
 
     private static List<ScoreNoteEvent> repairValues(byte[] ink, byte[] raw) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var make = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+        var make = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
         make.setAccessible(true);
         var notes = new ArrayList<>(List.of(

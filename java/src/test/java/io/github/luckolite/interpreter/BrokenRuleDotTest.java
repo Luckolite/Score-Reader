@@ -40,7 +40,10 @@ public class BrokenRuleDotTest {
         var source = Class.forName(owner.getName() + "$DotAccidentalSource").getDeclaredConstructors()[0];
         source.setAccessible(true);
         Object original = source.newInstance(labels, raw, List.of());
-        var method = Arrays.stream(ScoreMethodLookup.in(AugmentationDotCount.class, DetachedDotEvidence.class, LedgerHeadRecovery.class).getDeclaredMethods())
+        var method = Arrays.stream(ScoreMethodLookup.in(
+                AugmentationDotCount.class,
+                DetachedDotEvidence.class,
+                LedgerHeadRecovery.class).getDeclaredMethods())
                 .filter(m -> m.getName().equals("countAugmentationDots") && m.getParameterCount() == 15)
                 .findFirst().orElseThrow();
         method.setAccessible(true);
@@ -103,7 +106,7 @@ public class BrokenRuleDotTest {
     }
 
     @Test public void interiorBarlineCrossingsNeedAllFiveRulesAndACompleteShaft() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var box = component.getDeclaredConstructors()[0];
         box.setAccessible(true);
         var method = DetachedDotEvidence.class.getDeclaredMethod("dotOnPrintedRuleEnd",

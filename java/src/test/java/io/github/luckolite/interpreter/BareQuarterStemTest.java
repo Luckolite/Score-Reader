@@ -15,9 +15,9 @@ public class BareQuarterStemTest {
 
     static {
         try {
-            component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-            staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
-            detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+            component = OmrScoreInterpreter.Component.class;
+            staff = OmrScoreInterpreter.Staff.class;
+            detected = OmrScoreInterpreter.DetectedNote.class;
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

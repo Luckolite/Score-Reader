@@ -1234,4 +1234,6 @@ final class LedgerLineEvidence {
         }
         return bridge >= radius * .82f && shaft >= radius * .76f;
     }
+
+    record UpperLedgerLadder(List<Float> rows, int step) {}
 }

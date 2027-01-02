@@ -477,7 +477,7 @@ final class PrintedNoteValues {
                 }
             if (joined && ArtificialHarmonics.shaftCrossedDiamond(
                     gray, width, height, s.centerX(), s.centerY(), gap, shaft[0], 1, true)
-                    && FloatingTremoloPairs.sharedBareStemClear(gray, width, height, s, gap, shaft)) return 1;
+                    && SharedVoiceStems.sharedBareStemClear(gray, width, height, s, gap, shaft)) return 1;
         }
         return 0;
     }

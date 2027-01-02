@@ -785,7 +785,7 @@ final class LedgerHeadRecovery {
         var a = SingleShaftChords.directionalVoiceShaft(gray, width, height, head, gap, 1);
         var b = SingleShaftChords.directionalVoiceShaft(raw, width, height, head, gap, 1);
         int y = Math.round(head.centerY());
-        if (FloatingTremoloPairs.corroboratesVoiceShaft(a, b, gap))
+        if (SharedVoiceStems.corroboratesVoiceShaft(a, b, gap))
             return new PairedTremoloInk.Stem[] {
                     new PairedTremoloInk.Stem(a[0], y, a[1]), new PairedTremoloInk.Stem(b[0], y, b[1])};
 
@@ -873,7 +873,7 @@ final class LedgerHeadRecovery {
             if (a == null || b == null || a[2] != 1 || b[2] != 1 || b[1] < frame[0] - 2 * gap
                     || Math.abs(b[0] - head.minX()) > gap * .22f || Math.abs(a[0] - left.minX()) > gap * .22f
                     || !WrappedEighthTriplets.matchesBeamRails(ink, width, height,
-                            FloatingTremoloPairs.openingDownShaft(left, a), FloatingTremoloPairs.openingDownShaft(head, b), gap, 1)) return false;
+                            SharedVoiceStems.openingDownShaft(left, a), SharedVoiceStems.openingDownShaft(head, b), gap, 1)) return false;
         }
         return true;
     }
@@ -1189,9 +1189,9 @@ final class LedgerHeadRecovery {
                 if (left && right) break;
             }
             if (!left || !right) continue;
-            int threshold = BassRailContinuity.slurInkThreshold(gray, width, height, head, gap);
+            int threshold = CurvedStrokeExclusions.slurInkThreshold(gray, width, height, head, gap);
             for (float fraction : new float[] {1f, .85f, .7f, .55f}) {
-                if (BassRailContinuity.rawSlurBowl(
+                if (CurvedStrokeExclusions.rawSlurBowl(
                         gray, width, height, head, gap, Math.round(threshold * fraction), true)) {
                     result.add(head);
                     break;
@@ -1222,7 +1222,7 @@ final class LedgerHeadRecovery {
                         || nearestHeadStaff(staffs, owner.centerY()) != staff) continue;
                 if (attachedRawStem(gray, width, height, owner, gap * .65f) == null
                         || attachedRawStem(gray, width, height, head, gap * .65f) != null) continue;
-                int tone = Math.min(120, Math.round(BassRailContinuity.slurInkThreshold(gray, width, height, head, gap) * .82f));
+                int tone = Math.min(120, Math.round(CurvedStrokeExclusions.slurInkThreshold(gray, width, height, head, gap) * .82f));
                 if (thinOpeningHook(gray, width, height, head, gap, tone)) {
                     rejected.add(head);
                     break;
@@ -1316,7 +1316,7 @@ final class LedgerHeadRecovery {
             if (head.area() > g * g * .8f
                     || head.maxX() - head.minX() + 1 > g * 1.15f
                     || head.maxY() - head.minY() + 1 > g * .95f) continue;
-            int threshold = BassRailContinuity.slurInkThreshold(gray, width, height, head, g);
+            int threshold = CurvedStrokeExclusions.slurInkThreshold(gray, width, height, head, g);
             if (attachedRawStem(
                             gray,
                             width,
@@ -1364,8 +1364,8 @@ final class LedgerHeadRecovery {
             }
             if (compact && grace
                     && principal
-                    && (BassRailContinuity.rawSlurBowl(gray, width, height, head, g, threshold, true)
-                            || BassRailContinuity.rawSlurBowl(
+                    && (CurvedStrokeExclusions.rawSlurBowl(gray, width, height, head, g, threshold, true)
+                            || CurvedStrokeExclusions.rawSlurBowl(
                                     gray,
                                     width,
                                     height,

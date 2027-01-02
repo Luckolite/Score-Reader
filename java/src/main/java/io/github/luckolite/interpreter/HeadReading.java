@@ -21,6 +21,7 @@ final class HeadReading {
     private final PageNoteAnalysis page;
     private Component head;
 
+    // Staff ownership can change while reconciling ledger evidence.
     private HighBassLedger highBass;
     private boolean interruptedTripleBass;
     private Component bassSpaceFlat;
@@ -83,6 +84,8 @@ final class HeadReading {
     private int compactLedger;
     private boolean ensembleFirst;
     private boolean ledgerBeam;
+
+    // Geometry in the selected staff and measure.
     private float normalizedY;
     private int measureIndex;
     private MeasureRegion measure;
@@ -96,6 +99,8 @@ final class HeadReading {
     private boolean upperLedgerSpace;
     private Staff rhythmStaff;
     private int beamCount;
+
+    // Preserve the initial reading alongside any repaired beam evidence.
     private int initialBeamCount;
     private boolean transportedBeamConsulted;
     private int beforeTransportedBeam;
@@ -181,7 +186,7 @@ final class HeadReading {
         Staff proposedStaff = highBass != null ? highBass.staff()
                 : stoppedLedger || bassSpaceHead ? closest : StaffHeadAssignment.staffForHead(page.labels, page.gray, page.width, page.height, page.staffs, head);
         sharedUpperLedger = highBass == null && !stoppedLedger && !bassSpaceHead
-                ? FloatingTremoloPairs.sharedFlaggedUpperLedgerOwner(page.labels, page.gray, page.annotationGray,
+                ? SharedVoiceStems.sharedFlaggedUpperLedgerOwner(page.labels, page.gray, page.annotationGray,
                         page.width, page.height, head, closest, page.staffs) : null;
         if (sharedUpperLedger != null) {
             proposedStaff = sharedUpperLedger;
@@ -454,7 +459,7 @@ final class HeadReading {
                 && LedgerShaftOwnership.pairedStretchedUpperLedgerSpace(page.gray, page.annotationGray, page.width, page.height, head,
                         physicalStaff.pitchBottom, physicalStaff.pitchGap);
         thirdLedgerFlags = unpitched ? 0
-                : FloatingTremoloPairs.flaggedThirdLedgerCount(page.labels, page.gray, page.annotationGray, page.width, page.height, head, staff);
+                : SharedVoiceStems.flaggedThirdLedgerCount(page.labels, page.gray, page.annotationGray, page.width, page.height, head, staff);
         flaggedThirdLedgerSpace = thirdLedgerFlags > 0;
         insideOwner = null;
         compactLedger = 0;
@@ -747,7 +752,7 @@ final class HeadReading {
         if ((step == -6 || step == 12 || step == 14)
                 && LedgerSpaceOwnership.ensembleLedgerSpace(page.labels, page.annotationGray, page.width, page.height, head, staff, page.heads))
             step += step < 0 ? 1 : -1;
-        if (head.maxY() == page.height - 1 && BassRailContinuity.clippedChordHead(head, staff, page.height, page.heads)) {
+        if (head.maxY() == page.height - 1 && SlashedDyadRecovery.clippedChordHead(head, staff, page.height, page.heads)) {
             int restored = Math.round((localBottom - head.minY()) * 2 / localGap - 1);
             if (step == restored + 1) step = restored;
         }
@@ -2335,7 +2340,7 @@ final class HeadReading {
         if (!unpitched && sharedUpperLedger != null
                 && (writtenAccidental == ScoreNoteEvent.ACCIDENTAL_NATURAL
                     || writtenAccidental == ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
-                && FloatingTremoloPairs.sharedFlaggedLedgerFlat(page.gray, page.annotationGray, page.width, page.height, head, localGap)) {
+                && SharedVoiceStems.sharedFlaggedLedgerFlat(page.gray, page.annotationGray, page.width, page.height, head, localGap)) {
             writtenAccidental = ScoreNoteEvent.ACCIDENTAL_FLAT;
             var choice = page.writtenAccidentalChoices.get(head);
             if (choice != null && choice.glyph() != null)

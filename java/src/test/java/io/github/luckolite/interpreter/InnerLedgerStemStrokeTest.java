@@ -60,7 +60,7 @@ public final class InnerLedgerStemStrokeTest {
     }
 
     private static boolean owns(byte[] prepared, byte[] original) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
                 float.class, float.class);
         ctor.setAccessible(true);

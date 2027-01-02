@@ -65,7 +65,7 @@ public class VerifiedRegionalTieAlignmentTest {
     }
 
     static Object component(int x, float y) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         return ctor.newInstance(
@@ -78,7 +78,7 @@ public class VerifiedRegionalTieAlignmentTest {
 
     static Object note(int measure, float position, int x, float yy, int step, boolean sustained)
             throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        Class<?> c = OmrScoreInterpreter.DetectedNote.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var e =
@@ -108,7 +108,7 @@ public class VerifiedRegionalTieAlignmentTest {
     }
 
     static Object staff(StaffPitchTrack track) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> c = OmrScoreInterpreter.Staff.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object staff = ctor.newInstance(200f, 280f, 20f);

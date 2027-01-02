@@ -18,8 +18,8 @@ public class ClippedBassBodyTest {
                 for (int xx = x + 26; xx < x + 31; xx++) gray[yy * w + xx] = 0;
         for (int yy = 77; yy < 91; yy++)
             for (int xx = x + 2; xx < x + 7; xx++) gray[yy * w + xx] = 0;
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component"),
-                s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> c = OmrScoreInterpreter.Component.class,
+                s = OmrScoreInterpreter.Staff.class;
         var cc = c.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var sc = s.getDeclaredConstructors()[0];

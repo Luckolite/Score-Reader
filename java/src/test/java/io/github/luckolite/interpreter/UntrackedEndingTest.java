@@ -77,7 +77,7 @@ public class UntrackedEndingTest {
             ink[at] = 15;
             if (both) raw[at] = 15;
         }
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         float center = edge + direction * distance;

@@ -22,7 +22,7 @@ public final class TightBeamDotTest {
     }
 
     private static boolean owned(int x, int y, boolean beams, boolean joined) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var constructor = c.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(140, 41, 55, 46, 58, 48f, 52f);

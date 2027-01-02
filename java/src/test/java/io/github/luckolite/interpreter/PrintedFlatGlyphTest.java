@@ -334,7 +334,7 @@ public class PrintedFlatGlyphTest {
     }
 
     private boolean clippedFlat(byte[] source) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var create = type.getDeclaredConstructors()[0];
         create.setAccessible(true);
         var sign = create.newInstance(200, 60, 74, 60, 90, 65f, 76f);

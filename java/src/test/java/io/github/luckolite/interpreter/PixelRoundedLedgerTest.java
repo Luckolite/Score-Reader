@@ -22,7 +22,7 @@ public class PixelRoundedLedgerTest {
     }
 
     private static boolean supported(int left, int right) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object head = constructor.newInstance(220, 80, 100, 80, 94, 90f, 87f);

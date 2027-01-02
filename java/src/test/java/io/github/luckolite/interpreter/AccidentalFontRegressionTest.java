@@ -16,7 +16,11 @@ public class AccidentalFontRegressionTest {
     }
 
     private Object call(String name, Object... args) throws Exception {
-        for (var method : ScoreMethodLookup.in(AccidentalPitchCenters.class, AccidentalRailEvidence.class, ChordAccidentalEvidence.class, LedgerLineEvidence.class).getDeclaredMethods())
+        for (var method : ScoreMethodLookup.in(
+                AccidentalPitchCenters.class,
+                AccidentalRailEvidence.class,
+                ChordAccidentalEvidence.class,
+                LedgerLineEvidence.class).getDeclaredMethods())
             if (method.getName().equals(name) && method.getParameterCount() == args.length) {
                 method.setAccessible(true);
                 return method.invoke(null, args);

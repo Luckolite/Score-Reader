@@ -147,8 +147,8 @@ public class StaffRestSilhouetteTest {
         int w = 520, h = 320;
         byte[] paper = new byte[w * h];
         Arrays.fill(paper, (byte) 234);
-        var c = Class.forName(OmrScoreInterpreter.class.getName()+"$Component").getDeclaredConstructors()[0];
-        var d = Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote").getDeclaredConstructors()[0];
+        var c = OmrScoreInterpreter.Component.class.getDeclaredConstructors()[0];
+        var d = OmrScoreInterpreter.DetectedNote.class.getDeclaredConstructors()[0];
         c.setAccessible(true);
         d.setAccessible(true);
         var method = StemSlashEvidence.class.getDeclaredMethod("registeredQuarterColumns", List.class, List.class,

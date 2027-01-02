@@ -24,7 +24,7 @@ public class PairedLedgerStackTest {
     }
 
     private Object oval(int y, int r) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         return ctor.newInstance(3*r*r, 100-r, 100+r, y-r, y+r, 100f, (float)y);
@@ -63,7 +63,7 @@ public class PairedLedgerStackTest {
     private Object note(int y, int r, int step) throws Exception {
         var e = new ScoreNoteEvent(0, .2f, step, 1, 2, .6f, false,
                 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0, 1, 0, 0, 18);
-        var ctor = Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote")
+        var ctor = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         return ctor.newInstance(e, oval(y, r), 16f);

@@ -98,7 +98,10 @@ public class LocalBassHeaderTest {
         glyphCtor.setAccessible(true);
         var glyph = tall ? glyphCtor.newInstance(750, 90, 128, 61, 128, 114f, 90f)
                 : glyphCtor.newInstance(290, 100, 128, 61, 109, 119f, 85f);
-        var test = ScoreMethodLookup.in(ClefFrameEvidence.class, KeySignatureChanges.class, PrintedClefChanges.class).getDeclaredMethod(
+        var test = ScoreMethodLookup.in(
+                ClefFrameEvidence.class,
+                KeySignatureChanges.class,
+                PrintedClefChanges.class).getDeclaredMethod(
                 tracked ? "trackedBassHeader" : align ? "alignedBassHeader" : "provesLocalBassHeader", component, byte[].class,
                 byte[].class, byte[].class, int.class, int.class, staffClass, float.class);
         test.setAccessible(true);

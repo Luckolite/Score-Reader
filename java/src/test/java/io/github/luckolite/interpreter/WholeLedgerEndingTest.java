@@ -43,12 +43,12 @@ public class WholeLedgerEndingTest {
                 for (int x = head[0] - 13; x <= head[0] + 13; x++)
                     if (Math.pow((x - head[0]) / 13.0, 2) + Math.pow((y - head[1]) / 8.0, 2) <= 1)
                         labels[y * WIDTH + x] = headLabel;
-        Class<?> secret = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> secret = OmrScoreInterpreter.Component.class;
         var component = secret.getDeclaredConstructors()[0];
         component.setAccessible(true);
         var head = component.newInstance(329, X - 13, X + 13, 92, 108, (float) X, 100f);
         var peer = component.newInstance(329, peerX - 13, peerX + 13, 148, 164, (float) peerX, 156f);
-        Class<?> staffClass = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staffClass = OmrScoreInterpreter.Staff.class;
         var constructor = staffClass.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var staff = constructor.newInstance(180f, 244f, 16f);

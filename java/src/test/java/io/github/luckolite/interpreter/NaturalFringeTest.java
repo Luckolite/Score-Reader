@@ -18,7 +18,7 @@ public class NaturalFringeTest {
 
     private boolean read() throws Exception {
         var component =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         component.setAccessible(true);
         int area = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
@@ -37,7 +37,7 @@ public class NaturalFringeTest {
         Object c =
                 component.newInstance(area, x0, x1, y0, y1, sx / (float) area, sy / (float) area);
         var candidate =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate")
+                OmrScoreInterpreter.AccidentalCandidate.class
                         .getDeclaredConstructors()[0];
         candidate.setAccessible(true);
         Object a = candidate.newInstance(c, (byte) 3);

@@ -27,7 +27,7 @@ public class AntialiasedBeamRuleWitnessTest {
 
     private Object staff() throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                OmrScoreInterpreter.Staff.class
                         .getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         return c.newInstance(84f, 140f, 14f);

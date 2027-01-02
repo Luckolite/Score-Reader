@@ -111,7 +111,7 @@ public class UpperLedgerRoundingBoundaryTest {
     }
 
     private static Class<?> headClass() throws Exception {
-        return Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        return OmrScoreInterpreter.Component.class;
     }
 
     private static Object head(Class<?> type) throws ReflectiveOperationException {

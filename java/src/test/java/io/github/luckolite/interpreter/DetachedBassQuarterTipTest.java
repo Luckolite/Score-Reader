@@ -20,7 +20,7 @@ public class DetachedBassQuarterTipTest {
     }
 
     private boolean accepts(byte[] prepared, byte[] raw) throws ReflectiveOperationException {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var makeHead = headType.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         var read = FadedBeamEvidence.class.getDeclaredMethod("bassQuarterBelowDetachedBeam",

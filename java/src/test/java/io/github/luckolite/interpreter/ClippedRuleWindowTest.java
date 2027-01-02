@@ -24,7 +24,7 @@ public class ClippedRuleWindowTest {
                 }
             }
         }
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         float y = BOTTOM + gap;

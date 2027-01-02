@@ -218,12 +218,12 @@ public class TremoloRhythmTest {
                                             : 0);
                 }
         byte[] rawBefore = gray.clone(), original = gray.clone(), maskBefore = labels.clone();
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var principal = ctor.newInstance(184, 71, 90, 92, 104, 80.054344f, 98f);
         var competitor = ctor.newInstance(area, 70, 86, 154, 160, 78f, 157f);
-        var staffClass = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffClass = OmrScoreInterpreter.Staff.class;
         var staffCtor = staffClass.getDeclaredConstructor(float.class, float.class, float.class);
         staffCtor.setAccessible(true);
         var staff = staffCtor.newInstance(80f, 128f, 12f);

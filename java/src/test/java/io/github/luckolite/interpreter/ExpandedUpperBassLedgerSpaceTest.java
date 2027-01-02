@@ -37,7 +37,7 @@ public final class ExpandedUpperBassLedgerSpaceTest {
     }
 
     private static boolean space(byte[] original, byte[] prepared) throws Exception {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var ctor = headType.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class,
                 float.class, float.class);
         ctor.setAccessible(true);

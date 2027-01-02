@@ -131,7 +131,7 @@ public class InlineSharpAttackAliasTest {
         var heads = List.of(alias, firstUpper, firstLower);
         var regions = List.of(new MeasureRegion(.15f, .28f, .16f, .84f),
                 new MeasureRegion((float) BOUNDARY / WIDTH, .90f, .16f, .84f));
-        var budget = Class.forName(OmrScoreInterpreter.class.getName() + "$RawCourtesyBudget");
+        var budget = OmrScoreInterpreter.RawCourtesyBudget.class;
         var unavailable = budget.getDeclaredMethod("unavailable");
         unavailable.setAccessible(true);
         var detect = KeySignatureChanges.class.getDeclaredMethod("detectKeyChangesWithHeaders",

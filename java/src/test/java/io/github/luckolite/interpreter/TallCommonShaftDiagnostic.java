@@ -13,8 +13,8 @@ public final class TallCommonShaftDiagnostic {
 
     TallCommonShaftDiagnostic(int spread, boolean broken, boolean opposite) throws Exception {
         Arrays.fill(gray, (byte) 255);
-        component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        component = OmrScoreInterpreter.Component.class;
+        detected = OmrScoreInterpreter.DetectedNote.class;
         var hc = component.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var nc = detected.getDeclaredConstructors()[0];

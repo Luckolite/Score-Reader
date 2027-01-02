@@ -23,12 +23,12 @@ public class WideRawDoubleSharpTest {
     }
 
     boolean matches() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var cc = type.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var seed = cc.newInstance(240, 64, 89, 43, 68, 77f, 55f);
         var head = cc.newInstance(250, 92, 112, 47, 63, 101f, 55f);
-        var ac = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        var ac = OmrScoreInterpreter.AccidentalCandidate.class;
         var ctor = ac.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var candidate = ctor.newInstance(seed, (byte) 5);

@@ -29,7 +29,7 @@ public final class NeighborStaccatoDurationTest {
     }
 
     private static int dots(int dotX, int dotY, float nextY) throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         Constructor<?> constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object head = constructor.newInstance(220, 139, 160, 93, 107, 150f, 100f);

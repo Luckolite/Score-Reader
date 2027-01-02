@@ -19,7 +19,7 @@ public class DetachedAccidentalGraceTest {
         var next = new ScoreNoteEvent(0, .44f, step + 1, 0, 2, .46f, false, 0, 0, 2, 1);
         var events = new ArrayList<>(List.of(first, next));
         var head = ink.head(96, 120, 5, 6, 120);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var type = OmrScoreInterpreter.DetectedNote.class;
         var constructor = type.getDeclaredConstructor(ScoreNoteEvent.class, head.getClass(), float.class);
         constructor.setAccessible(true);
         var detected = List.of(constructor.newInstance(first, head, 16f),

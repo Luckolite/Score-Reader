@@ -35,7 +35,7 @@ public final class FlaggedThirdLedgerSpaceTest {
     }
 
     private static int flags(byte[] gray, byte[] raw) {
-        return FloatingTremoloPairs.flaggedThirdLedgerInkCount(LABELS, gray, raw, W, H, BOX, X, Y, BOTTOM, GAP);
+        return SharedVoiceStems.flaggedThirdLedgerInkCount(LABELS, gray, raw, W, H, BOX, X, Y, BOTTOM, GAP);
     }
 
     private static byte[] page(int paper, int ledgers, int flags) {

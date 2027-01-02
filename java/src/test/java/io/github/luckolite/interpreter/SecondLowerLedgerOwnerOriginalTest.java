@@ -30,13 +30,13 @@ public class SecondLowerLedgerOwnerOriginalTest {
         Ink(String mode) throws Exception {
             Arrays.fill(g, (byte) 255);
             var sc =
-                    Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                    OmrScoreInterpreter.Staff.class
                             .getDeclaredConstructors()[0];
             sc.setAccessible(true);
             upper = sc.newInstance(40f, 96f, 14f);
             lower = sc.newInstance(222f, 278f, 14f);
             var hc =
-                    Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                    OmrScoreInterpreter.Component.class
                             .getDeclaredConstructors()[0];
             hc.setAccessible(true);
             head = hc.newInstance(245, 190, 208, 116, 132, 199f, 124f);

@@ -40,10 +40,10 @@ public final class TallGraceRailTest {
     }
 
     private List<ScoreNoteEvent> mark(byte[] raw, int principalArea) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var dc = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+        var dc = OmrScoreInterpreter.DetectedNote.class
                 .getDeclaredConstructor(ScoreNoteEvent.class, c, float.class);
         dc.setAccessible(true);
         var notes = new ArrayList<>();

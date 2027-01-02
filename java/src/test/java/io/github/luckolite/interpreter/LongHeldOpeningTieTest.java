@@ -17,8 +17,8 @@ public class LongHeldOpeningTieTest {
 
     @Test
     public void flatCrossBarTieNeedsBothInkPlanesAndTheSamePitch() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        var detection = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var component = OmrScoreInterpreter.Component.class;
+        var detection = OmrScoreInterpreter.DetectedNote.class;
         var head = component.getDeclaredConstructors()[0];
         var note = detection.getDeclaredConstructors()[0];
         head.setAccessible(true);

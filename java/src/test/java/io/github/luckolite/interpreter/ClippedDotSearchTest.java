@@ -17,7 +17,7 @@ public class ClippedDotSearchTest {
     }
 
     Object head(int maxX) throws Exception {
-        Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         int minX = maxX - 18;

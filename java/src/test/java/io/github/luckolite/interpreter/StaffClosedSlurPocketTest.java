@@ -26,7 +26,7 @@ public class StaffClosedSlurPocketTest {
 
     Object head(int l, int r, int t, int b, float x, float y) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(100, l, r, t, b, x, y);

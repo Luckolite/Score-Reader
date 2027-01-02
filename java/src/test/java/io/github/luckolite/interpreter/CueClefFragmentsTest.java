@@ -13,8 +13,8 @@ public class CueClefFragmentsTest {
     private final Constructor<?> head, staff;
 
     public CueClefFragmentsTest() throws Exception {
-        hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        hc = OmrScoreInterpreter.Component.class;
+        sc = OmrScoreInterpreter.Staff.class;
         head = hc.getDeclaredConstructors()[0];
         head.setAccessible(true);
         staff = sc.getDeclaredConstructor(float.class, float.class, float.class);

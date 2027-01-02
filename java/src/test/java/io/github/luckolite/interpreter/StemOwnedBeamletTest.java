@@ -116,7 +116,7 @@ public class StemOwnedBeamletTest {
 
     @Test
     public void extendedShaftNeedsSeparateClosedRails() throws Exception {
-        var test = PrintedTremoloOwnership.class.getDeclaredMethod("closedDownstemRibbon",
+        var test = TerminalBeamRecovery.class.getDeclaredMethod("closedDownstemRibbon",
                 byte[].class, int.class, int.class, int.class, int.class, int.class, float.class, int.class);
         test.setAccessible(true);
         byte[] gray = new byte[WIDTH * HEIGHT];

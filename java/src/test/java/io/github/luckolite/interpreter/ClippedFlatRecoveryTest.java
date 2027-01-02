@@ -36,7 +36,10 @@ public class ClippedFlatRecoveryTest {
         Object seed = make("Component", 55, 30, 41, 49, 64, 34f, 56f);
         Object candidate = make("AccidentalCandidate", seed, (byte) 3);
         Object head = make("Component", 120, 53, 69, 49, 61, 61f, 55f);
-        for (var m : ScoreMethodLookup.in(AccidentalOwnership.class, ChordAccidentalEvidence.class, LedgerShaftOwnership.class).getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(
+                AccidentalOwnership.class,
+                ChordAccidentalEvidence.class,
+                LedgerShaftOwnership.class).getDeclaredMethods())
             if (m.getName().equals("rawFlatFromBowl")) {
                 m.setAccessible(true);
                 return (boolean) m.invoke(null, gray, W, H, List.of(candidate), head, 16f);

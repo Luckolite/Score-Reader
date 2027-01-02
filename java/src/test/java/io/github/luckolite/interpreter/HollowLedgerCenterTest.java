@@ -76,7 +76,7 @@ public class HollowLedgerCenterTest {
 
     int decodedPitch() throws Exception {
         for (int y : new int[] {100, 120}) for (int x = 58; x <= 102; x++) gray[y * W + x] = 20;
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor =
                 component.getDeclaredConstructor(
                         int.class,
@@ -114,7 +114,7 @@ public class HollowLedgerCenterTest {
     }
 
     private int boundaryPitch(byte[] raw) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var create = type.getDeclaredConstructors()[0];
         create.setAccessible(true);
         var head = create.newInstance(550, 65, 95, 65, 95, 80f, 80f);
@@ -161,14 +161,14 @@ public class HollowLedgerCenterTest {
     }
 
     private Object candidate(int x, int y, int step, boolean fleck) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var make = component.getDeclaredConstructors()[0];
         make.setAccessible(true);
         int r = fleck ? 4 : 10;
         var head = make.newInstance(fleck ? 52 : 310, x-r, x+r, y-r, y+r, (float)x, (float)y);
         var note = new ScoreNoteEvent(0, x/(float)W, step, 0, 1, y/(float)H, false, 0, 0,
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1);
-        var detected = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var detected = OmrScoreInterpreter.DetectedNote.class;
         var create = detected.getDeclaredConstructors()[0];
         create.setAccessible(true);
         return create.newInstance(note, head, 16f);

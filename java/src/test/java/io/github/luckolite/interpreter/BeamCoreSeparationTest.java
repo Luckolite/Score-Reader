@@ -33,7 +33,7 @@ public class BeamCoreSeparationTest {
         }
 
         int count() throws Exception {
-            Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            Class<?> staff = OmrScoreInterpreter.Staff.class;
             var constructor = staff.getDeclaredConstructor(float.class, float.class, float.class);
             constructor.setAccessible(true);
             var method =

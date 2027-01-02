@@ -29,7 +29,7 @@ public class OverlappingAccidentalBoxesTest {
         m.setAccessible(true);
         Object component = ((List<?>) m.invoke(null, labels, W, H, (byte) 3)).get(0);
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate")
+                OmrScoreInterpreter.AccidentalCandidate.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(component, (byte) 3);
@@ -113,7 +113,7 @@ public class OverlappingAccidentalBoxesTest {
         byte[] gray = new byte[labels.length];
         for (int i = 0; i < gray.length; i++) gray[i] = labels[i] == 0 ? (byte) 255 : 0;
         var cc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         cc.setAccessible(true);
         Object head = cc.newInstance(180, 85, 105, 44, 60, 95f, 52f);
@@ -146,7 +146,7 @@ public class OverlappingAccidentalBoxesTest {
         separatedFlat(65, 44);
         byte[] before = labels.clone(), gray = new byte[labels.length];
         for (int i = 0; i < gray.length; i++) gray[i] = labels[i] == 0 ? (byte) 255 : 0;
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(225, 78, 92, 55, 67, 85f, 61f);

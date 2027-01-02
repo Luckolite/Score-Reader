@@ -33,8 +33,8 @@ public class SmallHeadFallbackBeamTest {
         }
 
         int count() throws Exception {
-            Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-            Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            Class<?> component = OmrScoreInterpreter.Component.class;
+            Class<?> staff = OmrScoreInterpreter.Staff.class;
             var hc =
                     component.getDeclaredConstructor(
                             int.class,

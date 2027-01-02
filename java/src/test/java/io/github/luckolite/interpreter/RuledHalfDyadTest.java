@@ -38,7 +38,7 @@ public class RuledHalfDyadTest {
         draw(analysis, true, true);
         draw(raw, pocket, stem);
 
-        Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staff = OmrScoreInterpreter.Staff.class;
         var staffCtor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         staffCtor.setAccessible(true);
         Object upper = staffCtor.newInstance(Y - 4f * GAP, Y + 2f, (float) GAP);
@@ -51,7 +51,7 @@ public class RuledHalfDyadTest {
         count.setInt(lower, 2);
         index.setInt(lower, 1);
 
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object top = missingCrown

@@ -21,7 +21,7 @@ public class BoundedStaffProofTest {
                     gray[y * w + xx] = 30;
                     labels[y * w + xx] = 4;
                 }
-        Class<?> staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staffType = OmrScoreInterpreter.Staff.class;
         var ctor = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         Object staff = ctor.newInstance(160f, 200f, 10f);
@@ -39,7 +39,7 @@ public class BoundedStaffProofTest {
                                         : List.of(
                                                 new float[] {100, 204, 10},
                                                 new float[] {300, 200, 10})));
-        Class<?> headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> headType = OmrScoreInterpreter.Component.class;
         var hc = headType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         Object head = hc.newInstance(80, x - 5, x + 5, 181, 189, (float) x, 185f);

@@ -28,7 +28,7 @@ public class SharedStemBeamEvidenceTest {
                     area++;
                 }
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructor(
                                 int.class,
                                 int.class,
@@ -48,7 +48,7 @@ public class SharedStemBeamEvidenceTest {
         rectangle(99, 80, 99, 148, 1);
         rectangle(85, 140, 150, 146, 1);
         rectangle(broad ? 85 : 92, 126, broad ? 150 : 94, 131, 1);
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var ctor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var component = lower.getClass();

@@ -133,7 +133,7 @@ public class DetachedFlagStemEvidenceTest {
         }
         for (int y = 87; y <= 88; y++)
             Arrays.fill(gray, y * width + 83, y * width + 91, (byte) 0);
-        Class<?> head = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> head = OmrScoreInterpreter.Component.class;
         var constructor = head.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object component = constructor.newInstance(110, 80, 92, 37, 45, 86f, 41f);

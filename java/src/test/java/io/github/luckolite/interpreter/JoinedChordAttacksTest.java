@@ -25,10 +25,10 @@ public class JoinedChordAttacksTest {
     }
 
     List<?> split() throws Exception {
-        var ct = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ct = OmrScoreInterpreter.Component.class;
         var c = ct.getDeclaredConstructors()[0];
         c.setAccessible(true);
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var s = st.getDeclaredConstructor(float.class, float.class, float.class);
         s.setAccessible(true);
         var m =

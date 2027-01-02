@@ -36,7 +36,7 @@ public class LedgerCrossingTest {
         staff.count = 4;
         var heads = new ArrayList();
         var recovered = new ArrayList();
-        var constructor = Class.forName(OmrScoreInterpreter.class.getName()+"$Component")
+        var constructor = OmrScoreInterpreter.Component.class
                 .getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         for (int x : new int[]{80,160}) heads.add(constructor.newInstance(120,x-6,x+6,178,190,(float)x,184f));

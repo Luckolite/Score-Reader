@@ -16,7 +16,7 @@ public final class ExpandedSecondUpperLedgerTest {
 
     @Test
     public void pairedBassKeepsTheSecondExpandedLedgerDistinctFromTheSpaceAboveIt() throws Exception {
-        var componentType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var componentType = OmrScoreInterpreter.Component.class;
         var component = componentType.getDeclaredConstructors()[0];
         component.setAccessible(true);
         var proof = LedgerLineEvidence.class.getDeclaredMethod("expandedSecondUpperLedger",

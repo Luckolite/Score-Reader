@@ -30,12 +30,12 @@ public class TouchingNaturalStemTest {
     }
 
     boolean recovered() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var cc = type.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var seed = cc.newInstance(96, 25, 38, 30, 47, 31.5f, 38.5f);
         var head = cc.newInstance(180, 39, 51, 33, 43, 45f, 38f);
-        var ac = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        var ac = OmrScoreInterpreter.AccidentalCandidate.class;
         var ctor = ac.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var candidate = ctor.newInstance(seed, (byte) 3);

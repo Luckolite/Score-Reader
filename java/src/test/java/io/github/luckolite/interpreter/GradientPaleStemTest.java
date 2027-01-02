@@ -55,11 +55,11 @@ public class GradientPaleStemTest {
                     gray[y(row) * W + x] = 65;
                     labels[y(row) * W + x] = 2;
                 }
-        Class<?> hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> hc = OmrScoreInterpreter.Component.class;
         Constructor<?> cc = hc.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         head = cc.newInstance(220, 100, 122, y(160) - 7, y(160) + 7, 111f, (float) y(160));
-        Class<?> sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> sc = OmrScoreInterpreter.Staff.class;
         cc = sc.getDeclaredConstructor(float.class, float.class, float.class);
         cc.setAccessible(true);
         staff = cc.newInstance((float) y(down ? 174 : 110), (float) y(down ? 110 : 174), 16f);

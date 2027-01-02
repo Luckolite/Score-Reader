@@ -16,11 +16,11 @@ public class InterruptedGraceChainTest {
         byte[] gray = new byte[W * H], labels = new byte[W * H];
         Arrays.fill(gray, (byte) 255);
         var hc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var dc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                OmrScoreInterpreter.DetectedNote.class
                         .getDeclaredConstructors()[0];
         dc.setAccessible(true);
         var detected = new ArrayList<Object>();

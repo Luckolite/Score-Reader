@@ -71,7 +71,7 @@ public final class DottedFirstLedgerSpaceTest {
     }
 
     private static boolean proved(byte[] prepared, byte[] original) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var type = OmrScoreInterpreter.Staff.class;
         var constructor = component.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);

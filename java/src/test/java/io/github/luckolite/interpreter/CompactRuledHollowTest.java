@@ -20,7 +20,7 @@ public class CompactRuledHollowTest {
             }
         if (rule) for (int x = 10; x <= 42; x++) g[16 * w + x] = 0;
         if (leak) for (int y = 12; y <= 14; y++) g[y * w + 26] = (byte) 255;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var c = ctor.newInstance(110, 20, 32, 12, 20, 26f, 16f);

@@ -30,11 +30,11 @@ public class OccludedStaffRuleTest {
     }
 
     private float[] local() throws Exception {
-        var st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var st = OmrScoreInterpreter.Staff.class;
         var sc = st.getDeclaredConstructors()[0];
         sc.setAccessible(true);
         Object staff = sc.newInstance(138f, 204f, 16.5f);
-        var ht = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var ht = OmrScoreInterpreter.Component.class;
         var hc = ht.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         Object head = hc.newInstance(380, 289, 315, 183, 201, 302f, 192.2f);

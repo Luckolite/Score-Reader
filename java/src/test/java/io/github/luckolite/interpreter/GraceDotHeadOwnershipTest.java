@@ -12,7 +12,7 @@ public class GraceDotHeadOwnershipTest {
     static final int W = 160, H = 160;
 
     static Class<?> type() throws Exception {
-        return Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        return OmrScoreInterpreter.Component.class;
     }
 
     Object component(int area, int l, int r, int t, int b, float x, float y) throws Exception {

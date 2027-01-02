@@ -22,7 +22,7 @@ public class LowerSecondDyadTest {
             }
         }
         for (int y = 90; y < (extendedStem ? 151 : 120); y++) gray[y*w + 111] = 0;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var stack = constructor.newInstance(840, 90, 132, 81, 124, 114f, 104f);

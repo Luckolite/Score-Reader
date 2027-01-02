@@ -37,7 +37,7 @@ public final class InteriorChordStemTest {
     }
 
     private Object head() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         return constructor.newInstance(560, 90, 130, 63, 87, 110f, 75f);
@@ -59,7 +59,7 @@ public final class InteriorChordStemTest {
 
     private int beams() throws Exception {
         Object head = head();
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(80f, 144f, 16f);

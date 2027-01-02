@@ -62,7 +62,7 @@ public final class DeepSlurFragmentTest {
                         sy += y;
                     }
             assertTrue(area > 0);
-            Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            Class<?> type = OmrScoreInterpreter.Component.class;
             Constructor<?> ctor =
                     type.getDeclaredConstructor(
                             int.class,
@@ -80,7 +80,7 @@ public final class DeepSlurFragmentTest {
         boolean rejected(boolean raw) throws Exception {
             Object head = component();
             Method method =
-                    BassRailContinuity.class.getDeclaredMethod(
+                    CurvedStrokeExclusions.class.getDeclaredMethod(
                             "flatStemlessFragment",
                             byte[].class,
                             int.class,
@@ -188,12 +188,12 @@ public final class DeepSlurFragmentTest {
             }
         }
         for (int x = 0; x < W; x++) drawing.ink(x, 139);
-        Class<?> headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> headType = OmrScoreInterpreter.Component.class;
         var constructor = headType.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         Object head = constructor.newInstance(95, 104, 124, 139, 156, 114f, 148f);
-        var prove = BassRailContinuity.class.getDeclaredMethod("rawNestedCurves",
+        var prove = CurvedStrokeExclusions.class.getDeclaredMethod("rawNestedCurves",
                 byte[].class, int.class, int.class, headType, float.class, boolean.class);
         prove.setAccessible(true);
         assertTrue((boolean) prove.invoke(null, drawing.gray, W, H, head, GAP, true));

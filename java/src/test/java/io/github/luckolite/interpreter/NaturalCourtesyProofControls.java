@@ -79,7 +79,7 @@ public final class NaturalCourtesyProofControls {
                             field.equals("pitchBottom") ? 164f : phaseMode == 3 ? Float.NaN : 16f);
             }
         }
-        Class<?> budget = Class.forName(OmrScoreInterpreter.class.getName() + "$RawCourtesyBudget");
+        Class<?> budget = OmrScoreInterpreter.RawCourtesyBudget.class;
         var bc = budget.getDeclaredConstructors()[0];
         bc.setAccessible(true);
         Object operation = bc.newInstance(64_000_000L, 16L * 1024 * 1024);

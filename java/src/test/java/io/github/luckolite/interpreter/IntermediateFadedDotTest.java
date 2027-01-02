@@ -24,7 +24,7 @@ public class IntermediateFadedDotTest {
     }
 
     private int count() throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(180, 90, 110, 73, 87, 100f, 80f);

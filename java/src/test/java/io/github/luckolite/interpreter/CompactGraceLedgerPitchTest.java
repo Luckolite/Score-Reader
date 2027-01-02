@@ -74,7 +74,7 @@ public class CompactGraceLedgerPitchTest {
     }
 
     private static boolean proves(byte[] prepared, byte[] source) throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);

@@ -42,7 +42,7 @@ public final class SmallHollowSecondChordTest {
 
     Object component(int left, int right, int top, int bottom) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(
@@ -51,7 +51,7 @@ public final class SmallHollowSecondChordTest {
 
     Object staff() throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                OmrScoreInterpreter.Staff.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(90f, 162f, 18f);
@@ -72,7 +72,7 @@ public final class SmallHollowSecondChordTest {
                     maxY = Math.max(maxY, y);
                 }
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(
@@ -165,7 +165,7 @@ public final class SmallHollowSecondChordTest {
                 if ((x - 177) * (x - 177) + (y - 135) * (y - 135) <= 9) gray[y * W + x] = 0;
         Object head = component(115, 141, 126, 144), anchor = component(115, 163, 126, 144);
         var event = new ScoreNoteEvent(0, .4f, 0, 0, 1, .5f, false, 1, 0, 2, 2f);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        var type = OmrScoreInterpreter.DetectedNote.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object note = ctor.newInstance(event, head, 18f);

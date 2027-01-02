@@ -13,7 +13,7 @@ public class StretchedDownstemLedgerSpaceTest {
 
     @Test
     public void displacedFirstLedgerNeedsBothWingsAndOwnedDownstem() throws Exception {
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object head = constructor.newInstance(310, 150, 170, 145, 165, 160f, 155f);

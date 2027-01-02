@@ -28,7 +28,7 @@ public final class LateDyadFleckTest {
 
     private int dots(boolean chord, boolean shaft, int returnX, int dotX) throws Exception {
         Arrays.fill(ink, (byte) 245);
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var heads = new ArrayList<>();
         var lower = filled(c, 60, 100);
         heads.add(lower);

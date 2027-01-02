@@ -22,7 +22,7 @@ public class CompressedFadedStaffTest {
     float[] calibrate(
             byte[] gray, int witnesses, float top, float bottom, float gap, boolean established)
             throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         List<Object> staffs = new ArrayList<>();

@@ -78,7 +78,7 @@ public final class JoinedCancellationSharpTest {
     }
 
     private static boolean owned(byte[] ink, int compoundLeft) throws Exception {
-        var type=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
+        var type=OmrScoreInterpreter.Component.class;
         Constructor<?> component=type.getDeclaredConstructor(int.class,int.class,int.class,
                 int.class,int.class,float.class,float.class);
         component.setAccessible(true);

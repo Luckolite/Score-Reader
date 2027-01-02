@@ -34,7 +34,7 @@ public class PaperTailStemTest {
     }
 
     private int[] trim(int end) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(180, 70, 90, y(50) - 6, y(50) + 6, 80f, (float) y(50));
@@ -159,7 +159,7 @@ public class PaperTailStemTest {
 
     private boolean onFlag(byte[] raw) throws Exception {
         var head = IncomingTieGridScenes.make("Component", 180, 80, 98, 45, 60, 89f, 52f);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var staff = ctor.newInstance(40f, 104f, 16f);

@@ -28,7 +28,7 @@ public class BlurredHollowPocketTest {
         if (broken)
             for (int y = 88; y < 88 + rows; y++)
                 for (int x = 92; x <= 101; x++) gray[y * W + x] = (byte) interior;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(270, 80, 101, 81, 98, 90.5f, 89.5f);

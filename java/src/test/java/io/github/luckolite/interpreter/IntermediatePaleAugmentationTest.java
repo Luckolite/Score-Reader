@@ -44,7 +44,7 @@ public class IntermediatePaleAugmentationTest {
     }
 
     int count() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(160, 90, 110, 73, 87, 100f, 80f);

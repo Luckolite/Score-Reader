@@ -123,12 +123,12 @@ public class WideTripleBeamInkTest {
                 }
             if (x != 110 && x != 155) for (int y = 107; y <= 109; y++) g[y * W + x] = (byte) 150;
         }
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object h1 = ctor.newInstance(210, 90, 110, 138, 152, 100f, 145f),
                 h2 = ctor.newInstance(210, 135, 155, 138, 152, 145f, 145f);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var cs = sc.getDeclaredConstructor(float.class, float.class, float.class);
         cs.setAccessible(true);
         Object staff = cs.newInstance(100f, 148f, 12f);

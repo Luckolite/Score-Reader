@@ -35,7 +35,7 @@ public class ReturningFlagContrastTest {
     }
 
     int[] trace() throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var c = hc.getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object head = c.newInstance(180, 90, 110, 74, 86, 100f, 80f);

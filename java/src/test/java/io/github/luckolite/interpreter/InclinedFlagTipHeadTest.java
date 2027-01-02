@@ -13,7 +13,7 @@ public class InclinedFlagTipHeadTest {
     private final byte[] gray = new byte[WIDTH * HEIGHT];
 
     private Object head() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor =
                 type.getDeclaredConstructor(
                         int.class,
@@ -28,7 +28,7 @@ public class InclinedFlagTipHeadTest {
     }
 
     private boolean rejected(Object head) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var constructor = type.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(71f, 145f, 18.5f);

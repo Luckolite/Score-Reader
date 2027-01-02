@@ -43,12 +43,12 @@ public class NaturalConnectorPairTest {
                     sx += x;
                     sy += y;
                 }
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var c = type.getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object g = c.newInstance(area, l, r, t, b, sx / (float) area, sy / (float) area);
         var a =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate")
+                OmrScoreInterpreter.AccidentalCandidate.class
                         .getDeclaredConstructor(type, byte.class);
         a.setAccessible(true);
         return a.newInstance(g, (byte) 3);

@@ -50,7 +50,7 @@ public class ModelBoundaryLedgerBodyOriginalTest {
                     sx += x;
                     sy += y;
                 }
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(area, x0, x1, y0, y1, sx / (float) area, sy / (float) area);

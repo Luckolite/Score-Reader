@@ -35,7 +35,7 @@ public final class LocalDyadCutsTest {
 
     private static void check(byte[] prepared, byte[] original, boolean expect, boolean pinned,
             int lowerHeight) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);

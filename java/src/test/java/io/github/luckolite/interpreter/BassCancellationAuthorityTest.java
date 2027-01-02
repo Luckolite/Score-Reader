@@ -34,7 +34,12 @@ public final class BassCancellationAuthorityTest {
     }
 
     static Object call(String name, Class<?>[] types, Object... args) throws Exception {
-        var m = ScoreMethodLookup.in(AccidentalPitchCenters.class, BassClefHeaders.class, ComponentExtraction.class, CourtesyCancellation.class, KeySignatureChanges.class).getDeclaredMethod(name, types);
+        var m = ScoreMethodLookup.in(
+                AccidentalPitchCenters.class,
+                BassClefHeaders.class,
+                ComponentExtraction.class,
+                CourtesyCancellation.class,
+                KeySignatureChanges.class).getDeclaredMethod(name, types);
         m.setAccessible(true);
         return m.invoke(null, args);
     }

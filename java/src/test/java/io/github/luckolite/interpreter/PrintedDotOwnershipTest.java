@@ -124,7 +124,7 @@ public final class PrintedDotOwnershipTest {
     private static Object drawHead(byte[] gray, int x, int y) throws Exception {
         oval(gray, x, y, 10, 8);
         rectangle(gray, x - 10, y + 1, x - 7, 131, 0);
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         return constructor.newInstance(252, x - 10, x + 10, y - 8, y + 8, (float) x, (float) y);

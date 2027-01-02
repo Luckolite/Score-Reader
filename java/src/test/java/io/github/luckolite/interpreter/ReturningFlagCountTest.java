@@ -51,12 +51,12 @@ public class ReturningFlagCountTest {
     }
 
     private int beams() throws Exception {
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var hc = headType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var head =
                 hc.newInstance(180, 80, 100, down ? 49 : 99, down ? 61 : 111, 90f, (float) y(105));
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var sc = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var staff = sc.newInstance(down ? 75f : 5f, down ? 155f : 85f, 20f);

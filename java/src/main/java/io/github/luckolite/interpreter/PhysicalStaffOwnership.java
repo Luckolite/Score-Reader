@@ -536,9 +536,9 @@ final class PhysicalStaffOwnership {
                 var staff = StaffHeadAssignment.nearestHeadStaff(staffs, mask.centerY());
                 if (staff == null || staff.count != 1 || mask.maxX() - mask.minX() > 1.2f * staff.gap) return false;
                 int cx=Math.round(mask.centerX()), cy=Math.round(mask.centerY());
-                if (PrintedTremoloOwnership.terminatedStaffRule(prepared, width, height, cx, cy, mask.minX(), mask.maxX(),
+                if (HeaderMeterExclusions.terminatedStaffRule(prepared, width, height, cx, cy, mask.minX(), mask.maxX(),
                             mask.minY(), mask.maxY(), staff.gap)
-                        && PrintedTremoloOwnership.terminatedStaffRule(original, width, height, cx, cy, mask.minX(), mask.maxX(),
+                        && HeaderMeterExclusions.terminatedStaffRule(original, width, height, cx, cy, mask.minX(), mask.maxX(),
                             mask.minY(), mask.maxY(), staff.gap)) return true;
                 for (var bar : bars) {
                     if (mask.minX() <= bar.right()*width && mask.maxX() >= bar.right()*width

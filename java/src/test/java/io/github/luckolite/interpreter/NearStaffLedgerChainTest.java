@@ -15,12 +15,12 @@ public class NearStaffLedgerChainTest {
         for (int y : new int[] {130, 146}) for (int x = 88; x <= 123; x++) gray[y * w + x] = 0;
         for (int y = connected ? 75 : 120; y <= 154; y++) gray[y * w + 115] = 0;
         var ct =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         ct.setAccessible(true);
         Object head = ct.newInstance(210, 94, 116, 147, 161, 105f, 154f);
         var st =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                OmrScoreInterpreter.Staff.class
                         .getDeclaredConstructors()[0];
         st.setAccessible(true);
         Object upper = st.newInstance(50f, 114f, 16f), lower = st.newInstance(174f, 238f, 16f);
@@ -58,12 +58,12 @@ public class NearStaffLedgerChainTest {
         for (int y : new int[] {112, 128, 144}) for (int x = 86; x <= 124; x++) gray[y * w + x] = 0;
         for (int y = 90; y <= 140; y++) gray[y * w + 94] = 0;
         var ct =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         ct.setAccessible(true);
         Object head = ct.newInstance(200, 94, 116, 83, 97, 105f, 90f);
         var st =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                OmrScoreInterpreter.Staff.class
                         .getDeclaredConstructors()[0];
         st.setAccessible(true);
         Object upper = st.newInstance(0f, 64f, 16f), lower = st.newInstance(160f, 224f, 16f);

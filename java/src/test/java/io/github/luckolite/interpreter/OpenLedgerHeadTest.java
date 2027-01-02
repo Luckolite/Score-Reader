@@ -38,7 +38,7 @@ public final class OpenLedgerHeadTest {
     }
 
     private static int step(byte[] prepared, byte[] raw, int offset, int halfWidth, int area) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var mask = ctor.newInstance(area, X + offset - halfWidth, X + offset + halfWidth,
@@ -115,7 +115,7 @@ public final class OpenLedgerHeadTest {
     }
 
     private static boolean firstSpace(byte[] prepared, byte[] raw) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var mask = ctor.newInstance(330, X - G, X + G, Y - 9, Y + 9, (float) X, (float) Y);

@@ -16,11 +16,11 @@ public class StaffRuleGraceOwnershipTest {
         byte[] g = new byte[w * h], l = new byte[g.length];
         Arrays.fill(g, (byte) 255);
         var hc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         hc.setAccessible(true);
         var dc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
+                OmrScoreInterpreter.DetectedNote.class
                         .getDeclaredConstructors()[0];
         dc.setAccessible(true);
         var ds = new ArrayList<Object>();

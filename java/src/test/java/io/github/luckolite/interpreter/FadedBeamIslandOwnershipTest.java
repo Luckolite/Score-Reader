@@ -33,7 +33,7 @@ public class FadedBeamIslandOwnershipTest {
     }
 
     int rejected(boolean owner, boolean large) throws Exception {
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var cc = hc.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var main = cc.newInstance(310, 122, 142, 151, 169, 132f, 160f);
@@ -41,7 +41,7 @@ public class FadedBeamIslandOwnershipTest {
                 large
                         ? cc.newInstance(150, 131, 149, 96, 110, 140f, 103f)
                         : cc.newInstance(30, 137, 143, 100, 106, 140f, 103f);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var cs = sc.getDeclaredConstructor(float.class, float.class, float.class);
         cs.setAccessible(true);
         var staff = cs.newInstance(80f, 144f, 16f);

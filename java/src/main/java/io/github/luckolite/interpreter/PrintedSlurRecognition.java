@@ -81,7 +81,7 @@ final class PrintedSlurRecognition {
             var prepared =
                     PrintedSlurFrames.prepare(gray, width, height, staffs, score.notes(), heads, originalInk, labels);
             labels =
-                    BassRailContinuity.printedSlurLabels(
+                    CurvedStrokeExclusions.printedSlurLabels(
                             labels, gray, width, height, score.measures(), heads);
             var captured =
                     PrintedSlurPageCapture.captureGeometry(
@@ -202,7 +202,7 @@ final class PrintedSlurRecognition {
         var prepared = PrintedSlurFrames.prepare(gray, width, height, staffs, score.notes(), heads, originalInk, labels);
         var ties = retainedTies(score.notes(), written, heads);
         labels =
-                BassRailContinuity.printedSlurLabels(
+                CurvedStrokeExclusions.printedSlurLabels(
                         labels, gray, width, height, score.measures(), heads);
         var captured =
                 PrintedSlurPageCapture.capture(

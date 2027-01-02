@@ -52,7 +52,9 @@ public final class RegisteredSignTest {
         Object glyph = component.newInstance(area, left, right, 20, 64, 47f, 42f);
         Object target = component.newInstance(170, right + 3 + shift, right + 21 + shift, 35, 49, right + 12f + shift, noteY);
         var candidate = constructor("AccidentalCandidate").newInstance(glyph, (byte) 3);
-        var method = Arrays.stream(ScoreMethodLookup.in(AccidentalOwnership.class, WrittenAccidentalSelection.class).getDeclaredMethods())
+        var method = Arrays.stream(ScoreMethodLookup.in(
+                AccidentalOwnership.class,
+                WrittenAccidentalSelection.class).getDeclaredMethods())
                 .filter(m -> m.getName().equals("registeredSign")).findFirst().orElseThrow();
         method.setAccessible(true);
         return method.invoke(null, labels, prepared, same ? prepared : original, W, H, candidate, target, 15f);
@@ -102,7 +104,9 @@ public final class RegisteredSignTest {
         Object first = candidate.newInstance(glyph, (byte) 3);
         Object duplicate = candidate.newInstance(component.newInstance(area, left, right, 20, 64, 47f, 42f), (byte) 3);
         Object distinct = candidate.newInstance(component.newInstance(area, left, right, 20, 64, 48f, 42f), (byte) 3);
-        var choose = Arrays.stream(ScoreMethodLookup.in(AccidentalOwnership.class, WrittenAccidentalSelection.class).getDeclaredMethods())
+        var choose = Arrays.stream(ScoreMethodLookup.in(
+                AccidentalOwnership.class,
+                WrittenAccidentalSelection.class).getDeclaredMethods())
                 .filter(m -> m.getName().equals("chooseWrittenAccidental") && m.getParameterCount() == 10)
                 .findFirst().orElseThrow();
         choose.setAccessible(true);

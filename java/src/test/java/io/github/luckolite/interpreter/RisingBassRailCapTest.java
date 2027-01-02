@@ -13,8 +13,8 @@ public class RisingBassRailCapTest {
 
     @Test
     public void terminalMaskNeedsClosedRailInBothPlanes() throws Exception {
-        Class<?> component=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
-        Class<?> point=Class.forName(OmrScoreInterpreter.class.getName()+"$InclinedRailPoint");
+        Class<?> component=OmrScoreInterpreter.Component.class;
+        Class<?> point=OmrScoreInterpreter.InclinedRailPoint.class;
         var makeHead=component.getDeclaredConstructors()[0];
         var makePoint=point.getDeclaredConstructors()[0];
         makeHead.setAccessible(true);

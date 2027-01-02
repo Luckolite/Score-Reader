@@ -28,7 +28,7 @@ public class ClippedPaleRuleWitnessTest {
     }
 
     private boolean finite() throws Exception {
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var constructor = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var method =

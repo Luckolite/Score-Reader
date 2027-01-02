@@ -95,7 +95,7 @@ public class PrintedStaffOwnershipTest {
                 if (dx * dx / 121.0 + dy * dy / 64.0 <= 1) gray[(y + dy) * W + x + dx] = 0;
             }
         }
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(260, x - 11, x + 11, y - 8, y + 8, (float) x, (float) y);

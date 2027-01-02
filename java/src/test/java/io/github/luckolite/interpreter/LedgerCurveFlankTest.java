@@ -23,7 +23,7 @@ public class LedgerCurveFlankTest {
                     if (!oneSided || x < 100) gray[(outer + inward * dy) * W + x] = 0;
         int l = leftCurve ? 84 : 110, r = leftCurve ? 90 : 116;
         for (int x = l; x <= r; x++) gray[(outer + inward * 4) * W + x] = 0;
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         float y = outer + inward * 1.8f;

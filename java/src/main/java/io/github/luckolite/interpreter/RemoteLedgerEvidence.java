@@ -1459,4 +1459,6 @@ final class RemoteLedgerEvidence {
         }
         return false;
     }
+
+    record ParallelRows(float top, float gap) {}
 }

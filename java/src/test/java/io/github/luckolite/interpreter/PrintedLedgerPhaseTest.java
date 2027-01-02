@@ -25,7 +25,7 @@ public class PrintedLedgerPhaseTest {
     }
 
     private static Object head(float y) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var c = type.getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(220, 90, 110, Math.round(y) - 7, Math.round(y) + 7, 100f, y);

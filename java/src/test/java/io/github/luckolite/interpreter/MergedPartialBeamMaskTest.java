@@ -110,7 +110,7 @@ public class MergedPartialBeamMaskTest {
         }
 
         boolean consumer(int count, boolean raw, boolean distractors) throws Exception {
-            var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            var component = OmrScoreInterpreter.Component.class;
             var ctor =
                     component.getDeclaredConstructor(
                             int.class,
@@ -129,7 +129,7 @@ public class MergedPartialBeamMaskTest {
                 heads.add(
                         ctor.newInstance(237, x - 11, x + 11, y - 7, y + 7, (float) x, (float) y));
             }
-            var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+            var staff = OmrScoreInterpreter.Staff.class;
             var sc = staff.getDeclaredConstructor(float.class, float.class, float.class);
             sc.setAccessible(true);
             var staffs = new java.util.ArrayList<Object>();

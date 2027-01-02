@@ -1132,4 +1132,6 @@ final class MergedHeadGroups {
                 && ((a.articulations() | b.articulations()) & NoteOrnament.GRACE) == 0
                 && dx > .9f*gap && dx < 1.55f*gap && dy > .34f*gap && dy < .66f*gap;
     }
+
+    record LinkedThird(Component parent, int[] axis) {}
 }

@@ -116,11 +116,11 @@ public class StaffRuleGraceFlagTest {
                     g[y * W + x] = 35;
                     labels[y * W + x] = 2;
                 }
-        var hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var hc = OmrScoreInterpreter.Component.class;
         var ctor = hc.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(85, 88, 101, 115, 125, 94f, 120f);
-        var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var sc = OmrScoreInterpreter.Staff.class;
         var ctorS = sc.getDeclaredConstructor(float.class, float.class, float.class);
         ctorS.setAccessible(true);
         Object staff = ctorS.newInstance(56f, 120f, 16f);

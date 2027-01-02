@@ -15,7 +15,7 @@ public class OpposingVoiceStemTest {
 
     public OpposingVoiceStemTest() throws Exception {
         Arrays.fill(gray, (byte) 255);
-        type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        type = OmrScoreInterpreter.Component.class;
         var c = type.getDeclaredConstructors()[0];
         c.setAccessible(true);
         upper = c.newInstance(200, 90, 110, 83, 97, 100f, 90f);

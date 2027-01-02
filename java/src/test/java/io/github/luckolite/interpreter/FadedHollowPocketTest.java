@@ -30,7 +30,7 @@ public class FadedHollowPocketTest {
     }
 
     private float duration() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var c = type.getDeclaredConstructors()[0];
         c.setAccessible(true);
         var head = c.newInstance(300, 88, 112, 91, 109, 100f, 100f);

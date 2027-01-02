@@ -28,7 +28,7 @@ public class RuledUnisonHollowCoreTest {
             }
         for (int y = 16; y <= 20; y++)
             for (int x = 18; x <= 40; x++) gray[y * WIDTH + x] = (byte) 25;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(260, 20, 38, 10, 26, 29f, 18f);

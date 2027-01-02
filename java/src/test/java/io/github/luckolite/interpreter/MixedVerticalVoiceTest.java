@@ -39,7 +39,7 @@ public class MixedVerticalVoiceTest {
 
     Object head(int cy) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         return c.newInstance(190, 90, 110, cy - 7, cy + 7, 100f, (float) cy);

@@ -21,11 +21,11 @@ public class BareSplitRasterChordCapTest {
     }
 
     private static boolean bare(boolean sourceWing, boolean analysisWing, boolean hasMate) throws Exception {
-        Class<?> staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> staff = OmrScoreInterpreter.Staff.class;
         var staffCtor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         staffCtor.setAccessible(true);
         Object upper = staffCtor.newInstance((float) TOP, (float) (TOP + 4 * GAP), (float) GAP);
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var headCtor = component.getDeclaredConstructors()[0];
         headCtor.setAccessible(true);
         int upperY = TOP + 3 * GAP, lowerY = upperY + GAP;

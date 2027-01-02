@@ -45,7 +45,7 @@ public class SparseOvalDividerTest {
         var measures = List.of(new MeasureRegion(.1f, edge / (float) width, .1f, .9f),
                 new MeasureRegion(split, .9f, .1f, .9f));
         var staff = new OmrScoreInterpreter.Staff(STAFF_TOP, STAFF_BOTTOM, GAP);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -84,7 +84,7 @@ public class SparseOvalDividerTest {
         for (int y : new int[]{32, 44}) Arrays.fill(paper, y * w, y * w + w, (byte) 0);
         for (int y = 15; y < 60; y++) paper[y * w + 43] = 0;
         for (int y = 31; y <= 45; y++) paper[y * w + 56 - Math.abs(y - 38) / 4] = 0;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         ctor.setAccessible(true);

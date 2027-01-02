@@ -71,7 +71,7 @@ public class CrossedFourthUpperLedgerTest {
     }
 
     private static float[] thirdLedgerSpace(byte[] prepared, byte[] original) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
@@ -111,7 +111,7 @@ public class CrossedFourthUpperLedgerTest {
     }
 
     private static boolean provesLine(byte[] prepared, byte[] original) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         constructor.setAccessible(true);

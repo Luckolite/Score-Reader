@@ -62,7 +62,10 @@ public class FragmentedHeaderFlatTest {
     }
 
     private Object call(String name, Object... args) throws Exception {
-        for (var m : ScoreMethodLookup.in(ComponentExtraction.class, HeaderHeadExclusions.class, PrintedStaffDiscovery.class).getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(
+                ComponentExtraction.class,
+                HeaderHeadExclusions.class,
+                PrintedStaffDiscovery.class).getDeclaredMethods())
             if (m.getName().equals(name) && m.getParameterCount() == args.length) {
                 m.setAccessible(true);
                 return m.invoke(null, args);

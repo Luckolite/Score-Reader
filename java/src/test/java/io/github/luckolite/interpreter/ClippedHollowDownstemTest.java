@@ -65,7 +65,7 @@ public class ClippedHollowDownstemTest {
     }
 
     private static boolean proved(byte[] gray, byte[] raw, boolean lower) throws Exception {
-        Class<?> componentType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> componentType = OmrScoreInterpreter.Component.class;
         Constructor<?> constructor = componentType.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);

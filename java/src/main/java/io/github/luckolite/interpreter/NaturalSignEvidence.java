@@ -1806,4 +1806,6 @@ final class NaturalSignEvidence {
         }
         return false;
     }
+
+    record MixedOctaveSign(int accidental, Component glyph) {}
 }

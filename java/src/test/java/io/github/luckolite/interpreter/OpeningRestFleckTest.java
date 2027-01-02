@@ -32,11 +32,11 @@ public class OpeningRestFleckTest {
     }
 
     private void add(int x, int y, int staff, int step, int size) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component").getDeclaredConstructors()[0];
+        var c = OmrScoreInterpreter.Component.class.getDeclaredConstructors()[0];
         c.setAccessible(true);
         var head = c.newInstance(size * size, x - size/2, x + size/2 - 1,
                 y - size/2, y + size/2 - 1, (float) x, (float) y);
-        var d = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote").getDeclaredConstructors()[0];
+        var d = OmrScoreInterpreter.DetectedNote.class.getDeclaredConstructors()[0];
         d.setAccessible(true);
         notes.add(d.newInstance(new ScoreNoteEvent(0, x / (float) W, step, staff, 2, y / (float) H,
                 false, 0, 0, 2, 1), head, 14f));

@@ -59,7 +59,7 @@ public class StaffSymbolOverlapTest {
 
     @Test public void bassStackRecoveryRequiresThreePartnersAndCannotAddTheSameHeadTwice()
             throws ReflectiveOperationException {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+        var component = OmrScoreInterpreter.Component.class
                 .getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         component.setAccessible(true);
         var recover = FragmentedHeadRecovery.class.getDeclaredMethod("recoverSymbolDyads",

@@ -33,12 +33,12 @@ public class NaturalCrossbarSeparationTest {
                     y1 = Math.max(y1, y);
                 }
         var component =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         component.setAccessible(true);
         Object c =
                 component.newInstance(area, x0, x1, y0, y1, sx / (float) area, sy / (float) area);
-        var candidate = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+        var candidate = OmrScoreInterpreter.AccidentalCandidate.class;
         var ctor = candidate.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var method =
@@ -107,7 +107,7 @@ public class NaturalCrossbarSeparationTest {
         byte[] gray = new byte[ink.length];
         java.util.Arrays.fill(gray, (byte) 255);
         for (int i = 0; i < ink.length; i++) if (ink[i] != 0) gray[i] = 0;
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object seed = ctor.newInstance(70, 25, 37, 18, 45, 30f, 32f);

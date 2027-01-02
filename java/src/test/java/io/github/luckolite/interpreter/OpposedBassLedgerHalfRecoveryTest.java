@@ -38,7 +38,7 @@ public final class OpposedBassLedgerHalfRecoveryTest {
         var staff = new OmrScoreInterpreter.Staff(180, 256, GAP);
         staff.count = 2;
         staff.index = 1;
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);

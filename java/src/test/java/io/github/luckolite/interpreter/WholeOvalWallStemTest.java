@@ -17,7 +17,7 @@ public class WholeOvalWallStemTest {
 
     public WholeOvalWallStemTest() throws Exception {
         Arrays.fill(gray, (byte) 255);
-        component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        component = OmrScoreInterpreter.Component.class;
         constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
     }

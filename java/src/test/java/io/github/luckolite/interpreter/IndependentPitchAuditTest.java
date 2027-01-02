@@ -16,7 +16,16 @@ public class IndependentPitchAuditTest {
     }
 
     private Object call(String name, Object... args) throws Exception {
-        for (var m : ScoreMethodLookup.in(AccidentalPitchCenters.class, BassClefHeaders.class, BassRailContinuity.class, EnsembleKeySignatures.class, HeaderMeterInk.class, HeaderSymbolCleanup.class, PrintedStaffDiscovery.class, RegionalPitchFrames.class).getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(
+                AccidentalPitchCenters.class,
+                BassClefHeaders.class,
+                BassRailContinuity.class,
+                CurvedStrokeExclusions.class,
+                EnsembleKeySignatures.class,
+                HeaderMeterInk.class,
+                HeaderSymbolCleanup.class,
+                PrintedStaffDiscovery.class,
+                RegionalPitchFrames.class).getDeclaredMethods())
             if (m.getName().equals(name) && m.getParameterCount() == args.length) {
                 m.setAccessible(true);
                 return m.invoke(null, args);

@@ -128,12 +128,12 @@ public class StablePitchGeometryTest {
             }
         int area = 0;
         for (byte value : labels) if (value == 3) area++;
-        Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         var cc = component.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         Object c = cc.newInstance(area, 20, 43, 20, 63, 32f, 42f);
         Class<?> candidate =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
+                OmrScoreInterpreter.AccidentalCandidate.class;
         var ac = candidate.getDeclaredConstructors()[0];
         ac.setAccessible(true);
         var method =

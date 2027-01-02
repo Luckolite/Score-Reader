@@ -15,7 +15,7 @@ public class TallLedgerCancellationTest {
     private final Object glyph;
 
     public TallLedgerCancellationTest() throws Exception {
-        component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         glyph = ctor.newInstance(420, 38, 51, 20, 80, 45f, 50f);

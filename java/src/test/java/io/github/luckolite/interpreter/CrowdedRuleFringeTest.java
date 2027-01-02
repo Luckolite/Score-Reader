@@ -28,7 +28,7 @@ public class CrowdedRuleFringeTest {
     }
 
     int bands() throws Exception {
-        Class<?> s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> s = OmrScoreInterpreter.Staff.class;
         var c = s.getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object staff = c.newInstance((float) TOP, (float) (TOP + 4 * G), (float) G);

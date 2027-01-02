@@ -19,7 +19,7 @@ public class InlineEightMeterHeadTest {
     }
 
     private Object component(int top, int bottom) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor =
                 type.getDeclaredConstructor(
                         int.class,
@@ -34,12 +34,12 @@ public class InlineEightMeterHeadTest {
     }
 
     private boolean fragment(Object head) throws Exception {
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var constructor = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(40f, 112f, 18f);
         Method method =
-                PrintedTremoloOwnership.class.getDeclaredMethod(
+                HeaderMeterExclusions.class.getDeclaredMethod(
                         "inlineEightMeterFragment",
                         byte[].class,
                         int.class,

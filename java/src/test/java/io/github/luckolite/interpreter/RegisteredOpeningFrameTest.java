@@ -36,7 +36,7 @@ public final class RegisteredOpeningFrameTest {
     }
 
     private Object lower(float y, byte[] raw) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         int cy = Math.round(y);

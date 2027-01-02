@@ -24,7 +24,7 @@ public class FadedLedgerSpaceTest {
             byte[] old = g.clone();
             for (int y = 0; y < H; y++) System.arraycopy(old, y * W, g, (H - 1 - y) * W, W);
         }
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ct = c.getDeclaredConstructors()[0];
         ct.setAccessible(true);
         int cy = upper ? H - 1 - 216 : 216;

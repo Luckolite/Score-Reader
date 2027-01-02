@@ -34,14 +34,14 @@ public class BorrowedGraceShaftFixture {
 
     int count(boolean right) throws Exception {
         var c =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
+                OmrScoreInterpreter.Component.class
                         .getDeclaredConstructors()[0];
         c.setAccessible(true);
         Object a = c.newInstance(130, 118, 132, 154, 166, 125f, 160f),
                 b = c.newInstance(130, 142, 156, 146, 158, 149f, 152f),
                 cap = c.newInstance(190, 133, 156, 113, 129, 142f, 120f);
         var sc =
-                Class.forName(OmrScoreInterpreter.class.getName() + "$Staff")
+                OmrScoreInterpreter.Staff.class
                         .getDeclaredConstructors()[0];
         sc.setAccessible(true);
         var staff = sc.newInstance(70f, 150f, 20f);

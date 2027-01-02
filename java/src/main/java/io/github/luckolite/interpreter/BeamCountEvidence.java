@@ -2739,8 +2739,8 @@ final class BeamCountEvidence {
             int[] source = attachedRawStem(original, width, height, head, gap);
             if (BassLedgerEvidence.pairedUpstem(shaft, source, head, gap, 4.5f)
                     && detachedBowAboveTip(original, width, height, source, gap)
-                    && FloatingTremoloPairs.sharedBareStemClear(gray, width, height, head, gap, shaft)
-                    && FloatingTremoloPairs.sharedBareStemClear(original, width, height, head, gap, source)
+                    && SharedVoiceStems.sharedBareStemClear(gray, width, height, head, gap, shaft)
+                    && SharedVoiceStems.sharedBareStemClear(original, width, height, head, gap, source)
                     && !hasCurvedFlag(labels, gray, width, height, head, gap, shaft[0], shaft[1], true)
                     && !hasCurvedFlag(labels, original, width, height, head, gap, source[0], source[1], true))
                 return true;
@@ -3211,10 +3211,10 @@ final class BeamCountEvidence {
                 if (down == null || up == null || Math.abs(down[0] - lower.minX()) > gap * .24f
                         || Math.abs(down[0] - up[0]) > gap * .45f
                         || down[1] - lower.centerY() < gap * 1.6f
-                        || !FloatingTremoloPairs.bareVoiceTip(gray, width, height, lower, gap, down)) continue;
+                        || !SharedVoiceStems.bareVoiceTip(gray, width, height, lower, gap, down)) continue;
                 int threshold = BeamInkThreshold.at(raw, width, height, down[0], upper.minY(), down[1], gap);
                 int[] original = SingleShaftChords.directionalVoiceShaft(raw, width, height, upper, gap, 1, threshold, 2.3f);
-                if (FloatingTremoloPairs.corroboratesVoiceShaft(down, original, gap)
+                if (SharedVoiceStems.corroboratesVoiceShaft(down, original, gap)
                         && OpposedStemTips.bareShortTerminal(raw, width, height, original, gap, threshold)) return true;
             }
         }

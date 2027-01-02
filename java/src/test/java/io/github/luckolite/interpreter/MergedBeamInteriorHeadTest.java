@@ -31,12 +31,12 @@ public class MergedBeamInteriorHeadTest {
     }
 
     private int rejected(boolean owner) throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var cc = component.getDeclaredConstructors()[0];
         cc.setAccessible(true);
         var main = cc.newInstance(270, 89, 111, 62, 78, 100f, 70f);
         var fragment = cc.newInstance(49, 88, 98, 114, 120, 94f, 117f);
-        var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staff = OmrScoreInterpreter.Staff.class;
         var sc = staff.getDeclaredConstructors()[0];
         sc.setAccessible(true);
         var line = sc.newInstance(80f, 136f, 14f);
@@ -102,7 +102,7 @@ public class MergedBeamInteriorHeadTest {
 
     @Test
     public void rejectedIslandsStopMaskingBeamCoresWithoutMutatingTheInput() throws Exception {
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var fragment = ctor.newInstance(49, 88, 98, 114, 120, 94f, 117f);

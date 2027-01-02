@@ -1433,4 +1433,7 @@ final class AccidentalPitchCenters {
         if (Math.abs(a - bottom) > gap * .2f || Math.abs(b - bottom) > gap * .2f) return bottom;
         return (a + b) * .5f;
     }
+
+    record AccidentalInk(
+            byte[] labels, int width, int height, AccidentalCandidate candidate) {}
 }

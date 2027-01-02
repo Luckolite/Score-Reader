@@ -62,7 +62,7 @@ public final class CompactPianoGridTest {
         int w = 180, h = 220;
         var staff = new OmrScoreInterpreter.Staff(104, 168, 16);
         staff.count = 2;
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(190, 84, 96, 39, 55, 90f, 48f);
@@ -83,7 +83,7 @@ public final class CompactPianoGridTest {
     @Test public void smallOvalNeedsBothTheOppositeSecondAndTheFurtherChordMember() throws Exception {
         var staff = new OmrScoreInterpreter.Staff(140, 204, 16);
         staff.count = 2;
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var small = ctor.newInstance(100, 73, 85, 98, 110, 79f, 104f);

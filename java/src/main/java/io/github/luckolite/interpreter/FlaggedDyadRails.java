@@ -4,7 +4,7 @@ package io.github.luckolite.interpreter;
 
 import static io.github.luckolite.interpreter.BassDyadRecovery.regularDenseBeamHead;
 import static io.github.luckolite.interpreter.FlaggedDyadRests.registeredDyadRest;
-import static io.github.luckolite.interpreter.PrintedTremoloOwnership.recordBeamRepair;
+import static io.github.luckolite.interpreter.TerminalBeamRecovery.recordBeamRepair;
 import static io.github.luckolite.interpreter.RasterEvidence.sameRaster;
 import static io.github.luckolite.interpreter.StemAttachmentEvidence.attachedRawStem;
 import static io.github.luckolite.interpreter.StemAttachmentEvidence.plainStemMember;
@@ -56,8 +56,8 @@ final class FlaggedDyadRails {
                     || !regularDenseBeamHead(next) || Math.abs(next.staffStep()-first.staffStep()) > 1
                     || end+1 < notes.size() && next.measureIndex() == notes.get(end+1).measureIndex()
                             && printed.get(end+1).head().centerX() - right.centerX() < gap * 1.5f) continue;
-            if (!PrintedTremoloOwnership.upperChordHook(gray, w, h, top.centerX(), top.centerY(), bottom.centerX(), bottom.centerY(), right.centerX(), gap)
-                    || !PrintedTremoloOwnership.upperChordHook(raw, w, h, top.centerX(), top.centerY(), bottom.centerX(), bottom.centerY(), right.centerX(), gap)) continue;
+            if (!UpperChordHook.upperChordHook(gray, w, h, top.centerX(), top.centerY(), bottom.centerX(), bottom.centerY(), right.centerX(), gap)
+                    || !UpperChordHook.upperChordHook(raw, w, h, top.centerX(), top.centerY(), bottom.centerX(), bottom.centerY(), right.centerX(), gap)) continue;
             // A slanted shaft can split an otherwise correct written chord in the clock.
             alignChordAttack(notes, i, end);
             if (complete) continue;

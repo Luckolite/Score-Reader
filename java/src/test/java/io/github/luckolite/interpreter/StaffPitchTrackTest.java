@@ -123,11 +123,11 @@ public class StaffPitchTrackTest {
                 gray[(80 + line * 16) * width + x] = 80;
                 labels[(80 + line * 16) * width + x] = 4;
             }
-        var staffType = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var staffType = OmrScoreInterpreter.Staff.class;
         var constructor = staffType.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(84f, 148f, 16f);
-        var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var headType = OmrScoreInterpreter.Component.class;
         var hc = headType.getDeclaredConstructors()[0];
         hc.setAccessible(true);
         Object head = hc.newInstance(200, 170, 190, 49, 63, 180f, 56f);

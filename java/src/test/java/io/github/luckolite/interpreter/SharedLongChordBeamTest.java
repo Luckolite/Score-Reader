@@ -32,7 +32,7 @@ public class SharedLongChordBeamTest {
     }
 
     private boolean accepts(byte[] prepared, byte[] original) throws ReflectiveOperationException {
-        var comp = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var comp = OmrScoreInterpreter.Component.class;
         var box = comp.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         var owns = OpposedBeamEvidence.class.getDeclaredMethod("sharedLongChordBeam",

@@ -28,7 +28,7 @@ public final class DisplacedOpposedStemTest {
         int lower = 70, upper = lower + offset;
         shaft(gray, upper + 11, 24, 70);
         if (lowerInk) shaft(gray, lower - 11, 87, 131);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var upperHead = ctor.newInstance(315, upper - 11, upper + 11, 62, 78, (float) upper, 70f);

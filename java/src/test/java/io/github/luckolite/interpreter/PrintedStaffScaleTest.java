@@ -121,7 +121,7 @@ public class PrintedStaffScaleTest {
 
     @Test
     public void compressedOverlappingAliasCannotStealLedgerHead() throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        var type = OmrScoreInterpreter.Staff.class;
         var constructor = type.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var staffs = new ArrayList<Object>();

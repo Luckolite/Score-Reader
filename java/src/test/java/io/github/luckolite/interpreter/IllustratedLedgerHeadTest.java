@@ -14,7 +14,7 @@ public class IllustratedLedgerHeadTest {
         Arrays.fill(gray, (byte) 255);
         for (int y = 28; y <= 38; y++) Arrays.fill(gray, y * width + 80, y * width + 96, (byte) 90);
         for (int y = 86; y <= 98; y++) Arrays.fill(gray, y * width + 134, y * width + 150, (byte) 25);
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var patch = constructor.newInstance(148, 80, 95, 28, 38, 87f, 33f);

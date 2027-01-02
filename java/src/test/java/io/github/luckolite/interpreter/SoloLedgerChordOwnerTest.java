@@ -11,7 +11,7 @@ public final class SoloLedgerChordOwnerTest {
     private static final int W = 280, H = 320, X = 140;
 
     private static Object head(int y) throws Exception {
-        var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var type = OmrScoreInterpreter.Component.class;
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         return constructor.newInstance(250, X - 10, X + 10, y - 7, y + 7, (float) X, (float) y);

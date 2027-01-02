@@ -16,7 +16,7 @@ public final class SplitThirdHeaderFlatTest {
 
     static {
         try {
-            PART = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+            PART = OmrScoreInterpreter.Component.class;
             CTOR = PART.getDeclaredConstructors()[0];
             CTOR.setAccessible(true);
             OWNS = FragmentedHeadRecovery.class.getDeclaredMethod("splitThirdHeaderFlat", byte[].class,

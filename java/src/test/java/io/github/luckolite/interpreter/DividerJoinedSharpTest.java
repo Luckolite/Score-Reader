@@ -30,11 +30,11 @@ public class DividerJoinedSharpTest {
 
     @Test
     public void aSmallDisplacementCanReachTheSharedShaftProof() throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var head = c.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         head.setAccessible(true);
-        Class<?> d = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote");
+        Class<?> d = OmrScoreInterpreter.DetectedNote.class;
         var note = d.getDeclaredConstructor(ScoreNoteEvent.class, c, float.class);
         note.setAccessible(true);
         var low = head.newInstance(245, 74, 94, 98, 112, 84f, 105f);
@@ -68,13 +68,13 @@ public class DividerJoinedSharpTest {
     }
 
     private static boolean sharp(byte[] normalized, byte[] original, boolean reverse) throws Exception {
-        Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        Class<?> c = OmrScoreInterpreter.Component.class;
         var head = c.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         head.setAccessible(true);
         var lower = head.newInstance(245, 74, 94, 98, 112, 84f, 105f);
         var upper = head.newInstance(245, 72, 92, 58, 72, 82f, 65f);
-        Class<?> frame = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> frame = OmrScoreInterpreter.Staff.class;
         var constructor = frame.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var staff = constructor.newInstance(72f, 136f, GAP);

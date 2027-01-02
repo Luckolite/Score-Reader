@@ -34,7 +34,7 @@ public class OpposedBassQuarterChordTest {
         Arrays.fill(prepared, (byte) 238);
         var notes = new ArrayList<ScoreNoteEvent>();
         var heads = new ArrayList<Object>();
-        var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var component = OmrScoreInterpreter.Component.class;
         Constructor<?> make = component.getDeclaredConstructors()[0];
         make.setAccessible(true);
         for (int x : new int[]{110, 190}) {

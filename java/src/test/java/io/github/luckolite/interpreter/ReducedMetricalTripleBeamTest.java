@@ -17,8 +17,8 @@ public class ReducedMetricalTripleBeamTest {
         int w = 260, h = 450;
         byte[] g = new byte[w * h], l = new byte[w * h];
         Arrays.fill(g, (byte) 255);
-        Class<?> hc = Class.forName(OmrScoreInterpreter.class.getName() + "$Component"),
-                sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> hc = OmrScoreInterpreter.Component.class,
+                sc = OmrScoreInterpreter.Staff.class;
         Constructor<?> head = hc.getDeclaredConstructors()[0],
                 staff = sc.getDeclaredConstructors()[0];
         head.setAccessible(true);

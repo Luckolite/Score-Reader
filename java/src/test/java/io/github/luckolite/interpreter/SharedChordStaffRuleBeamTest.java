@@ -46,7 +46,7 @@ public class SharedChordStaffRuleBeamTest {
     }
 
     Object component(int cy) throws Exception {
-        var c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
+        var c = OmrScoreInterpreter.Component.class;
         var ct = c.getDeclaredConstructors()[0];
         ct.setAccessible(true);
         return ct.newInstance(
@@ -68,7 +68,7 @@ public class SharedChordStaffRuleBeamTest {
             }
         }
         Object upper = component(Y), bottom = component(Y + G);
-        Class<?> st = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
+        Class<?> st = OmrScoreInterpreter.Staff.class;
         var ct = st.getDeclaredConstructor(float.class, float.class, float.class);
         ct.setAccessible(true);
         float top = (mirror ? H - 1 - (TOP + 4 * G) : TOP) + frameOffset;
