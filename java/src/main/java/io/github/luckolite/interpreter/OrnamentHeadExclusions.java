@@ -535,14 +535,6 @@ final class OrnamentHeadExclusions {
                 != null;
     }
 
-    /** A null band preserves the legacy unfiltered shaft contract. */
-    private static boolean eligibleRestBandShaft(int[] band, int x, int end, int direction) {
-        return band == null
-                || x > band[0] + band[4]
-                        && x < band[1] - band[4]
-                        && (direction < 0 ? end < band[2] : end > band[3]);
-    }
-
     private static boolean restBandRow(byte[] gray, int width, int left, int right, int y) {
         for (int i = 1; i <= 5; i++)
             if ((gray[y * width + left + (right - left) * i / 6] & 255) >= 165) return false;

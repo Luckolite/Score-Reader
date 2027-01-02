@@ -413,11 +413,6 @@ final class RawStaffLineDetector extends RawStaffLinePolicies {
     }
 
     private static List<Candidate> staffCandidates(
-            List<Integer> peaks, int[] strength, int minimumStrength, int height) {
-        return RawStaffCandidateSearch.unbudgetedStaffCandidates(peaks, strength, minimumStrength, height);
-    }
-
-    private static List<Candidate> staffCandidates(
             List<Integer> peaks,
             int[] strength,
             int minimumStrength,

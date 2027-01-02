@@ -125,10 +125,6 @@ final class FaintQuarterRestInk extends FaintQuarterRestBudgetOps {
             return rules.clone();
         }
 
-        private boolean foreground(int x, int y) {
-            return foreground(x, y, y * width + x);
-        }
-
         private boolean foreground(int x, int y, int pixel) {
             int value = raw[pixel] & 255;
             if (value < 170) return true;

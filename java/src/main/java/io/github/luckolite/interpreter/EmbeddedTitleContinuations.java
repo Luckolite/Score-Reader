@@ -17,8 +17,6 @@ public final class EmbeddedTitleContinuations {
 
     private static final Pattern VERSION =
             Pattern.compile("(?iu)^(?:ver\\.|version)\\h+[0-9]{1,3}(?:\\.[0-9]+)?$");
-    private static final Pattern HAS_VERSION =
-            Pattern.compile("(?iu)\\b(?:ver\\.|version)\\h+[0-9]{1,3}(?:\\.[0-9]+)?\\b");
 
     private static String clean(String value) {
         return value.strip().replaceAll("\\s+", " ");

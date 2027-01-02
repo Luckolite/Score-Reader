@@ -25,7 +25,7 @@ final class FiniteBeamQuarterOwnership {
     private record Rules(
             int[] rows, int left, int right, int[][] stripeTop, int[][] stripeBottom) {}
 
-    private record Rail(int first, int[] top, int[] bottom) {
+    private record Rail(int first, int[] top, int[] bottom, int medianThickness) {
         boolean contains(int x, int y) {
             return x >= first
                     && x < first + top.length
@@ -257,11 +257,18 @@ final class FiniteBeamQuarterOwnership {
                     failure = ProposalResult.PROPOSAL_OVERLAPS_HEAD;
                     continue;
                 }
-                Rail beam = rail(g, w, h, a, b, gap, left, right, rules);
+                Rail beam = directRail(g, w, h, a, b, gap, left, right, rules);
                 ParallelFigure extra = null;
                 if (beam == null) {
-                    extra = parallelFigure(g, w, h, a, b, gap, left, right, rules);
-                    if (extra != null) beam = extra.rail;
+                    Rail observed = observeRail(g, w, h, a, b, gap, left, right, rules);
+                    if (observed != null) {
+                        if (supportsShafts(observed, a, b, rules)) {
+                            beam = observed;
+                        } else {
+                            extra = parallelFigure(g, w, h, a, b, observed);
+                            if (extra != null) beam = extra.rail;
+                        }
+                    }
                 }
                 if (beam == null) {
                     failure = ProposalResult.UNPROVED_FINITE_BEAM;
@@ -607,13 +614,13 @@ final class FiniteBeamQuarterOwnership {
             int proposalLeft,
             int proposalRight,
             Rules rules) {
-        Rail old = railLegacy(g, w, h, a, b, gap, proposalLeft, proposalRight, rules);
-        return old != null
-                ? old
-                : railUnion(g, w, h, a, b, gap, proposalLeft, proposalRight, rules);
+        Rail beam = directRail(g, w, h, a, b, gap, proposalLeft, proposalRight, rules);
+        if (beam != null) return beam;
+        Rail observed = observeRail(g, w, h, a, b, gap, proposalLeft, proposalRight, rules);
+        return observed != null && supportsShafts(observed, a, b, rules) ? observed : null;
     }
 
-    private static Rail railLegacy(
+    private static Rail directRail(
             byte[] g,
             int w,
             int h,
@@ -685,13 +692,13 @@ final class FiniteBeamQuarterOwnership {
                 if (x < 1 || x >= w - 1 || y < 1 || y >= h - 1) return null;
                 if (dark(g, w, x, y) && !rulePixel(g, w, h, x, y, rules, gap)) return null;
             }
-        return new Rail(first, tops, bottoms);
+        return new Rail(first, tops, bottoms, thickness);
     }
 
     /** Additive overlap route. Exposed upper AND lower beam edges establish the same
      * original median thickness. A merged column is accepted only with ONE exact
      * interval at that thickness; excess must be certified transverse rule ink. */
-    private static Rail railUnion(
+    private static Rail observeRail(
             byte[] g,
             int w,
             int h,
@@ -775,16 +782,31 @@ final class FiniteBeamQuarterOwnership {
                     && (Math.abs(top[i] - top[i - 1]) > 1
                             || Math.abs(bottom[i] - bottom[i - 1]) > 1)) return null;
         }
+        // Both attachment proofs require a finite outer edge. Check it only once.
+        for (int x : new int[] {a.left - 1, b.right + 1})
+            for (int y = Math.min(a.end, b.end) - Math.round(gap);
+                    y <= Math.max(a.end, b.end) + Math.round(gap);
+                    y++) {
+                if (x < 1 || x >= w - 1 || y < 1 || y >= h - 1) return null;
+                if (dark(g, w, x, y) && !rulePixel(g, w, h, x, y, rules, gap)) return null;
+            }
+        return new Rail(first, top, bottom, thickness);
+    }
+
+    private static boolean supportsShafts(Rail rail, Stem a, Stem b, Rules rules) {
+        int first = rail.first;
+        int[] top = rail.top, bottom = rail.bottom;
+        int n = top.length;
         float slope = n == 1 ? 0 : (bottom[n - 1] - bottom[0]) / (float) (n - 1);
         for (int i = 0; i < n; i++)
-            if (Math.abs(bottom[i] - (bottom[0] + slope * i)) > 1) return null;
+            if (Math.abs(bottom[i] - (bottom[0] + slope * i)) > 1) return false;
         for (Stem q : new Stem[] {a, b}) {
             int railIndex = q == a ? 0 : n - 1, edge = q == a ? q.right : q.left;
             int observedEnd = q.columnEnds[edge - q.left];
             // Direct raw adjacency at the actual interior shaft edge, not extrapolation.
             if (observedEnd == Integer.MIN_VALUE
                     || Math.max(q.start, top[railIndex]) > Math.min(observedEnd, bottom[railIndex]))
-                return null;
+                return false;
             float y1 = bottom[0] + slope * (q.left - first),
                     y2 = bottom[0] + slope * (q.right - first);
             if (q.end < Math.min(y1, y2) - 1 || q.end > Math.max(y1, y2) + 1) {
@@ -796,110 +818,23 @@ final class FiniteBeamQuarterOwnership {
                     float beamEnd = bottom[0] + slope * (x - first);
                     int contact = (int) Math.floor(beamEnd);
                     if (end == Integer.MIN_VALUE || q.start > contact + 1 || end < contact - 1)
-                        return null;
+                        return false;
                     for (int y = (int) Math.ceil(beamEnd) + 1; y <= end; y++)
-                        if (!transversePixel(x, y, rules)) return null;
+                        if (!transversePixel(x, y, rules)) return false;
                 }
             }
         }
-        for (int x : new int[] {a.left - 1, b.right + 1})
-            for (int y = Math.min(a.end, b.end) - Math.round(gap);
-                    y <= Math.max(a.end, b.end) + Math.round(gap);
-                    y++) {
-                if (x < 1 || x >= w - 1 || y < 1 || y >= h - 1) return null;
-                if (dark(g, w, x, y) && !rulePixel(g, w, h, x, y, rules, gap)) return null;
-            }
-        return new Rail(first, top, bottom);
+        return true;
     }
 
     private record ParallelFigure(Rail rail, FiniteShaftFoot a, FiniteShaftFoot b) {}
 
     /** Additive quantized parallel-band proof; neither legacy geometry route is changed. */
     private static ParallelFigure parallelFigure(
-            byte[] g,
-            int w,
-            int h,
-            Stem a,
-            Stem b,
-            float gap,
-            int proposalLeft,
-            int proposalRight,
-            Rules rules) {
-        int first = a.right + 1, last = b.left - 1, n = last - first + 1;
-        if (n < 1) return null;
-        int[] rawTop = new int[n], rawBottom = new int[n], observed = new int[n];
-        int count = 0, witnesses = 0;
-        for (int x = first; x <= last; x++) {
-            float expected = a.end + (b.end - a.end) * (x - a.right) / (float) (b.left - a.right);
-            int lo = Math.round(expected - gap), hi = Math.round(expected + gap);
-            if (lo < 1 || hi >= h - 1) return null;
-            int chosenTop = -1, chosenBottom = -1, start = -1;
-            for (int y = lo; y <= hi + 1; y++) {
-                if (y <= hi && dark(g, w, x, y)) {
-                    if (start < 0) start = y;
-                    continue;
-                }
-                if (start < 0) continue;
-                int end = y - 1;
-                if (start > lo
-                        && end < hi
-                        && end - start + 1 >= Math.max(4, Math.ceil(gap * .25f))
-                        && end - start + 1 <= gap * .8f
-                        && Math.abs(end - expected) <= gap * .5f) {
-                    if (chosenTop >= 0) return null;
-                    chosenTop = start;
-                    chosenBottom = end;
-                }
-                start = -1;
-            }
-            if (chosenTop < 0) return null;
-            int i = x - first;
-            rawTop[i] = chosenTop;
-            rawBottom[i] = chosenBottom;
-            if (x < proposalLeft || x > proposalRight) witnesses++;
-            if ((x < proposalLeft || x > proposalRight)
-                    && !transversePixel(x, chosenTop, rules)
-                    && !transversePixel(x, chosenBottom, rules))
-                observed[count++] = chosenBottom - chosenTop + 1;
-        }
-        if (witnesses < Math.ceil(gap) || count == 0) return null;
-        Arrays.sort(observed, 0, count);
-        int thickness = observed[count / 2];
-        for (int i = 0; i < count; i++) if (Math.abs(observed[i] - thickness) > 1) return null;
-        int[] top = new int[n], bottom = new int[n];
-        for (int i = 0; i < n; i++) {
-            int x = first + i;
-            if (!transversePixel(x, rawTop[i], rules) && !transversePixel(x, rawBottom[i], rules)) {
-                top[i] = rawTop[i];
-                bottom[i] = rawBottom[i];
-                if (Math.abs(bottom[i] - top[i] + 1 - thickness) > 1) return null;
-            } else {
-                int candidates = 0;
-                for (int t = rawTop[i]; t + thickness - 1 <= rawBottom[i]; t++) {
-                    int endBand = t + thickness - 1;
-                    boolean extraOwned = true;
-                    for (int y = rawTop[i]; y <= rawBottom[i]; y++)
-                        if ((y < t || y > endBand) && !transversePixel(x, y, rules)) {
-                            extraOwned = false;
-                            break;
-                        }
-                    // A raw shaft end can include an independently witnessed staff stripe.
-                    // Do not predict a beam edge from that merged endpoint. Uniqueness comes
-                    // from the observed raw interval and separately owned rule excess; the
-                    // original measured beam slope/shaft-end checks remain below.
-                    if (extraOwned) {
-                        top[i] = t;
-                        bottom[i] = endBand;
-                        candidates++;
-                    }
-                }
-                if (candidates != 1) return null;
-            }
-            if (i > 0
-                    && (Math.abs(top[i] - top[i - 1]) > 1
-                            || Math.abs(bottom[i] - bottom[i - 1]) > 1)) return null;
-        }
-        FiniteParallelBeamBand band = FiniteParallelBeamBand.prove(top, bottom, thickness);
+            byte[] g, int w, int h, Stem a, Stem b, Rail rail) {
+        int[] top = rail.top, bottom = rail.bottom;
+        int n = top.length, first = rail.first, last = first + n - 1;
+        FiniteParallelBeamBand band = FiniteParallelBeamBand.prove(top, bottom, rail.medianThickness);
         if (band == null) return null;
         FiniteShaftFoot[] feet = new FiniteShaftFoot[2];
         int index = 0;
@@ -925,14 +860,6 @@ final class FiniteBeamQuarterOwnership {
                             ceilings);
             if (feet[index - 1] == null) return null;
         }
-        // Preserve original outer-continuation authority; no cropped branch is erased.
-        for (int x : new int[] {a.left - 1, b.right + 1})
-            for (int y = Math.min(a.end, b.end) - Math.round(gap);
-                    y <= Math.max(a.end, b.end) + Math.round(gap);
-                    y++) {
-                if (x < 1 || x >= w - 1 || y < 1 || y >= h - 1) return null;
-                if (dark(g, w, x, y) && !rulePixel(g, w, h, x, y, rules, gap)) return null;
-            }
-        return new ParallelFigure(new Rail(first, top, bottom), feet[0], feet[1]);
+        return new ParallelFigure(rail, feet[0], feet[1]);
     }
 }

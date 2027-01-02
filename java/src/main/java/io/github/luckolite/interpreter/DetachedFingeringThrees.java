@@ -199,11 +199,6 @@ final class DetachedFingeringThrees {
         }
     }
 
-    private static Box read(byte[] image, int width, int height, PrintedSlurOwners.Location head,
-            int stem, float floor, float gap, long[] budget) {
-        return read(image, width, height, window(image, width, height, head, stem, floor, gap), budget);
-    }
-
     private static Box read(byte[] image, int width, int height, Window window, long[] budget) {
         if (window == null) return null;
         budget[0] -= window.area();

@@ -1168,10 +1168,6 @@ final class TieArcEvidence {
         return false;
     }
 
-    private static boolean hasFlatTieStrokeCenter(float[] centers, float gap) {
-        return hasFlatTieStrokeCenter(centers, gap, new float[centers.length]);
-    }
-
     private static boolean hasFlatTieStrokeCenter(float[] centers, float gap, float[] finite) {
         int count = 0;
         double sumX = 0, sumY = 0, sumXX = 0, sumXY = 0;

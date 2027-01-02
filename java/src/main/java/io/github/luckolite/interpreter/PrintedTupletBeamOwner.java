@@ -810,41 +810,6 @@ final class PrintedTupletBeamOwner {
             int numeralRight,
             int numeralBottom,
             boolean bracketed,
-            boolean joined) {
-        return distanceWithBounds(
-                gray,
-                width,
-                height,
-                firstX,
-                firstY,
-                lastX,
-                lastY,
-                gap,
-                stemDirection,
-                numeralLeft,
-                numeralTop,
-                numeralRight,
-                numeralBottom,
-                bracketed,
-                joined,
-                null);
-    }
-
-    private static float distanceWithBounds(
-            byte[] gray,
-            int width,
-            int height,
-            float firstX,
-            float firstY,
-            float lastX,
-            float lastY,
-            float gap,
-            int stemDirection,
-            int numeralLeft,
-            int numeralTop,
-            int numeralRight,
-            int numeralBottom,
-            boolean bracketed,
             boolean joined,
             FaintQuarterRestInk.Budget quarterBudget) {
         return distanceWithBounds(gray, width, height, firstX, firstY, lastX, lastY, gap,
@@ -1149,11 +1114,6 @@ final class PrintedTupletBeamOwner {
     }
 
     private static boolean outwardBeam(
-            byte[] gray, int width, int height, int x, int y, float gap, int side) {
-        return outwardBeam(gray, width, height, x, y, gap, side, null);
-    }
-
-    private static boolean outwardBeam(
             byte[] gray,
             int width,
             int height,
@@ -1200,10 +1160,6 @@ final class PrintedTupletBeamOwner {
         }
 
         return false;
-    }
-
-    private static boolean core(byte[] gray, int width, int height, int x, int y, float gap) {
-        return core(gray, width, height, x, y, gap, null);
     }
 
     private static boolean core(

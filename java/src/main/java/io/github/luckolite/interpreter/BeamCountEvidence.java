@@ -3250,11 +3250,6 @@ final class BeamCountEvidence {
     }
 
     private static int thickBeamBands(
-            byte[] gray, int width, int height, int x, int top, int bottom, float gap) {
-        return thickBeamBands(gray, width, height, x, top, bottom, gap, null);
-    }
-
-    private static int thickBeamBands(
             byte[] gray,
             int width,
             int height,

@@ -232,10 +232,6 @@ final class AccentedHeadRestOwnership {
         return false;
     }
 
-    private static boolean core(byte[] g, int w, int h, int l, int r, int y) {
-        return core(g, w, h, l, r, y, null);
-    }
-
     private static boolean core(
             byte[] g, int w, int h, int l, int r, int y, FaintQuarterRestInk.Budget quarterBudget) {
         if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
@@ -250,10 +246,6 @@ final class AccentedHeadRestOwnership {
         }
 
         return true;
-    }
-
-    private static boolean rule(byte[] g, int w, int h, int left, int right, int y, float gap) {
-        return rule(g, w, h, left, right, y, gap, null);
     }
 
     private static boolean rule(

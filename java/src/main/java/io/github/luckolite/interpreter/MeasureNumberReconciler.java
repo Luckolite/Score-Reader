@@ -1097,31 +1097,6 @@ final class MeasureNumberReconciler {
         }
     }
 
-    private static void inferLeadingAnchors(List<Row> rows) {
-        int first = -1, second = -1;
-        for (int index = 0; index < rows.size(); index++)
-            if (rows.get(index).anchor != null) {
-                if (first < 0) first = index;
-                else {
-                    second = index;
-                    break;
-                }
-            }
-        if (first <= 0 || second < 0) return;
-        int rowDistance = second - first;
-        int valueDistance = rows.get(second).anchor.value - rows.get(first).anchor.value;
-        if (valueDistance < 2
-                || valueDistance > 12 * rowDistance
-                || valueDistance % rowDistance != 0) return;
-        int perRow = valueDistance / rowDistance;
-        for (int index = first - 1; index >= 0; index--) {
-            int value = rows.get(first).anchor.value - perRow * (first - index);
-            if (value < 1) break;
-            Row row = rows.get(index);
-            row.anchor = new NumberToken(value, row.left, row.top, row.left, row.top);
-        }
-    }
-
     /**
      * A tiny printed system number is commonly missed even when the numbers above and below it
      * are trustworthy. Their difference constrains the total number of measures across every

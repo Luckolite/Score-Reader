@@ -273,11 +273,6 @@ final class OpposedStemTips {
                 && StemAttachmentEvidence.attachedRawStem(gray, width, height, part, gap) == null;
     }
 
-    private static List<Component> splitWholeSeconds(
-            byte[] labels, byte[] gray, int width, int height, Component head, Staff staff) {
-        return splitWholeSeconds(labels, gray, width, height, head, staff, null);
-    }
-
     static List<Component> splitWholeSeconds(
             byte[] labels,
             byte[] gray,

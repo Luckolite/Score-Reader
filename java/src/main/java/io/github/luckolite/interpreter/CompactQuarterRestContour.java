@@ -648,10 +648,6 @@ final class CompactQuarterRestContour {
         return false;
     }
 
-    private static boolean observedPair(boolean[] observed, int i) {
-        return observedPair(observed, i, null);
-    }
-
     private static boolean observedPair(
             boolean[] observed, int i, FaintQuarterRestInk.Budget quarterBudget) {
         if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
@@ -667,10 +663,6 @@ final class CompactQuarterRestContour {
         if (quarterBudget != null) FaintQuarterRestInk.charge(quarterBudget, 1, 0);
 
         return (edge[i] + edge[i + 1]) * .5;
-    }
-
-    private static double average(double[] values, int first, int last) {
-        return average(values, first, last, null);
     }
 
     private static double average(

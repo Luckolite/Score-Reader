@@ -198,10 +198,6 @@ final class QuarterRestRuleContrast {
                 : null);
     }
 
-    private static float median(byte[] gray, int width, int y, int left, int right) {
-        return median(gray, width, y, left, right, null);
-    }
-
     private static float median(
             byte[] gray,
             int width,

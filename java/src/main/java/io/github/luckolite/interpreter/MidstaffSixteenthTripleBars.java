@@ -14,8 +14,6 @@ final class MidstaffSixteenthTripleBars {
 
     private record Aliases(ScoreNoteEvent meter, ScoreNoteEvent flat) {}
 
-    private record Bounds(MeasureRegion run, MeasureRegion cadence, float gap) {}
-
     record Result(List<MeasureRegion> measures, int first, MeterCrop meter) {
         List<ScoreNoteEvent> retain(
                 List<ScoreNoteEvent> notes,

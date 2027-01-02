@@ -2558,11 +2558,6 @@ final class PrintedDottedTripletBar {
         return best;
     }
 
-    /** Allow small paper holes only between an ink-attached head shoulder and a dark far tip. */
-    private static List<Shaft> shaftEnds(Raster p, Head head, float gap) {
-        return shaftEnds(p, head, gap, 5.4f);
-    }
-
     private static List<Shaft> shaftEnds(Raster p, Head head, float gap, float maxReach) {
         int travel=-head.note.stemDirection();
         int center=Math.round(head.x-travel*gap*.52f), shoulder=Math.round(gap*.24f);

@@ -124,11 +124,6 @@ abstract class RawStaffLinePolicies {
     }
 
     private static List<StaffLines> detectFromStrength(
-            int[] rowStrength, int minimumStrength, int height, boolean filterScale) {
-        return detectFromStrength(rowStrength, minimumStrength, height, filterScale, null);
-    }
-
-    private static List<StaffLines> detectFromStrength(
             int[] rowStrength,
             int minimumStrength,
             int height,

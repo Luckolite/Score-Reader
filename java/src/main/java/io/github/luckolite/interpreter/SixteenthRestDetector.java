@@ -622,20 +622,6 @@ final class SixteenthRestDetector {
         return counter == null ? legacy : counter.finish(legacy);
     }
 
-    /** A supported original frame remains a valid glyph view after quantized rule snapping. */
-    private static Detection addOriginalFrameRests(
-            Detection current,
-            byte[] gray,
-            int width,
-            int height,
-            List<MeasureRegion> measures,
-            List<Staff> original,
-            List<Staff> snapped,
-            List<ScoreNoteEvent> notes) {
-        return addOriginalFrameRests(
-                current, gray, width, height, measures, original, snapped, notes, null);
-    }
-
     private static Detection addOriginalFrameRests(
             Detection current,
             byte[] gray,
@@ -774,16 +760,6 @@ final class SixteenthRestDetector {
             int height,
             List<MeasureRegion> measures,
             List<Staff> staffs,
-            List<ScoreNoteEvent> notes) {
-        return detectWithDotsReleased(gray, width, height, measures, staffs, notes, null);
-    }
-
-    private static Detection detectWithDotsReleased(
-            byte[] gray,
-            int width,
-            int height,
-            List<MeasureRegion> measures,
-            List<Staff> staffs,
             List<ScoreNoteEvent> notes,
             FaintRecovery recovery) {
         return detectWithDotsReleased(gray, width, height, measures, staffs, notes, recovery, null);
@@ -839,16 +815,6 @@ final class SixteenthRestDetector {
             }
         }
         return collected(combined, dots);
-    }
-
-    private static Detection detectWithDotsStandard(
-            byte[] gray,
-            int width,
-            int height,
-            List<MeasureRegion> measures,
-            List<Staff> staffs,
-            List<ScoreNoteEvent> notes) {
-        return detectWithDotsStandard(gray, width, height, measures, staffs, notes, null);
     }
 
     private static Detection detectWithDotsStandard(
@@ -3715,57 +3681,6 @@ final class SixteenthRestDetector {
                 counter);
     }
 
-    private static void inspectOwned(
-            byte[] gray,
-            byte[] ownershipGray,
-            int width,
-            int height,
-            List<MeasureRegion> measures,
-            List<ScoreNoteEvent> notes,
-            Staff staff,
-            int top,
-            int bottom,
-            boolean[] line,
-            int left,
-            int right,
-            List<ScoreRestEvent> result,
-            List<RestDot> restDots,
-            boolean ordinary,
-            boolean lowered,
-            boolean deepLowered,
-            boolean edgeFallback,
-            boolean bulbOnly,
-            boolean quarterOnly,
-            boolean farRaised,
-            float printedStaffCenter,
-            boolean faintShapes) {
-        inspectOwnedCounter(
-                gray,
-                ownershipGray,
-                width,
-                height,
-                measures,
-                notes,
-                staff,
-                top,
-                bottom,
-                line,
-                left,
-                right,
-                result,
-                restDots,
-                ordinary,
-                lowered,
-                deepLowered,
-                edgeFallback,
-                bulbOnly,
-                quarterOnly,
-                farRaised,
-                printedStaffCenter,
-                faintShapes,
-                null);
-    }
-
     private static void inspectOwnedCounter(
             byte[] gray,
             byte[] ownershipGray,
@@ -5529,19 +5444,6 @@ final class SixteenthRestDetector {
             if (ink + end - at - 1 < minimumInk) return false;
         }
         return false;
-    }
-
-    private static boolean quarterRestMasked(
-            byte[] gray,
-            int width,
-            Staff staff,
-            int top,
-            boolean[] line,
-            int left,
-            int right,
-            int minY,
-            int maxY) {
-        return quarterRestMasked(gray, width, staff, top, line, left, right, minY, maxY, null);
     }
 
     private static boolean quarterRestMasked(

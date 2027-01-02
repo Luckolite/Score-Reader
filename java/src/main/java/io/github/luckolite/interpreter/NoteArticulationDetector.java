@@ -1766,18 +1766,8 @@ final class NoteArticulationDetector {
         return new BowMark(owner, ScoreTechniqueChange.UP_BOW, ScoreTechniqueChange.BowPlacement.ABOVE);
     }
 
-    private static boolean completeUpBowRows(Glyph g, int width) {
-        return ArticulationBowInk.completeUpBowRowsStrict(g, width) || ArticulationBowInk.completeUpBowCapProof(g, width) != null;
-    }
-
     private static boolean completeUpBowRows(Glyph g, int width, BowCapProof proof) {
         return ArticulationBowInk.completeUpBowRowsStrict(g, width) || proof != null;
-    }
-
-    /** Whole-component bow-only nominal width from every literal row-run center.
-     * No pen-width estimate, favorable run selection or new raster samples. */
-    private static int completeBowStrokeSpanTwice(Glyph g, int width) {
-        return completeBowStrokeSpanTwice(g, width, ArticulationBowInk.completeUpBowCapProof(g, width));
     }
 
     private static int completeBowStrokeSpanTwice(Glyph g, int width, BowCapProof proof) {
@@ -6868,20 +6858,6 @@ final class NoteArticulationDetector {
                     && classify(glyph, width, note.gap, glyph.y() < note.y)
                             == NoteArticulation.TENUTO) return true;
         return false;
-    }
-
-    /** The dot under a fermata arch is not a staccato instruction. */
-    private static boolean shelteredDot(
-            Glyph glyph,
-            byte[] labels,
-            byte[] gray,
-            int width,
-            int height,
-            float gap,
-            float distance,
-            boolean independentlyOwned) {
-        return shelteredDot(
-                glyph, labels, gray, width, height, gap, distance, independentlyOwned, false, false);
     }
 
     private static boolean shelteredDot(

@@ -12336,12 +12336,6 @@ final class OmrMeasurePostProcessor {
         return true;
     }
 
-    private static boolean continuousStaffExtension(int[] columns, int left, int right) {
-        int supported = 0;
-        for (int x = left; x <= right; x++) if (columns[x] >= 4) supported++;
-        return supported >= (right - left + 1) * .90f;
-    }
-
     /** Preserve a chord clipped where the detected staff begins at its shared upstem. */
     private static int clippedOpeningChord(
             byte[] labels, byte[] gray, int width, int height, StaffRun staff, int edge, int nextHead) {

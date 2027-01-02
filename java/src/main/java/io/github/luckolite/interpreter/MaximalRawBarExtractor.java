@@ -459,15 +459,6 @@ final class MaximalRawBarExtractor {
         }
     }
 
-    private static String frac(Object q) throws Exception {
-        var c = q.getClass();
-        var nf = c.getDeclaredField("n");
-        var df = c.getDeclaredField("d");
-        nf.setAccessible(true);
-        df.setAccessible(true);
-        return nf.get(q) + "/" + df.get(q);
-    }
-
     static Discovery discover(byte[] gray, int width, int height, Lane lane) {
         return discover(gray, width, height, lane, MAX_PIXEL_WORK);
     }

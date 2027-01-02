@@ -877,10 +877,6 @@ final class ShortSixteenthMeasure {
         return rows;
     }
 
-    private static boolean uniformLane(List<ScoreNoteEvent> notes, ScoreBeamSource source, List<Integer> owners) {
-        return regularSixteenths(notes, source, owners, false);
-    }
-
     private static boolean regularSixteenths(List<ScoreNoteEvent> notes, ScoreBeamSource source,
             List<Integer> owners, boolean crossed) {
         return regularSixteenths(notes, source, owners, crossed, false);

@@ -6019,11 +6019,6 @@ public final class ScoreCreditsDetector {
         return lines.stream().filter(l -> !dedication.contains(l)).toList();
     }
 
-    private static String corroboratedCoverTitle(
-            String hint, Page page, List<Line> lines, float limit) {
-        return corroboratedCoverTitleEvidence(hint, page, lines, limit).text;
-    }
-
     private static JoinedTitle corroboratedCoverTitleEvidence(
             String hint, Page page, List<Line> lines, float limit) {
         String target = fold(hint);
@@ -6434,16 +6429,6 @@ public final class ScoreCreditsDetector {
     }
 
     private record JoinedTitle(String text, List<Line> lines) {}
-
-    private static String joinTitle(
-            Page page,
-            Line heading,
-            List<Line> lines,
-            float limit,
-            boolean openingPage,
-            Set<String> knownNames) {
-        return joinTitleEvidence(page, heading, lines, limit, openingPage, knownNames).text;
-    }
 
     private static JoinedTitle joinTitleEvidence(
             Page page,

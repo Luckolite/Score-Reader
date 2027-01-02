@@ -367,24 +367,6 @@ final class PrintedBeamShafts {
             int start,
             int remote,
             List<Column> cols,
-            boolean contrast) {
-        return materialize(
-                raw, width, height, headY, gap, budget, frame, direction, start, remote, cols,
-                contrast, null, false);
-    }
-
-    private static Shaft materialize(
-            byte[] raw,
-            int width,
-            int height,
-            float headY,
-            float gap,
-            Budget budget,
-            PrintedBeamShaftPixels.Frame frame,
-            int direction,
-            int start,
-            int remote,
-            List<Column> cols,
             boolean contrast,
             ContrastMemo memo,
             boolean visitedBilling) {
