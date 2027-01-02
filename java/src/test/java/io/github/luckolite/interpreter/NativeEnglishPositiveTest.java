@@ -22,7 +22,7 @@ public final class NativeEnglishPositiveTest {
         for (int x = 139; x < 239; x += 10)
             for (int y = 54; y < 72; y++) for (int dx = 0; dx < 3; dx++) g[y * W + x + dx] = 35;
         if (glyph != null) {
-            var image = GlyphResources.image("dynamic_templates/" + glyph + ".png");
+            var image = GlyphResources.image("dynamic_coverage/" + glyph + ".png");
             int left = 130, top = 185, w = Math.round(image.getWidth() * 19f / image.getHeight());
             for (int y = 0; y < 19; y++)
                 for (int x = 0; x < w; x++) {

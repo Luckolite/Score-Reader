@@ -105,9 +105,8 @@ public final class OverlappingDynamicBodiesTest {
     }
 
     static void glyphControl(String token, boolean unrelated) throws Exception {
-        // Existing licensed resource glyphs generated from the bundled font; no bitmap fixture
-        // copied.
-        var image = GlyphResources.image("dynamic_templates/" + token + ".png");
+        // Render the original OFL font coverage, independently of recognition calibration.
+        var image = GlyphResources.image("dynamic_coverage/" + token + ".png");
         int iw = image.getWidth(), ih = image.getHeight();
         int dw = (iw + 1) / 2, dh = (ih + 1) / 2;
         byte[] g = paper();
