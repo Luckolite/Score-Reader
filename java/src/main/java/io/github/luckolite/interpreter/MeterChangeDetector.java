@@ -526,7 +526,7 @@ public final class MeterChangeDetector {
         boolean sharp = false;
         for (int col = Math.round(x - .45f * g); !sharp && col <= x + .4f * g; col++)
             for (int row = y - 2; row <= y + 2; row++)
-                if (OmrScoreInterpreter.sharpBarInk(null, gray, raw, width, col, row, g)) {
+                if (BassClefHeaders.sharpBarInk(null, gray, raw, width, col, row, g)) {
                     sharp = true;
                     break;
                 }
@@ -1689,7 +1689,7 @@ public final class MeterChangeDetector {
                     (region.left() + note.positionInMeasure() * (region.right() - region.left()))
                             * width;
             if (crop.right() >= x || x - crop.right() > crop.gap() * 2f) continue;
-            if (OmrScoreInterpreter.provesNaturalMeterInk(
+            if (AccidentalPitchCenters.provesNaturalMeterInk(
                     gray,
                     width,
                     height,

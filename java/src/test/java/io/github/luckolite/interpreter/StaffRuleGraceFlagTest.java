@@ -125,7 +125,7 @@ public class StaffRuleGraceFlagTest {
         ctorS.setAccessible(true);
         Object staff = ctorS.newInstance(56f, 120f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

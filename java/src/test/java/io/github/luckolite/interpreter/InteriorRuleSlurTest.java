@@ -39,7 +39,7 @@ public final class InteriorRuleSlurTest {
         var s = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
         var staff = s.getDeclaredConstructor(float.class, float.class, float.class);
         staff.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("ownedByCurvedStroke",
+        var method = BassRailContinuity.class.getDeclaredMethod("ownedByCurvedStroke",
                 byte[].class, byte[].class, int.class, int.class, c, s, List.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, raw, W, H, head, staff.newInstance(64f, 128f, 16f), List.of(head));

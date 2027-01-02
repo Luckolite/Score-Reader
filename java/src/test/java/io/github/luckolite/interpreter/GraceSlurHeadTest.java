@@ -80,7 +80,7 @@ public final class GraceSlurHeadTest {
             Constructor<?> ctor = s.getDeclaredConstructor(float.class, float.class, float.class);
             ctor.setAccessible(true);
             Method m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    LedgerHeadRecovery.class.getDeclaredMethod(
                             "graceSlurHeads",
                             byte[].class,
                             int.class,
@@ -105,7 +105,7 @@ public final class GraceSlurHeadTest {
         p.slur();
         Object h = p.heads.get(2);
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassRailContinuity.class.getDeclaredMethod(
                         "rawSlurBowl",
                         byte[].class,
                         int.class,

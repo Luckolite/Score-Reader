@@ -10,7 +10,7 @@ public class CrossStaffBeamCapBudgetTest {
     static List<?> direct(CrossStaffBeamCapOriginalTest.Page p, long budget) throws Exception {
         var c = OmrScoreInterpreter.class;
         var comp =
-                c.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         comp.setAccessible(true);
         var heads = (List<?>) comp.invoke(null, p.l, 360, 340, (byte) 2);
@@ -27,7 +27,7 @@ public class CrossStaffBeamCapBudgetTest {
         index.setInt(upper, 0);
         index.setInt(lower, 1);
         var m =
-                c.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "crossStaffSingleBeamCaps",
                         byte[].class,
                         int.class,

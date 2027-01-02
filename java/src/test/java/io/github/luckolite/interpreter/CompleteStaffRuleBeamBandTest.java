@@ -40,7 +40,7 @@ public class CompleteStaffRuleBeamBandTest {
         var c = sc.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamBandEvidence.class.getDeclaredMethod(
                         "thickNonHeadBandsAtThreshold",
                         byte[].class,
                         byte[].class,

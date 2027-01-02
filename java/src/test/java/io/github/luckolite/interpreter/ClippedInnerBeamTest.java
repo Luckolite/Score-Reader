@@ -59,7 +59,7 @@ public class ClippedInnerBeamTest {
         cs.setAccessible(true);
         Object st = cs.newInstance(up ? 113f : 90f, up ? 169f : 146f, 14f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

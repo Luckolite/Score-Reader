@@ -41,7 +41,7 @@ public class FadedStemBeamTest {
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

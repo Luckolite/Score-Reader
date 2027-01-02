@@ -20,7 +20,7 @@ public class BarlineBeamBudgetTest {
 
     static boolean optional(Object b, long work, long bytes) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OpposedBeamEvidence.class.getDeclaredMethod(
                         "prepayBarlineProof", budgetType(), long.class, long.class);
         m.setAccessible(true);
         return (Boolean) m.invoke(null, b, work, bytes);
@@ -80,7 +80,7 @@ public class BarlineBeamBudgetTest {
         count.setInt(own, 2);
         count.setInt(upper, 2);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OpposedBeamEvidence.class.getDeclaredMethod(
                         "barlineOpposedDoubleBeamCount",
                         byte[].class,
                         int.class,

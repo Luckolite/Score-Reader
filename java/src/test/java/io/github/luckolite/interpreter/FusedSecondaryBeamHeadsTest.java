@@ -49,7 +49,7 @@ public final class FusedSecondaryBeamHeadsTest {
     }
 
     private static boolean proves(byte[] gray, int[] mask) throws Exception {
-        var test = OmrScoreInterpreter.class.getDeclaredMethod("fusedSecondaryBeamOwns",
+        var test = ChordBeamSupport.class.getDeclaredMethod("fusedSecondaryBeamOwns",
                 byte[].class, int.class, int.class, float.class, int[].class,
                 int[].class, int[].class, int[].class);
         test.setAccessible(true);

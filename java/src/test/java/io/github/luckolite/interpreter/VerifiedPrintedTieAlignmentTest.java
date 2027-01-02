@@ -75,7 +75,7 @@ public class VerifiedPrintedTieAlignmentTest {
         var notes =
                 List.of(note(.3f, AX, ay, STEP), note(.6f, BX, by, unlikePitch ? STEP + 1 : STEP));
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch",
                         List.class,
                         int.class,

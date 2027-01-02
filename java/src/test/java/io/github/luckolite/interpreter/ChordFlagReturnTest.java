@@ -65,7 +65,7 @@ public class ChordFlagReturnTest {
                 int offset = pattern == 0 ? 1 : pattern == 1 ? row / 4 : row >= 3 && row <= 5 ? 2 : 0;
                 mark(40 + offset, 40 + row, 4, 1, OmrMeasurePostProcessor.SYMBOL);
             }
-            float bend = OmrScoreInterpreter.speckBend(prepared, W, 40, 40, 6, 8);
+            float bend = AugmentationDotCount.speckBend(prepared, W, 40, 40, 6, 8);
             assertEquals(pattern == 2, bend > .6f);
         }
     }
@@ -78,7 +78,7 @@ public class ChordFlagReturnTest {
         var peer = make.newInstance(200, 55, 73, 56, 70, 64f, 63f);
         var dot = make.newInstance(24, 82, 86, 83, 88, 84f, 85.5f);
         var body = make.newInstance(32, 82, 86, 82, 89, 84f, 85.5f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("bentLowerSpeck",
+        var method = AugmentationDotCount.class.getDeclaredMethod("bentLowerSpeck",
                 byte[].class, byte[].class, int.class, int.class, c, c, float.class,
                 java.util.List.class, java.util.List.class);
         method.setAccessible(true);

@@ -21,7 +21,7 @@ public class LinkedThirdTest {
     }
 
     private boolean rail(boolean hook) {
-        return OmrScoreInterpreter.doubleRailTip(ink,raw,60,60,30,10,-1,10,hook);
+        return WrittenAccidentalSelection.doubleRailTip(ink,raw,60,60,30,10,-1,10,hook);
     }
 
     @Test public void tipNeedsBothBandsAndAnOpenSeam() {

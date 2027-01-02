@@ -143,7 +143,7 @@ public class MergedPartialBeamMaskTest {
                     heads.add(0, ctor.newInstance(237, x - 11, x + 11, 83, 97, (float) x, 90f));
             }
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    LedgerHeadRecovery.class.getDeclaredMethod(
                             "mergedPartialBeamMaskHeads",
                             byte[].class,
                             int.class,

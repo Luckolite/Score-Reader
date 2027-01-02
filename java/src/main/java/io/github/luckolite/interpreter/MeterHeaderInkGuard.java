@@ -273,7 +273,7 @@ final class MeterHeaderInkGuard {
                     || body.left() > crop.right()
                     || body.bottom() < crop.top()
                     || body.top() > crop.bottom()) continue;
-            if (OmrScoreInterpreter.bassClefHeaderModel(
+            if (ClefFrameEvidence.bassClefHeaderModel(
                             labels,
                             gray,
                             width,

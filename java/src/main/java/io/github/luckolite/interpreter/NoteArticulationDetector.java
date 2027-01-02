@@ -2689,7 +2689,7 @@ final class NoteArticulationDetector {
                         if (raw
                                 && semanticNotation
                                 && candidate == NoteArticulation.STACCATO
-                                && OmrScoreInterpreter.flagStemOwnsDot(
+                                && StemAttachmentEvidence.flagStemOwnsDot(
                                         labels,
                                         gray,
                                         width,

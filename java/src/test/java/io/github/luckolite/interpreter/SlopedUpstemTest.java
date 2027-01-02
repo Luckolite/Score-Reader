@@ -22,7 +22,7 @@ public class SlopedUpstemTest {
     }
 
     private boolean seen(byte[] source, byte[] prepared, float slope) {
-        return OmrScoreInterpreter.slopedUpstem(source, prepared, WIDTH, HEIGHT,
+        return PrintedPitchSteps.slopedUpstem(source, prepared, WIDTH, HEIGHT,
                 40, 48, 40 - slope * 24, 72, 12, slope);
     }
 
@@ -46,8 +46,8 @@ public class SlopedUpstemTest {
     }
     @Test public void rejectsClippedOrUnalignedColumns() {
         byte[] a = ink(.12f, 0, 1);
-        assertFalse(OmrScoreInterpreter.slopedUpstem(a, a.clone(), WIDTH, HEIGHT, 40, 10, 37, 34, 12, .12f));
-        assertFalse(OmrScoreInterpreter.slopedUpstem(a, a.clone(), WIDTH, HEIGHT, 40, 48, 45, 72, 12, .12f));
+        assertFalse(PrintedPitchSteps.slopedUpstem(a, a.clone(), WIDTH, HEIGHT, 40, 10, 37, 34, 12, .12f));
+        assertFalse(PrintedPitchSteps.slopedUpstem(a, a.clone(), WIDTH, HEIGHT, 40, 48, 45, 72, 12, .12f));
         assertFalse(seen(a, a, .12f));
         assertFalse(seen(a, a.clone(), Float.NaN));
     }

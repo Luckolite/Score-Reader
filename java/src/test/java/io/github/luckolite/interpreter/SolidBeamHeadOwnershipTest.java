@@ -71,7 +71,7 @@ public class SolidBeamHeadOwnershipTest {
     }
 
     private static boolean owns(byte[] decoder, byte[] source) {
-        return OmrScoreInterpreter.solidBeamBodyOwns(
+        return BeamBandEvidence.solidBeamBodyOwns(
                 decoder, source, WIDTH, HEIGHT, 52, 65, 35, 48, 58, 39, 20);
     }
 

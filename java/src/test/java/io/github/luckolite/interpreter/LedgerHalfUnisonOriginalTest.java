@@ -133,7 +133,7 @@ public class LedgerHalfUnisonOriginalTest {
         var p = new Page(true, true, true);
         var c = OmrScoreInterpreter.class;
         var f =
-                c.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         f.setAccessible(true);
         Object parent =
@@ -157,7 +157,7 @@ public class LedgerHalfUnisonOriginalTest {
         Object staff = ctor.newInstance(140f, 196f, 14f);
         var hc = parent.getClass();
         var m =
-                c.getDeclaredMethod(
+                MergedHeadGroups.class.getDeclaredMethod(
                         "captureLedgerHalfUnison",
                         byte[].class,
                         byte[].class,

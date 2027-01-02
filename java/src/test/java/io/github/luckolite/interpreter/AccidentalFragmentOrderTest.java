@@ -33,7 +33,7 @@ public final class AccidentalFragmentOrderTest {
             input.add(candidate.newInstance(construct.newInstance(1, x, x, row, row, (float) x, (float) row),
                     OmrMeasurePostProcessor.CLEF_OR_KEY));
         }
-        var join = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var join = Arrays.stream(DoubleSharpEvidence.class.getDeclaredMethods())
                 .filter(method -> method.getName().equals("joinAccidentalFragments"))
                 .findFirst().orElseThrow();
         join.setAccessible(true);

@@ -38,7 +38,7 @@ public final class OpposedSecondTest {
         }
 
         Object proof() throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("opposedSecond",
+            var method = MergedHeadGroups.class.getDeclaredMethod("opposedSecond",
                     byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, float.class);
             method.setAccessible(true);
             return method.invoke(null, labels, gray, raw, W, H, List.of(upper, lower), 11f);
@@ -89,7 +89,7 @@ public final class OpposedSecondTest {
             read.setAccessible(true);
             notes.add(IncomingTieGridScenes.make("DetectedNote", read.invoke(n), head, 11f));
         }
-        var align = OmrScoreInterpreter.class.getDeclaredMethod("alignDisplacedSeconds", List.class,
+        var align = DisplacedChordAlignment.class.getDeclaredMethod("alignDisplacedSeconds", List.class,
                 byte[].class, int.class, int.class, java.util.IdentityHashMap.class,
                 byte[].class, byte[].class);
         align.setAccessible(true);

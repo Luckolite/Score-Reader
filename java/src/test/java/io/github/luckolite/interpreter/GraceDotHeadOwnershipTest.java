@@ -43,7 +43,7 @@ public class GraceDotHeadOwnershipTest {
 
     boolean owned(byte[] p, Object head, Object dot, List<Object> heads) throws Exception {
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DotRestOwnership.class.getDeclaredMethod(
                         "graceOwnedDot",
                         byte[].class,
                         int.class,

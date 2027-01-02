@@ -36,7 +36,7 @@ public class BlurredHalfPocketTest {
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(310, 53, 75, 71, 89, 64f, 80f);
-        var detect = interpreter.getDeclaredMethod("detectPrintedValue", byte[].class, byte[].class,
+        var detect = PrintedNoteValues.class.getDeclaredMethod("detectPrintedValue", byte[].class, byte[].class,
                 int.class, int.class, component, float.class, int.class, List.class, byte[].class);
         detect.setAccessible(true);
         var result = detect.invoke(null, labels, gray, w, h, head, 16f, beams, List.of(head), raw);
@@ -80,7 +80,7 @@ public class BlurredHalfPocketTest {
         var head = ctor.newInstance(260, 53, 74, 72, 88, 64f, 80f);
         var right = ctor.newInstance(280, 72, 92, 80, 96, 82f, 88f);
         var merged = ctor.newInstance(230, 69, 89, 32, 92, 79f, 68f);
-        var count = interpreter.getDeclaredMethod("countAugmentationDots", List.class, component,
+        var count = AugmentationDotCount.class.getDeclaredMethod("countAugmentationDots", List.class, component,
                 float.class, byte[].class, int.class, int.class, boolean.class, List.class, List.class);
         count.setAccessible(true);
         return (int) count.invoke(null, List.of(), head, 16f, gray, 160, 192, true,
@@ -112,7 +112,7 @@ public class BlurredHalfPocketTest {
         var head = ctor.newInstance(260, 53, 74, 72, 88, 64f, 80f);
         var dot = ctor.newInstance(49, 81, 89, 76, 84, 85f, 80f);
         var next = ctor.newInstance(width * rows, 93, 92 + width, 79, 78 + rows, 92.5f + width / 2f, 78.5f + rows / 2f);
-        var count = interpreter.getDeclaredMethod("countAugmentationDots", List.class, component,
+        var count = AugmentationDotCount.class.getDeclaredMethod("countAugmentationDots", List.class, component,
                 float.class, byte[].class, int.class, int.class, boolean.class, List.class, List.class);
         count.setAccessible(true);
         return (int) count.invoke(null, List.of(dot, next), head, 16f, gray, 160, 192, true,

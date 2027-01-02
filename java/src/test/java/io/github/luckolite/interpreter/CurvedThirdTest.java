@@ -11,7 +11,7 @@ public final class CurvedThirdTest {
     private final byte[] labels = new byte[W * H], gray = new byte[W * H];
 
     private static Object call(String name, Object... args) throws Exception {
-        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var method = Arrays.stream(ScoreMethodLookup.in(ComponentExtraction.class, RegionalPitchFrames.class, StackedHeadSplitting.class).getDeclaredMethods())
                 .filter(m -> m.getName().equals(name) && m.getParameterCount() == args.length)
                 .findFirst().orElseThrow();
         method.setAccessible(true);

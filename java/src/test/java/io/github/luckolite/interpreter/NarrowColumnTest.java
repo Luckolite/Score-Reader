@@ -9,7 +9,7 @@ public class NarrowColumnTest {
     private final byte[] labels = new byte[10000];
 
     private int score(byte[] raw) {
-        return OmrScoreInterpreter.narrowStackInk(labels, gray, raw, 100, 100, 50, 50, 20);
+        return NarrowStackRecovery.narrowStackInk(labels, gray, raw, 100, 100, 50, 50, 20);
     }
 
     private void blob(int span, int height) {
@@ -38,6 +38,6 @@ public class NarrowColumnTest {
 
     @Test public void borderHasNoProof() {
         blob(7, 6);
-        assertEquals(0, OmrScoreInterpreter.narrowStackInk(labels, gray, gray.clone(), 100, 100, 1, 50, 20));
+        assertEquals(0, NarrowStackRecovery.narrowStackInk(labels, gray, gray.clone(), 100, 100, 1, 50, 20));
     }
 }

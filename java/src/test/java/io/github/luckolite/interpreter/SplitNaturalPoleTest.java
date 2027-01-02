@@ -54,7 +54,7 @@ public final class SplitNaturalPoleTest {
         var full = candidate.newInstance(whole, (byte) 3);
         var source = new IdentityHashMap<Object, List<Object>>();
         if (lineage) source.put(whole, List.of(part, cap));
-        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var method = Arrays.stream(AccidentalOwnership.class.getDeclaredMethods())
                 .filter(m -> m.getName().equals("splitNaturalPole"))
                 .findFirst().orElseThrow();
         method.setAccessible(true);

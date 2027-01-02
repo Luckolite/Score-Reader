@@ -11,7 +11,7 @@ public class RepeatBarRasterWidthTest {
     private static final int W = 400, H = 240;
 
     private static Object call(String name, Object... args) throws Exception {
-        for (var method : OmrScoreInterpreter.class.getDeclaredMethods()) {
+        for (var method : ScoreMethodLookup.in(AccidentalPitchCenters.class, ComponentExtraction.class, KeySignatureChanges.class).getDeclaredMethods()) {
             if (method.getName().equals(name) && method.getParameterCount() == args.length) {
                 method.setAccessible(true);
                 return method.invoke(null, args);

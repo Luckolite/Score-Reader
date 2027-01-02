@@ -12,7 +12,7 @@ public class TerminalPaperEdgeTest {
     private final byte[] labels = new byte[gray.length];
 
     private int edge(int side, int toward) {
-        return OmrScoreInterpreter.terminalPaperEdge(gray, labels, WIDTH, HEIGHT, 30, 80,
+        return BeamCountEvidence.terminalPaperEdge(gray, labels, WIDTH, HEIGHT, 30, 80,
                 80 + 50 * side, side, toward, 12, 170);
     }
 
@@ -47,7 +47,7 @@ public class TerminalPaperEdgeTest {
         clear(1, 1, 2);
         gray[126 * WIDTH + 30] = (byte) 185;
         assertEquals(130, edge(1, 1));
-        assertEquals(130, OmrScoreInterpreter.terminalPaperEdge(gray, labels, WIDTH, HEIGHT, 1, 80,
+        assertEquals(130, BeamCountEvidence.terminalPaperEdge(gray, labels, WIDTH, HEIGHT, 1, 80,
                 130, 1, -1, 12, 170));
     }
 }

@@ -94,7 +94,7 @@ public class ElevatedTempoUnitTest {
                                 p.labels, p.gray, p.w, p.h, measures, List.of(count))
                         .isEmpty());
         var clean =
-                OmrScoreInterpreter.normalizeHeaderSymbols(p.labels, p.gray, p.w, p.h, measures);
+                HeaderSymbolCleanup.normalizeHeaderSymbols(p.labels, p.gray, p.w, p.h, measures);
         assertEquals(
                 List.of(count),
                 MultiMeasureRestDetector.detect(clean, p.gray, p.w, p.h, measures, List.of(count)));

@@ -157,9 +157,9 @@ final class FingeringAnnotationFilter {
                         && note.stemDirection() == 0 && note.beamCount() == 0
                         && note.unbeamedDurationBeats() == ScoreNoteEvent.DURATION_WHOLE
                         && raw != null && raw != gray
-                        && OmrScoreInterpreter.openLedgerStep(gray, width, height,
+                        && LedgerShaftOwnership.openLedgerStep(gray, width, height,
                                 Math.round(x), Math.round(y), gap) == note.staffStep()
-                        && OmrScoreInterpreter.openLedgerStep(raw, width, height,
+                        && LedgerShaftOwnership.openLedgerStep(raw, width, height,
                                 Math.round(x), Math.round(y), gap) == note.staffStep()
                         && ledgerFrame(gray, raw, width, height, x, y, note.staffStep(), owner)) continue;
                 if (below && WholeHeadPocketEvidence.bassLedgerWhole(note, gray, width, height, x, y, gap))

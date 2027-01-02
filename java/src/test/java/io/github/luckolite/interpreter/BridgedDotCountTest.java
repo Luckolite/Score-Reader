@@ -41,7 +41,7 @@ public final class BridgedDotCountTest {
     }
 
     private static Method method(String name, Class<?>... parameters) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(name, parameters);
+        var method = AugmentationDotCount.class.getDeclaredMethod(name, parameters);
         method.setAccessible(true);
         return method;
     }

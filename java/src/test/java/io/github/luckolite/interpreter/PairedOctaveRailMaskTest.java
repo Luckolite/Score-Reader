@@ -39,7 +39,7 @@ public class PairedOctaveRailMaskTest {
         staffConstructor.setAccessible(true);
         var staff = staffConstructor.newInstance(95f, 159f, GAP);
         var rejects =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamMaskEvidence.class.getDeclaredMethod(
                         "pairedOctaveRailMask",
                         byte[].class,
                         byte[].class,

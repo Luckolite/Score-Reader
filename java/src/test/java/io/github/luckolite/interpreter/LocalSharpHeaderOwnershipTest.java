@@ -37,7 +37,7 @@ public class LocalSharpHeaderOwnershipTest {
         var ac = Class.forName(o.getName() + "$AccidentalCandidate").getDeclaredConstructors()[0];
         ac.setAccessible(true);
         var components =
-                o.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         List<Object> candidates = new ArrayList<>();

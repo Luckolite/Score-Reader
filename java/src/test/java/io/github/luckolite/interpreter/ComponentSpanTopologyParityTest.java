@@ -20,7 +20,7 @@ public final class ComponentSpanTopologyParityTest {
 
     static {
         try {
-            DETECT = method(OmrScoreInterpreter.class);
+            DETECT = method(ComponentExtraction.class);
         } catch (Exception e) {
             throw new ExceptionInInitializerError(e);
         }

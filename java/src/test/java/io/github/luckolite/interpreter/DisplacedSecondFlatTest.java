@@ -44,7 +44,7 @@ public class DisplacedSecondFlatTest {
         var pair = make("Component", 520, 69, 105, 68, 92, 87f, 80f);
         var upper = make("Component", 260, 87, 105, 68, 84, 96f, 76f);
         var lower = make("Component", 260, 69, 87, 76, 92, 78f, 84f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("displacedSecondAccidental",
+        var method = AccidentalPitchCenters.class.getDeclaredMethod("displacedSecondAccidental",
                 byte[].class, byte[].class, int.class, int.class, List.class, pair.getClass(),
                 pair.getClass(), List.class, float.class, List.class);
         method.setAccessible(true);
@@ -88,7 +88,7 @@ public class DisplacedSecondFlatTest {
         var pair = make("Component", 520, 90, 126, 57, 81, 108f, 69f);
         var upper = make("Component", 260, 108, 126, 57, 73, 117f, 65f);
         var lower = make("Component", 260, 90, 108, 65, 81, 99f, 73f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("displacedPairAccidental",
+        var method = AccidentalPitchCenters.class.getDeclaredMethod("displacedPairAccidental",
                 byte[].class, byte[].class, int.class, int.class, List.class, pair.getClass(),
                 pair.getClass(), List.class, float.class, List.class, byte[].class, java.util.Map.class);
         method.setAccessible(true);

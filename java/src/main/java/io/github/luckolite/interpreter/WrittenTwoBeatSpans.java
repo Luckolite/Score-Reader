@@ -792,8 +792,8 @@ final class WrittenTwoBeatSpans {
         if (offset < .95f * gap || offset > 1.65f * gap || Math.abs(rest.pageY() * height - y) > .8f * gap)
             return false;
         int left = Math.round(x - reach * gap), right = Math.round(x - .8f * gap);
-        return OmrScoreInterpreter.provesBoundedSharpInk(gray, width, height, x, y, gap, left, right)
-                && OmrScoreInterpreter.provesBoundedSharpInk(source, width, height, x, y, gap, left, right);
+        return PrintedClefChanges.provesBoundedSharpInk(gray, width, height, x, y, gap, left, right)
+                && PrintedClefChanges.provesBoundedSharpInk(source, width, height, x, y, gap, left, right);
     }
 
     /** Two quarters over a full lower pedal and two independently beamed quartets. */
@@ -1094,8 +1094,8 @@ final class WrittenTwoBeatSpans {
             var n = melody.get(i);
             var stem = OpposedSixteenthVoice.sourceStem(n, bar, source, width, height, gap, 1);
             if (stem == null && !flagged) stem = faintQuarterStem(n, bar, source, gray, width, height, gap);
-            if (stem == null || OmrScoreInterpreter.printedUpFlag(source, width, height, stem, gap) != (flagged && i != 1)
-                    || OmrScoreInterpreter.printedUpFlag(gray, width, height, stem, gap) != (flagged && i != 1))
+            if (stem == null || FloatingTremoloPairs.printedUpFlag(source, width, height, stem, gap) != (flagged && i != 1)
+                    || FloatingTremoloPairs.printedUpFlag(gray, width, height, stem, gap) != (flagged && i != 1))
                 return false;
         }
         if (inner != null && InnerSixteenthRecovery.repeatsOnLedger(moving, bar, gray, source, width, height)) {
@@ -1197,7 +1197,7 @@ final class WrittenTwoBeatSpans {
         for (byte[] plane : List.of(source, gray)) {
             float scale = plane == source ? gap : preparedGap;
             var low = OpposedSixteenthVoice.sourceStem(close, bar, plane, width, height, scale, 1);
-            if (low == null || OmrScoreInterpreter.printedUpFlag(plane, width, height, low, scale)
+            if (low == null || FloatingTremoloPairs.printedUpFlag(plane, width, height, low, scale)
                     || !printedEighthQuarterEighth(rhythm.melody(), bar, plane, width, height, scale,
                             plane == source ? null : source, tailRefit)) return null;
         }
@@ -1301,18 +1301,18 @@ final class WrittenTwoBeatSpans {
             if (stem == null && sourceForShaft != null && i != 1)
                 stem = OpposedSixteenthVoice.sourceStem(note, bar, sourceForShaft, width, height, gap, 1);
             if (stem == null) return false;
-            boolean flag = OmrScoreInterpreter.printedUpFlag(ink, width, height, stem, gap);
+            boolean flag = FloatingTremoloPairs.printedUpFlag(ink, width, height, stem, gap);
             // A thin staff rule at the crown can end the shaft trace above the curved hook.
             if (!flag && i == 0) {
                 var belowRule = new PairedTremoloInk.Stem(stem.x(), stem.headY(),
                         stem.endY() + Math.round(.32f * gap));
-                flag = OmrScoreInterpreter.printedUpFlag(ink, width, height, belowRule, gap);
+                flag = FloatingTremoloPairs.printedUpFlag(ink, width, height, belowRule, gap);
             }
             if (!flag && i == 2 && refitTerminalFlag) {
                 // A staff rule can shift the fit of this flag's shaft by a pixel.
                 for (int dx = -1; dx <= 1 && !flag; dx++) {
                     var adjacent = new PairedTremoloInk.Stem(stem.x() + dx, stem.headY(), stem.endY() + 1);
-                    flag = OmrScoreInterpreter.printedUpFlag(ink, width, height, adjacent, gap);
+                    flag = FloatingTremoloPairs.printedUpFlag(ink, width, height, adjacent, gap);
                 }
             }
             if (flag != (i != 1)) return false;

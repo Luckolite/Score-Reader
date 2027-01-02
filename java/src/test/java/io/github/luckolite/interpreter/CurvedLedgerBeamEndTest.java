@@ -44,7 +44,7 @@ public final class CurvedLedgerBeamEndTest {
         constructor.setAccessible(true);
         var left = constructor.newInstance(240, 110, 130, 148, 164, 120f, 156f);
         var right = constructor.newInstance(240, 206, 226, 92, 108, 216f, 100f);
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("curvedLedgerBeamEnd",
+        var check = LedgerHeadRecovery.class.getDeclaredMethod("curvedLedgerBeamEnd",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, type,
                 OmrScoreInterpreter.Staff.class, List.class, List.class);
         check.setAccessible(true);

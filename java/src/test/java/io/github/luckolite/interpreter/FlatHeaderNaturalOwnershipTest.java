@@ -52,7 +52,7 @@ public class FlatHeaderNaturalOwnershipTest {
         var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
         var construct = staff.getDeclaredConstructor(float.class, float.class, float.class);
         construct.setAccessible(true);
-        var counter = OmrScoreInterpreter.class.getDeclaredMethod("countHeaderFlatSpines",
+        var counter = SignatureCancellationInk.class.getDeclaredMethod("countHeaderFlatSpines",
                 byte[].class, byte[].class, int.class, int.class, float.class, float.class,
                 staff, boolean.class, boolean.class, byte[].class);
         counter.setAccessible(true);

@@ -49,7 +49,7 @@ public final class ResolvedLedgerOwnershipTest {
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(21, X - 4, X + 4, y - 2, y + 2, (float) X, (float) y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = PhysicalStaffOwnership.class.getDeclaredMethod(
                 "localRegionStaff", List.class, component, OmrScoreInterpreter.Staff.class,
                 byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);

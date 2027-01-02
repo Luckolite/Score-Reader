@@ -33,7 +33,7 @@ public class WideRawDoubleSharpTest {
         ctor.setAccessible(true);
         var candidate = ctor.newInstance(seed, (byte) 5);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ChordAccidentalEvidence.class.getDeclaredMethod(
                         "rawWideDoubleSharp",
                         byte[].class,
                         int.class,

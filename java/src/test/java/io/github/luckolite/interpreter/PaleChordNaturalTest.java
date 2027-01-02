@@ -65,7 +65,7 @@ public class PaleChordNaturalTest {
                 (float) X, (float) (Y - GAP));
         Object lower = bounds.newInstance(342, X - 11, X + 11, Y + GAP - 9, Y + GAP + 9,
                 (float) X, (float) (Y + GAP));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("paleNaturalInUnbeamedChord",
+        var method = NaturalSignEvidence.class.getDeclaredMethod("paleNaturalInUnbeamedChord",
                 byte[].class, byte[].class, int.class, int.class, component, component, List.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, original, WIDTH, HEIGHT, glyph, head,

@@ -327,7 +327,7 @@ final class OpenChordHeads {
                 direction = note.stemDirection();
                 known++;
             }
-            if (!paired && !OmrScoreInterpreter.pairedFloatingPocket(source, prepared, width, height,
+            if (!paired && !FloatingTremoloPairs.pairedFloatingPocket(source, prepared, width, height,
                     Math.round(px), Math.round(py), gap)) return null;
             ys.add(py);
         }

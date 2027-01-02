@@ -83,7 +83,7 @@ public class DamagedHeaderRecoveryTest {
 
     private int ordered(float[][] values, int ordinate) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SignatureCancellationInk.class.getDeclaredMethod(
                         "orderedFlatSpines", List.class, float.class, int.class);
         m.setAccessible(true);
         return (Integer) m.invoke(null, Arrays.asList(values), 16f, ordinate);

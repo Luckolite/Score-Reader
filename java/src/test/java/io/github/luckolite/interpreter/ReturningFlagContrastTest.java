@@ -40,7 +40,7 @@ public class ReturningFlagContrastTest {
         c.setAccessible(true);
         Object head = c.newInstance(180, 90, 110, 74, 86, 100f, 80f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StemAttachmentEvidence.class.getDeclaredMethod(
                         "stemToReturningFlag",
                         byte[].class,
                         byte[].class,

@@ -43,7 +43,7 @@ public class OpposedSymbolHeadTest {
             gray[(low + k) * W + 91] = 30;
             labels[(low + k) * W + 91] = OmrMeasurePostProcessor.STEM_OR_REST;
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverOpposedHeads",
+        var method = ChordBeamSupport.class.getDeclaredMethod("recoverOpposedHeads",
                 List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         method.invoke(null, List.of(head), heads, List.of(staff), labels, gray, gray, W, H);

@@ -51,7 +51,7 @@ public class NaturalCrossbarOwnershipTest {
                         38f);
         Object seed = make("Component", 80, 35, 45, 29, 46, 40f, 37.5f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         method.setAccessible(true);
         Object staffs =
@@ -63,7 +63,7 @@ public class NaturalCrossbarOwnershipTest {
                         H,
                         List.of(new MeasureRegion(.04f, .97f, .10f, .80f)));
         var fn =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalRailEvidence.class.getDeclaredMethod(
                         "naturalCrossbarHeads",
                         byte[].class,
                         byte[].class,

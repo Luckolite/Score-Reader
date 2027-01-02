@@ -64,7 +64,7 @@ public final class SharpClippedByPrecedingLedgerTest {
             var head = ctor.newInstance(250, 128, 147, 146, 166, 137f, 155f);
             var earlier = ctor.newInstance(250, 106, 125, 136, 155, 116f, 145f);
             var rival = ctor.newInstance(220, 126, 144, 148, 165, 135f, 156f);
-            var proof = owner.getDeclaredMethod("sharpClippedByPrecedingLedger",
+            var proof = DoubleSharpEvidence.class.getDeclaredMethod("sharpClippedByPrecedingLedger",
                     byte[].class, byte[].class, byte[].class, int.class, int.class,
                     component, List.class, List.class, float.class);
             proof.setAccessible(true);

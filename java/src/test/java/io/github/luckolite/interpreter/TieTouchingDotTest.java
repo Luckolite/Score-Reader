@@ -44,7 +44,7 @@ public class TieTouchingDotTest {
     private int count(boolean neighbor, boolean excluded, float gap) throws Exception {
         Object head = head(90, 110, 73, 87, 100, 80);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         head.getClass(),

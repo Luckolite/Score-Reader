@@ -254,7 +254,7 @@ final class DottedFlagClosure {
                     float y = Math.max(n.pageY(), other.pageY()) * ink.h;
                     var stem = PairedTremoloInk.stem(ink.gray, ink.w, ink.h, x - .6f * gap, y, gap, 1);
                     if (stem != null && Math.abs(stem.x() - x) <= .24f * gap
-                            && OmrScoreInterpreter.printedUpFlag(ink.gray, ink.w, ink.h, stem, gap)
+                            && FloatingTremoloPairs.printedUpFlag(ink.gray, ink.w, ink.h, stem, gap)
                             && !ink.doubleHook(labels, x - .58f * gap, y, gap, 1)) {
                         mask |= 3L << start;
                         value *= .5;

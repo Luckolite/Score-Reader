@@ -82,7 +82,7 @@ final class ProjectionCallerScene {
     List<ScoreNoteEvent> acceptedOwners() throws Exception {
         var origins = new IdentityHashMap<Object, RestFigureOrigins.HeadOrigin>();
         Method flood =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents",
                         byte[].class,
                         int.class,

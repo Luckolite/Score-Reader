@@ -40,7 +40,7 @@ public final class ShaftEndStaccatoOwnershipTest {
     }
 
     private static Map<?, ?> claims(Fixture p, byte[] gray) throws Exception {
-        var gate = OmrScoreInterpreter.class.getDeclaredMethod("shaftEndStaccatoHeads",
+        var gate = PrintedNoteValues.class.getDeclaredMethod("shaftEndStaccatoHeads",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, List.class);
         gate.setAccessible(true);

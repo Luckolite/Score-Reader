@@ -45,7 +45,7 @@ public class FlagFlatOwnershipTest {
         var flag = constructor.newInstance(57, 76, 88, 65, 83, 82f, 74f);
         var prior = constructor.newInstance(70, 64, 76, 96, 104, 70f, 100f);
         var target = constructor.newInstance(70, 99, 111, 89, 97, 105f, 93f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("priorStemOwnsFlatShapedFlag",
+        var proof = ChordAccidentalEvidence.class.getDeclaredMethod("priorStemOwnsFlatShapedFlag",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 component, component, List.class, float.class);
         proof.setAccessible(true);

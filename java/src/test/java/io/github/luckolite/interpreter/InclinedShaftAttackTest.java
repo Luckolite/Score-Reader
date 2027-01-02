@@ -35,7 +35,7 @@ public final class InclinedShaftAttackTest {
         notes.clear();
         notes.add(IncomingTieGridScenes.make("DetectedNote",lower,low,11f));
         notes.add(IncomingTieGridScenes.make("DetectedNote",upper,high,11f));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("alignInclinedShafts",
+        var method = StemAttachmentEvidence.class.getDeclaredMethod("alignInclinedShafts",
                 List.class,Map.class,byte[].class,byte[].class,byte[].class,int.class,int.class);
         method.setAccessible(true);
         method.invoke(null,notes,separate ? Map.of(low,high) : null,labels,ink,raw,W,H);

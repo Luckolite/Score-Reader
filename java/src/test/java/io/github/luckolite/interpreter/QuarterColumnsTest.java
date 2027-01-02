@@ -30,7 +30,7 @@ public class QuarterColumnsTest {
         }
     }
     private OmrScoreInterpreter.RestLead read(byte[] raw) {
-        return OmrScoreInterpreter.recoverQuarterColumns(notes,List.of(),List.of(new MeasureRegion(0,1,0,1,0)),
+        return BassVoiceRecovery.recoverQuarterColumns(notes,List.of(),List.of(new MeasureRegion(0,1,0,1,0)),
                 staffs,labels,ink,raw,W,H);
     }
     @Test public void pairedRestsMustMatchPrintedAttacksAndBothRasters() {

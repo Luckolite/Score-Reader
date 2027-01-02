@@ -49,15 +49,15 @@ public class CompactBassHollowSecondTest {
         var owner = new OmrScoreInterpreter.Staff(72f, 148f, 19f);
         owner.index = 1;
         owner.count = 2;
-        var members = OmrScoreInterpreter.tremoloMemberCollector(prepared.ink(), prepared.labels(), WIDTH, HEIGHT);
-        var find = OmrScoreInterpreter.class.getDeclaredMethod("findComponents", byte[].class, int.class,
+        var members = RestTailOwnership.tremoloMemberCollector(prepared.ink(), prepared.labels(), WIDTH, HEIGHT);
+        var find = ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class, int.class,
                 int.class, byte.class, byte[].class, IdentityHashMap.class, ExactComponentMembers.Collector.class);
         find.setAccessible(true);
         var roster = (List<?>) find.invoke(null, prepared.labels(), WIDTH, HEIGHT,
                 OmrMeasurePostProcessor.NOTEHEAD, prepared.ink(), null, members);
         assertEquals(1, roster.size());
         Object component = roster.get(0);
-        var split = OmrScoreInterpreter.class.getDeclaredMethod("splitCompactBassHollowSecond", byte[].class,
+        var split = FilledHeadContours.class.getDeclaredMethod("splitCompactBassHollowSecond", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, component.getClass(),
                 OmrScoreInterpreter.Staff.class, ExactComponentMembers.Collector.class);
         split.setAccessible(true);

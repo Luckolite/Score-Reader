@@ -17,10 +17,10 @@ public final class DisplacedLedgerSpaceTest {
     @Test public void bothPlanesMustShowTheLedgerBelowTheHead() {
         var space = ruled(50);
         var line = ruled(40);
-        assertTrue(OmrScoreInterpreter.displacedLedgerSpace(space, space.clone(), 100, 100, 50, 40, 20));
-        assertFalse(OmrScoreInterpreter.displacedLedgerSpace(space, line, 100, 100, 50, 40, 20));
-        assertFalse(OmrScoreInterpreter.displacedLedgerSpace(line, line.clone(), 100, 100, 50, 40, 20));
+        assertTrue(AccidentalState.displacedLedgerSpace(space, space.clone(), 100, 100, 50, 40, 20));
+        assertFalse(AccidentalState.displacedLedgerSpace(space, line, 100, 100, 50, 40, 20));
+        assertFalse(AccidentalState.displacedLedgerSpace(line, line.clone(), 100, 100, 50, 40, 20));
         for (int i = 0; i < space.length; i++) if (line[i] == 24) space[i] = 24;
-        assertFalse(OmrScoreInterpreter.displacedLedgerSpace(space, space.clone(), 100, 100, 50, 40, 20));
+        assertFalse(AccidentalState.displacedLedgerSpace(space, space.clone(), 100, 100, 50, 40, 20));
     }
 }

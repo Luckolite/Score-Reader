@@ -52,7 +52,7 @@ public class CompleteZigzagOwnershipTest {
     }
 
     boolean demoted() {
-        return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, M)[91 * W + 254] != 2;
+        return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, M)[91 * W + 254] != 2;
     }
 
     @Test

@@ -68,11 +68,11 @@ public class DenseSignatureHeaderTest {
             for (int y = 146; y <= 151; y++) f.labels[y * 640 + x] = 2;
 
         var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
-        var find = OmrScoreInterpreter.class.getDeclaredMethod(
+        var find = ComponentExtraction.class.getDeclaredMethod(
                 "findComponents", byte[].class, int.class, int.class, byte.class);
-        var locate = OmrScoreInterpreter.class.getDeclaredMethod(
+        var locate = PrintedStaffDiscovery.class.getDeclaredMethod(
                 "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
-        var owns = OmrScoreInterpreter.class.getDeclaredMethod("denseFlatHeaderOwnsHead",
+        var owns = HeaderHeadExclusions.class.getDeclaredMethod("denseFlatHeaderOwnsHead",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, type,
                 List.class, List.class, List.class, List.class);
         var x = type.getDeclaredMethod("centerX");
@@ -113,7 +113,7 @@ public class DenseSignatureHeaderTest {
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                EnsembleKeySignatures.class.getDeclaredMethod(
                         "countFlatSpines",
                         byte[].class,
                         byte[].class,

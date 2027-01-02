@@ -68,10 +68,10 @@ public class PrintedNaturalStrokesTest {
 
     @Test public void cancellationRequiresAnUnambiguousOriginalAndPreparedCenter() {
         byte[] prepared = sign(16, true, false);
-        assertEquals(64, OmrScoreInterpreter.cancellationNaturalCenter(
+        assertEquals(64, KeySignatureChanges.cancellationNaturalCenter(
                 prepared, prepared.clone(), 128, 128, 64, 61, 88, 16));
         for (byte[] other : new byte[][] {prepared, sign(16, true, true), sign(16, false, false)}) {
-            assertEquals(-1, OmrScoreInterpreter.cancellationNaturalCenter(
+            assertEquals(-1, KeySignatureChanges.cancellationNaturalCenter(
                     prepared, other, 128, 128, 64, 61, 88, 16));
         }
     }

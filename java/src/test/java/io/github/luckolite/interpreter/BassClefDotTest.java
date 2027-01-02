@@ -31,7 +31,7 @@ public final class BassClefDotTest {
     }
 
     private static int remaining(byte[] gray, byte[] raw, boolean pair, boolean reverse) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("removeBassClefDots",
+        var method = BassClefHeaders.class.getDeclaredMethod("removeBassClefDots",
                 List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         List<Object> heads = new ArrayList<>();

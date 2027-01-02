@@ -164,7 +164,7 @@ public class SystemBreakTieTest {
         }
         var source = gray.clone();
         if (variant == 3) Arrays.fill(source, (byte)255);
-        var resolve = OmrScoreInterpreter.class.getDeclaredMethod("isolatedOctaveFlags",
+        var resolve = AccidentalState.class.getDeclaredMethod("isolatedOctaveFlags",
                 List.class, byte[].class, byte[].class, int.class, int.class);
         resolve.setAccessible(true);
         resolve.invoke(null, notes, gray, source, W, H);

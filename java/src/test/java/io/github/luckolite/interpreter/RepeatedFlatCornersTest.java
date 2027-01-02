@@ -24,7 +24,7 @@ public class RepeatedFlatCornersTest {
     }
 
     private boolean accepted(byte[] source, byte[] prepared) {
-        return OmrScoreInterpreter.repeatedFlatCorners(source, prepared, W, H, 20, 12, 28, 36, 10);
+        return KeySignatureChanges.repeatedFlatCorners(source, prepared, W, H, 20, 12, 28, 36, 10);
     }
 
     @Test public void requiresAgreementBetweenTwoImages() {

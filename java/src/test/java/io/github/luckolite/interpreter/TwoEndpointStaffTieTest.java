@@ -28,7 +28,7 @@ public class TwoEndpointStaffTieTest {
             }
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,
@@ -75,7 +75,7 @@ public class TwoEndpointStaffTieTest {
             }
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

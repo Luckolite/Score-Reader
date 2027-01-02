@@ -55,7 +55,7 @@ public final class InclinedDyadBeamTest {
     }
 
     private int solve() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("restoreInclinedDyadBeams",
+        var method = FlaggedDyadRails.class.getDeclaredMethod("restoreInclinedDyadBeams",
                 List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, List.class, java.util.IdentityHashMap.class, java.util.IdentityHashMap.class);
         method.setAccessible(true);
@@ -121,7 +121,7 @@ public final class InclinedDyadBeamTest {
     }
 
     private void verifyRails() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("confirmDyadRails",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("confirmDyadRails",
                 List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         method.invoke(null, printed, notes, labels, gray, source, W, H);
@@ -486,7 +486,7 @@ public final class InclinedDyadBeamTest {
                     IncomingTieGridScenes.make("Component", 100, x-6, x+6, y-5, y+5, (float)x, (float)y),
                     (float)GAP));
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("verifyHookedDyads",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("verifyHookedDyads",
                 List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class, List.class, byte[].class);
         method.setAccessible(true);
         var lead = new ScoreRestEvent(0, .1f, .5f, .1f, 0, 1, .25);
@@ -500,7 +500,7 @@ public final class InclinedDyadBeamTest {
             int center = 90 - Math.round(.6f*x);
             for (int y = center-2; y <= center+2; y++) gray[y*W + 86+x] = 0;
         }
-        assertFalse(OmrScoreInterpreter.cleanBeamShoulder(gray, gray.clone(), W, H, 86, 0, 108, GAP, false));
+        assertFalse(FlaggedDyadRests.cleanBeamShoulder(gray, gray.clone(), W, H, 86, 0, 108, GAP, false));
     }
 
     @Test public void steepCompactBeamNeedsOneRailAndTwoAttachedShafts() {

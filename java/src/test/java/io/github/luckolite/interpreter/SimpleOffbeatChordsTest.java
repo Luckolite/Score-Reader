@@ -65,10 +65,10 @@ public class SimpleOffbeatChordsTest {
             Arrays.fill(raster, y*300+40, y*300+85, (byte)0);
             Arrays.fill(raster, y*300+89, y*300+105, (byte)0);
         }
-        assertFalse(OmrScoreInterpreter.joinedCaption(raster,300,100,52,42,16));
+        assertFalse(FragmentedHeadRecovery.joinedCaption(raster,300,100,52,42,16));
         for (int y = 29; y < 53; y++) Arrays.fill(raster,y*300+109,y*300+168,(byte)0);
-        assertTrue(OmrScoreInterpreter.joinedCaption(raster,300,100,52,42,16));
-        assertFalse(OmrScoreInterpreter.joinedCaption(raster,300,100,86,42,16));
+        assertTrue(FragmentedHeadRecovery.joinedCaption(raster,300,100,52,42,16));
+        assertFalse(FragmentedHeadRecovery.joinedCaption(raster,300,100,86,42,16));
     }
     @Test public void aPairedPausePrecedesTwoWrittenEighths() {
         var notes = new ArrayList<ScoreNoteEvent>();

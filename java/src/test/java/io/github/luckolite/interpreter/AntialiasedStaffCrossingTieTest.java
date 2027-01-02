@@ -34,7 +34,7 @@ public class AntialiasedStaffCrossingTieTest {
                 }
             }
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

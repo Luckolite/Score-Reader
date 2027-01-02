@@ -13,17 +13,17 @@ public class CompactChordInkTest {
         byte[] image=new byte[100*60];
         Arrays.fill(image,(byte)245);
         for (int y=24;y<=36;y++) Arrays.fill(image,y*100+42,y*100+59,(byte)25);
-        assertFalse(OmrScoreInterpreter.diagonalBowl(image,100,60,50,30,12,true));
+        assertFalse(PairedPulseEvidence.diagonalBowl(image,100,60,50,30,12,true));
         for (int y=27;y<=33;y++) {
             int x=50+30-y;
             Arrays.fill(image,y*100+x-2,y*100+x+3,(byte)240);
         }
-        assertTrue(OmrScoreInterpreter.diagonalBowl(image,100,60,50,30,12,true));
-        assertFalse(OmrScoreInterpreter.diagonalBowl(image,100,60,50,30,20,true));
-        assertFalse(OmrScoreInterpreter.diagonalBowl(image,100,60,90,30,12,true));
+        assertTrue(PairedPulseEvidence.diagonalBowl(image,100,60,50,30,12,true));
+        assertFalse(PairedPulseEvidence.diagonalBowl(image,100,60,50,30,20,true));
+        assertFalse(PairedPulseEvidence.diagonalBowl(image,100,60,90,30,12,true));
         Arrays.fill(image,(byte)230);
         Arrays.fill(image,2900,3200,(byte)25);
-        assertFalse(OmrScoreInterpreter.diagonalBowl(image,100,60,50,30,12,true));
+        assertFalse(PairedPulseEvidence.diagonalBowl(image,100,60,50,30,12,true));
     }
 
     private static ScoreNoteEvent attack(float x,int staff,int direction,int beams,int dots) {

@@ -38,7 +38,7 @@ public class DetachedFingeringHeadTest {
         sc.setAccessible(true);
         var line = sc.newInstance(80f, 144f, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "detachedFingeringHeads",
                         byte[].class,
                         int.class,
@@ -107,7 +107,7 @@ public class DetachedFingeringHeadTest {
         var staffCtor = staff.getDeclaredConstructors()[0];
         staffCtor.setAccessible(true);
         var line = staffCtor.newInstance(80f, 144f, 16f);
-        var detect = OmrScoreInterpreter.class.getDeclaredMethod("detachedTallFingeringHeads",
+        var detect = BeamJunctionOwnership.class.getDeclaredMethod("detachedTallFingeringHeads",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class);
         detect.setAccessible(true);
         return (List<?>) detect.invoke(null, raster, original, W, H, List.of(note, alias), List.of(line));

@@ -27,7 +27,7 @@ public final class RegisteredDyadRestTest {
     }
 
     private ScoreRestEvent read() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("registeredDyadRest",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("registeredDyadRest",
                 byte[].class, byte[].class, int.class, int.class, float.class, float.class,
                 float.class, float.class, float.class, float.class, int.class, MeasureRegion.class);
         method.setAccessible(true);
@@ -36,7 +36,7 @@ public final class RegisteredDyadRestTest {
     }
 
     @Test public void shortStemNeedsOneAttachedHookWithOpenInteriorInBothPlanes() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("singleDyadHook",
+        var method = FlaggedDyadRails.class.getDeclaredMethod("singleDyadHook",
                 byte[].class, byte[].class, int.class, int.class, int.class, float.class, float.class);
         method.setAccessible(true);
         Arrays.fill(gray, (byte) 255);
@@ -97,7 +97,7 @@ public final class RegisteredDyadRestTest {
     }
 
     private float registeredGap(float nominal) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRuleGap", byte[].class, byte[].class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("dyadRuleGap", byte[].class, byte[].class,
                 int.class, int.class, float.class, float.class, float.class, float.class, float.class, int.class);
         method.setAccessible(true);
         return (Float) method.invoke(null, gray, raw, W, H, 17f, (float) Y + GAP, 117f, nominal, 0f, 0);
@@ -187,7 +187,7 @@ public final class RegisteredDyadRestTest {
                         12f));
             }
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPair",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("dyadRestPair",
                 List.class, List.class, int.class, int.class, MeasureRegion.class, List.class,
                 List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
@@ -231,7 +231,7 @@ public final class RegisteredDyadRestTest {
         byte[] raw = ink.clone();
         if (broken) for (int y = 56; y <= 62; y++)
             Arrays.fill(raw, y * width + 78, y * width + 109, (byte) 255);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("splitDyadLevel",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("splitDyadLevel",
                 List.class, List.class, int.class, int.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         return (int) method.invoke(null, printed, notes, 0, 4, ink, raw, width, height);
@@ -268,7 +268,7 @@ public final class RegisteredDyadRestTest {
                                 y - 3, y + 3, (float) x, (float) y), 12f));
             }
         }
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("dyadBulbRest", notes.get(2).getClass(),
+        var m = FlaggedDyadRests.class.getDeclaredMethod("dyadBulbRest", notes.get(2).getClass(),
                 List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         m.setAccessible(true);
         rest(gray, 106, Y);
@@ -290,7 +290,7 @@ public final class RegisteredDyadRestTest {
             var mark = candidate(58, Y - 6, level == 1 ? 6 : 3, level, false, 0);
             var notes = List.of(mark, candidate(82, 92, 1, 1, false), candidate(82, 110, -2, 1, false),
                     candidate(120, 92, 1, 1, false), candidate(120, 110, -2, 1, false));
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadBulbRest", mark.getClass(),
+            var method = FlaggedDyadRests.class.getDeclaredMethod("dyadBulbRest", mark.getClass(),
                     List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
             method.setAccessible(true);
             assertNull(method.invoke(null, mark, notes, bars, List.of(), gray, raw, W, H));
@@ -319,7 +319,7 @@ public final class RegisteredDyadRestTest {
             }
         }
         var rest = new ScoreRestEvent(0, X / (float) W, Y / (float) H, .13f, 0, 1, .5);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("dyadBulbRest", notes.get(0).getClass(),
+        var m = FlaggedDyadRests.class.getDeclaredMethod("dyadBulbRest", notes.get(0).getClass(),
                 List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         m.setAccessible(true);
         if (partner) rest(gray, 106, Y);
@@ -435,7 +435,7 @@ public final class RegisteredDyadRestTest {
     }
 
     private int pair(List<Object> group, List<ScoreRestEvent> prior, byte[] second, boolean aliases) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedRestBulbs",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("pairedRestBulbs",
                 List.class, List.class, List.class, List.class, CompactRestArbitration.class, java.util.Map.class,
                 List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
@@ -504,7 +504,7 @@ public final class RegisteredDyadRestTest {
         var existing = duplicate ? List.of(new ScoreRestEvent(0, X / (float) W,
                 Y / (float) H, .16f, 0, 1, .5)) : List.<ScoreRestEvent>of();
         var recovered = new java.util.ArrayList<ScoreRestEvent>();
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs", List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("dyadRestPairs", List.class,
                 List.class, List.class, List.class, List.class, byte[].class, byte[].class, byte[].class,
                 int.class, int.class, java.util.Map.class);
         method.setAccessible(true);
@@ -528,7 +528,7 @@ public final class RegisteredDyadRestTest {
     }
 
     @Test public void aBeamCannotSupplyTheSecondFlagOfAnIsolatedRest() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("reconcileDyadRestValues",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("reconcileDyadRestValues",
                 List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var notes = new java.util.ArrayList<Object>();
@@ -555,7 +555,7 @@ public final class RegisteredDyadRestTest {
     }
 
     @Test public void separateBeamedChordsNeedOnlyOneInteriorRest() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("reconcileDyadRestValues",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("reconcileDyadRestValues",
                 List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var bars = List.of(new MeasureRegion(0, 1, 0, 1));
@@ -592,7 +592,7 @@ public final class RegisteredDyadRestTest {
     }
 
     private List<?> sparse(List<?> chords, List<ScoreRestEvent> prior, byte[] original) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("reconcileDyadRestValues",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("reconcileDyadRestValues",
                 List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         return (List<?>) method.invoke(null, chords, List.of(new MeasureRegion(.21f,1,0,1)),
@@ -637,7 +637,7 @@ public final class RegisteredDyadRestTest {
         staff.count = 1;
         var component = IncomingTieGridScenes.make("Component", 147, X - 8, X + 6, Y - 15, Y + 6,
                 (float) X, Y - .5f * GAP);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("maskedEighth", component.getClass(),
+        var method = StaffHeadAssignment.class.getDeclaredMethod("maskedEighth", component.getClass(),
                 List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         assertTrue((boolean) method.invoke(null, component, List.of(staff), gray, raw, W, H));
@@ -660,7 +660,7 @@ public final class RegisteredDyadRestTest {
         var notes = List.of(candidate(58,74,2,2,false,-1), candidate(58,56,5,2,false,-1),
                 candidate(58,44,7,2,false,-1));
         var bar = new MeasureRegion(16f/W,115f/W,0,1);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("restsAroundChord",List.class,
+        var proof = FlaggedDyadRests.class.getDeclaredMethod("restsAroundChord",List.class,
                 MeasureRegion.class,List.class,byte[].class,byte[].class,int.class,int.class);
         proof.setAccessible(true);
         Arrays.fill(gray, (byte)255);
@@ -683,7 +683,7 @@ public final class RegisteredDyadRestTest {
         var mark = candidate(58,Y-6,5,2,false,0);
         var notes = List.of(candidate(27,92,1,1,false),candidate(27,110,-2,1,false),mark,
                 candidate(80,80,3,2,false,1),candidate(80,98,0,2,false,1));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadBulbRest",mark.getClass(),
+        var method = FlaggedDyadRests.class.getDeclaredMethod("dyadBulbRest",mark.getClass(),
                 List.class,List.class,List.class,byte[].class,byte[].class,int.class,int.class);
         method.setAccessible(true);
         var bars = List.of(new MeasureRegion(0,1,0,1));
@@ -700,15 +700,15 @@ public final class RegisteredDyadRestTest {
     @Test public void companionRequiresTheSameBulbAndTwoIntactPlanes() {
         var c = new OmrScoreInterpreter.RestCrossing(X - 4 * GAP, Y, GAP);
         for (int i = 0; i < raw.length; i++) if (raw[i] != 0) raw[i] = (byte)170;
-        assertTrue(OmrScoreInterpreter.companionBulb(gray, raw, W, H, X - 2, Y - 6, c));
-        assertFalse(OmrScoreInterpreter.companionBulb(gray, raw, W, H, X - 2, Y + 2, c));
+        assertTrue(StaffHeadAssignment.companionBulb(gray, raw, W, H, X - 2, Y - 6, c));
+        assertFalse(StaffHeadAssignment.companionBulb(gray, raw, W, H, X - 2, Y + 2, c));
         Arrays.fill(raw, (byte)255);
-        assertFalse(OmrScoreInterpreter.companionBulb(gray, raw, W, H, X - 2, Y - 6, c));
+        assertFalse(StaffHeadAssignment.companionBulb(gray, raw, W, H, X - 2, Y - 6, c));
     }
 
     @Test public void restTipNeedsWholeGlyphInBothImages() {
         assertFalse(tip(X - 2, Y - 6));
-        var c = OmrScoreInterpreter.restAboveTail(gray, raw, W, H, X - 4, Y + 6, GAP);
+        var c = StaffHeadAssignment.restAboveTail(gray, raw, W, H, X - 4, Y + 6, GAP);
         assertNotNull(c);
         assertTrue(c.coversBulb(X - 2, Y - 6));
         assertFalse(c.coversBulb(X + 12, Y - 6));
@@ -730,7 +730,7 @@ public final class RegisteredDyadRestTest {
     }
 
     private boolean tip(int x, int y) {
-        return OmrScoreInterpreter.restAboveTail(gray, raw, W, H, x, y, GAP) != null;
+        return StaffHeadAssignment.restAboveTail(gray, raw, W, H, x, y, GAP) != null;
     }
 
     private List<ScoreRestEvent> alternating(int[] steps, boolean reverse, List<ScoreRestEvent> prior) throws Exception {
@@ -756,7 +756,7 @@ public final class RegisteredDyadRestTest {
                     IncomingTieGridScenes.make("Component", 120, x - 7, x + 7, y - 4, y + 4, (float) x, (float) y),
                     (float) GAP));
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("alternatingChordRests", List.class, List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("alternatingChordRests", List.class, List.class,
                 int.class, int.class, MeasureRegion.class, List.class, List.class,
                 byte[].class, byte[].class, int.class, int.class, java.util.Map.class);
         method.setAccessible(true);
@@ -833,7 +833,7 @@ public final class RegisteredDyadRestTest {
         event.setAccessible(true);
         notes.clear();
         for (var n : group) notes.add((ScoreNoteEvent)event.invoke(n));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("restsAroundFlaggedDyads",
+        var method = FlaggedDyadRests.class.getDeclaredMethod("restsAroundFlaggedDyads",
                 List.class, List.class, List.class, List.class, CompactRestArbitration.class,
                 java.util.Map.class, List.class, byte[].class, byte[].class, int.class, int.class,
                 java.util.Map.class);
@@ -892,10 +892,10 @@ public final class RegisteredDyadRestTest {
         for (int y = Y - 3 * GAP; y <= Y + GAP; y += GAP)
             Arrays.fill(gray, y * W, (y + 1) * W, (byte) 0);
         var source = gray.clone();
-        assertTrue(OmrScoreInterpreter.continuesDyadStaff(gray, source, W, H, 108, Y + GAP, GAP, 0));
+        assertTrue(FlaggedDyadRests.continuesDyadStaff(gray, source, W, H, 108, Y + GAP, GAP, 0));
         for (int delta : new int[]{-GAP / 2, GAP / 2}) {
             float slope = delta / 48f;
-            assertFalse(OmrScoreInterpreter.continuesDyadStaff(gray, source, W, H, 108, Y + GAP + delta, GAP, slope));
+            assertFalse(FlaggedDyadRests.continuesDyadStaff(gray, source, W, H, 108, Y + GAP + delta, GAP, slope));
         }
     }
 
@@ -943,7 +943,7 @@ public final class RegisteredDyadRestTest {
             joined.add(detection.newInstance(n, part, (float)GAP));
             notes.add(n);
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("releaseDyadRestBulbs", List.class, List.class,
+        var method = FlaggedDyadRests.class.getDeclaredMethod("releaseDyadRestBulbs", List.class, List.class,
                 List.class, List.class, CompactRestArbitration.class, java.util.Map.class, List.class, byte[].class,
                 byte[].class, int.class, int.class, java.util.Map.class);
         method.setAccessible(true);

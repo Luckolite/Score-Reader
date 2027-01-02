@@ -42,7 +42,7 @@ public final class CurvedLowerStaffTest {
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var mask = ctor.newInstance(220, X-10, X+10, Y-7, Y+7, (float)X, (float)Y);
-        var method = owner.getDeclaredMethod("resolvedHeadFrames", OmrScoreInterpreter.Staff.class,
+        var method = RegionalPitchFrames.class.getDeclaredMethod("resolvedHeadFrames", OmrScoreInterpreter.Staff.class,
                 type, byte[].class, byte[].class, byte[].class, int.class, int.class,
                 MeasureRegion.class, float[].class, Class.forName(owner.getName()+"$RecoveredStaffHead"),
                 boolean.class, List.class);

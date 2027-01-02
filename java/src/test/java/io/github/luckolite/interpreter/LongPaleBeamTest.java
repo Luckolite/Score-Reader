@@ -29,7 +29,7 @@ public class LongPaleBeamTest {
         st.setAccessible(true);
         Object staff = st.newInstance(96f, 160f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

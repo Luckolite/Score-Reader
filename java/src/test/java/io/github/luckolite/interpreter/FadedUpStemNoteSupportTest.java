@@ -151,7 +151,7 @@ public class FadedUpStemNoteSupportTest {
         Object head =
                 ctor.newInstance(100, p.l, p.r, p.t, p.b, (p.l + p.r) * .5f, (p.t + p.b) * .5f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StemAttachmentEvidence.class.getDeclaredMethod(
                         "attachedRawStem", byte[].class, int.class, int.class, c, float.class);
         m.setAccessible(true);
         assertNull(m.invoke(null, p.gray, W, H, head, p.gap));

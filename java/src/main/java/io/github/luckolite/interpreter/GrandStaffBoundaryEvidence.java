@@ -99,8 +99,8 @@ final class GrandStaffBoundaryEvidence {
         }
         double shorter = Math.min(upper, lower);
         return shorter >= .45 && shorter < .86 && Math.max(upper, lower) >= .9
-                && OmrScoreInterpreter.openSecondOnAxis(gray, raw, width, height, seam, grand.upper())
-                && OmrScoreInterpreter.openSecondOnAxis(gray, raw, width, height, seam, grand.lower());
+                && HollowChordRecovery.openSecondOnAxis(gray, raw, width, height, seam, grand.upper())
+                && HollowChordRecovery.openSecondOnAxis(gray, raw, width, height, seam, grand.lower());
     }
 
     private static double staffAxis(byte[] prepared, byte[] raw, int width, int x, PlayingTechniqueDetector.Staff staff) {

@@ -45,7 +45,7 @@ public class TypedOmrStateTest {
 
     @SuppressWarnings("unchecked")
     private List<Object> apply(String name, List<Object> source) throws Exception {
-        var m = OmrScoreInterpreter.class.getDeclaredMethod(name, List.class);
+        var m = ScoreMethodLookup.in(AccidentalState.class, SystemTieEvidence.class).getDeclaredMethod(name, List.class);
         m.setAccessible(true);
         return (List<Object>) m.invoke(null, source);
     }
@@ -92,7 +92,7 @@ public class TypedOmrStateTest {
                         .withKind(ScoreNoteEvent.Kind.UNPITCHED);
         var end = note(.5f, ScoreNoteEvent.ACCIDENTAL_FROM_KEY);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch", List.class, int.class, int.class);
         m.setAccessible(true);
         assertEquals(

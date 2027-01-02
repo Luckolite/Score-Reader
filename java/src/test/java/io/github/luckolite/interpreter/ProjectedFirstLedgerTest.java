@@ -22,7 +22,7 @@ public class ProjectedFirstLedgerTest {
     }
 
     private static boolean measured(byte[] image) {
-        return OmrScoreInterpreter.projectedFirstLedger(image, 260, 220, 130, 144, 128, 16);
+        return RegionalPitchFrames.projectedFirstLedger(image, 260, 220, 130, 144, 128, 16);
     }
 
     @Test public void ledgerRequiresRegisteredRulesOnLightAndDarkPaper() {
@@ -36,7 +36,7 @@ public class ProjectedFirstLedgerTest {
 
     @Test public void rejectsUnilateralAndMisregisteredMarks() {
         byte[] a = fixture(240, 5, 19);
-        assertFalse(OmrScoreInterpreter.projectedFirstLedger(a, 260, 220, 130, 144, 120, 16));
+        assertFalse(RegionalPitchFrames.projectedFirstLedger(a, 260, 220, 130, 144, 120, 16));
         for (int row = 143; row <= 145; row++)
             Arrays.fill(a, row * 260 + 140, row * 260 + 150, (byte) 240);
         assertFalse(measured(a));
@@ -56,7 +56,7 @@ public class ProjectedFirstLedgerTest {
     }
 
     private static boolean supported(byte[] gray, byte[] raw, float y) {
-        return OmrScoreInterpreter.supportedProjectedInterior(gray, raw, 260, 220,
+        return RegionalPitchFrames.supportedProjectedInterior(gray, raw, 260, 220,
                 130, y, 120, 140, 144, 16, .15f);
     }
 

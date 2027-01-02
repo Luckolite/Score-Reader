@@ -42,7 +42,7 @@ public final class BeamedFilledThirdTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(300, 64, 85, 82, 98, 74f, 90f);
         var lower = ctor.newInstance(300, 64, 85, 100, 116, 74f, 108f);
-        var detect = interpreter.getDeclaredMethod("detectPrintedValue", byte[].class, byte[].class,
+        var detect = PrintedNoteValues.class.getDeclaredMethod("detectPrintedValue", byte[].class, byte[].class,
                 int.class, int.class, component, float.class, int.class, List.class, byte[].class);
         detect.setAccessible(true);
         var result = detect.invoke(null, labels, gray, W, H, head, 18f, beams,

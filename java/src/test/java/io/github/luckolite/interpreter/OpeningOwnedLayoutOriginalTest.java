@@ -93,14 +93,14 @@ public final class OpeningOwnedLayoutOriginalTest {
         if (strayX >= 0) l[90 * W + strayX] = 2;
         var collector = new ExactComponentMembers.Collector(g, l, W, H, budget(), budget());
         assertTrue("bind original frame", collector.bindInput(l, g, W, H));
-        var decisions = new IdentityHashMap<Object, OmrScoreInterpreter.PrintedValueDecision>();
+        var decisions = new IdentityHashMap<Object, PrintedNoteValues.PrintedValueDecision>();
         for (int i = 0; i < components.size(); i++) {
             var st = stats.get(i);
             var rows = collector.begin();
             for (int y = st.minY(); y <= st.maxY(); y++) rows.add(y, st.minX(), st.maxX());
             collector.record(components.get(i), st, (byte) 2, rows);
             var m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    PrintedNoteValues.class.getDeclaredMethod(
                             "detectPrintedValue",
                             byte[].class,
                             byte[].class,
@@ -113,7 +113,7 @@ public final class OpeningOwnedLayoutOriginalTest {
                             byte[].class);
             m.setAccessible(true);
             var decision =
-                    (OmrScoreInterpreter.PrintedValueDecision)
+                    (PrintedNoteValues.PrintedValueDecision)
                             m.invoke(null, l, g, W, H, components.get(i), 16f, 2, components,
                                     hasSource ? g : null);
             decisions.put(components.get(i), decision);

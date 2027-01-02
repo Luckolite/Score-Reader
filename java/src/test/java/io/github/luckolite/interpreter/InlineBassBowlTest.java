@@ -23,10 +23,10 @@ public class InlineBassBowlTest {
     }
 
     @Test public void requiresTailAndBothClefDots() {
-        assertTrue(OmrScoreInterpreter.bassBowlInk(ink(true,true), 100, 100, 40, 40, 20));
-        assertFalse(OmrScoreInterpreter.bassBowlInk(ink(true,false), 100, 100, 40, 40, 20));
-        assertFalse(OmrScoreInterpreter.bassBowlInk(ink(false,true), 100, 100, 40, 40, 20));
-        assertFalse(OmrScoreInterpreter.bassBowlInk(ink(false,false), 100, 100, 40, 40, 20));
-        assertFalse(OmrScoreInterpreter.bassBowlInk(ink(true,true), 100, 100, 96, 40, 20));
+        assertTrue(PrintedClefChanges.bassBowlInk(ink(true,true), 100, 100, 40, 40, 20));
+        assertFalse(PrintedClefChanges.bassBowlInk(ink(true,false), 100, 100, 40, 40, 20));
+        assertFalse(PrintedClefChanges.bassBowlInk(ink(false,true), 100, 100, 40, 40, 20));
+        assertFalse(PrintedClefChanges.bassBowlInk(ink(false,false), 100, 100, 40, 40, 20));
+        assertFalse(PrintedClefChanges.bassBowlInk(ink(true,true), 100, 100, 96, 40, 20));
     }
 }

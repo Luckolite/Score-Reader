@@ -44,7 +44,7 @@ public class ReducedDoubleRailRetentionTest {
         sc.setAccessible(true);
         Object staff = sc.newInstance(160f, 224f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

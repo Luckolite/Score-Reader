@@ -8,7 +8,7 @@ import java.lang.reflect.*;
 /** Genuine original producer and detector through the changed caller's own gate. */
 public final class ProceduralNormalGateOriginal {
     static Method method(String n, int arity) {
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(ComponentExtraction.class, PrintedNoteValues.class).getDeclaredMethods())
             if (m.getName().equals(n) && m.getParameterCount() == arity) {
                 m.setAccessible(true);
                 return m;
@@ -65,7 +65,7 @@ public final class ProceduralNormalGateOriginal {
         Object staff = constructor.newInstance(80f, 160f, 20f);
         var value =
                 method("detectPrintedValue", 9).invoke(null, a, g, 240, 240, target, 20f, 0, heads, g);
-        var typed = (OmrScoreInterpreter.PrintedValueDecision) value;
+        var typed = (PrintedNoteValues.PrintedValueDecision) value;
         ExistingHeadSubsetPreserver.Admission noInjectedHead = (r, p) -> false;
         for (String veto : List.of("RECOVERED_FILLED_FRAGMENT_OVERRIDE", "FUTURE_HEAD_SHAPE_PROOF"))
             if (UnverifiedDefaultQuarterGate.prove(
@@ -194,7 +194,7 @@ public final class ProceduralNormalGateOriginal {
                         + " target="
                         + area(target)
                         + " detectorExit="
-                        + ((OmrScoreInterpreter.PrintedValueDecision) value).exit()
+                        + ((PrintedNoteValues.PrintedValueDecision) value).exit()
                         + " gatePruned="
                         + pruned);
     }

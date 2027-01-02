@@ -366,7 +366,7 @@ final class ClosedLateTripleDyads {
             if (after < 1.5f * g || after > 2.1f * g || before < 1.4f * g || before > 2.15f * g
                     || Math.abs(rest.pageY() * ink.height() - (next.get(next.size() - 1).y() - g * .5f)) > g * .20f
                     || i % 4 == 0) continue;
-            if (OmrScoreInterpreter.provesNaturalMeterInk(ink.gray(), ink.width(), ink.height(),
+            if (AccidentalPitchCenters.provesNaturalMeterInk(ink.gray(), ink.width(), ink.height(),
                     Math.round(x - g * .64f), Math.round(x + g * .48f), next.get(0).y() - g * .50f,
                     g, Math.round(frame.top()))
                     && lowerNatural(ink, x, next.get(next.size() - 1).y(), frame)) return i - 1;

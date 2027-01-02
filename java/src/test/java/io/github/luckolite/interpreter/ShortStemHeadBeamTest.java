@@ -94,7 +94,7 @@ public class ShortStemHeadBeamTest {
         Object staff =
                 up ? staffCtor.newInstance(135f, 199f, GAP) : staffCtor.newInstance(80f, 144f, GAP);
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

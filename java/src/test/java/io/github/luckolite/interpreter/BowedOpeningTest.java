@@ -60,17 +60,17 @@ public class BowedOpeningTest {
         var a = owner();
         var b = owner();
         var original = a.pitchTrack;
-        OmrScoreInterpreter.bindBowedOpening(List.of(a, b), frames);
+        RegionalPitchFrames.bindBowedOpening(List.of(a, b), frames);
         assertSame(original, a.pitchTrack);
         a.count = 2;
-        OmrScoreInterpreter.bindBowedOpening(List.of(a), frames);
+        RegionalPitchFrames.bindBowedOpening(List.of(a), frames);
         assertSame(original, a.pitchTrack);
         a.count = 1;
-        OmrScoreInterpreter.bindBowedOpening(List.of(a), frames);
+        RegionalPitchFrames.bindBowedOpening(List.of(a), frames);
         assertSame(track, a.pitchTrack);
         var verified = measure(labels(), rails(5), rails(5));
         a.pitchTrack = verified;
-        OmrScoreInterpreter.bindBowedOpening(List.of(a), frames);
+        RegionalPitchFrames.bindBowedOpening(List.of(a), frames);
         assertSame(verified, a.pitchTrack);
     }
 }

@@ -109,7 +109,7 @@ public class PairedOuterVoicesTest {
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(525, 77, 103, 213, 241, 90f, 227f);
-        var step = OmrScoreInterpreter.class.getDeclaredMethod("compressedBassStep", byte[].class,
+        var step = LedgerPitchCorrection.class.getDeclaredMethod("compressedBassStep", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, c, OmrScoreInterpreter.Staff.class, int.class);
         step.setAccessible(true);
         byte[] ink = new byte[w*h], labels = new byte[w*h];

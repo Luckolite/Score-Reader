@@ -54,12 +54,11 @@ public final class FollowingFlatBowlDotTest {
     }
 
     private boolean owns(byte[] original, Object dot) throws Exception {
-        var types = OmrScoreInterpreter.class;
         var head = component(120, 47, 63, 49, 61, 55f, 55f);
         var seed = component(56, 30, 41, 49, 64, 34f, 56f);
         var glyph = create("AccidentalCandidate", seed, OmrMeasurePostProcessor.CLEF_OR_KEY);
         var context = create("DotAccidentalSource", labels, original, List.of(glyph));
-        var call = types.getDeclaredMethod("followingFlatBowlOwnsDot",
+        var call = AugmentationDotCount.class.getDeclaredMethod("followingFlatBowlOwnsDot",
                 context.getClass(), byte[].class, int.class, int.class, dot.getClass(), float.class, List.class);
         call.setAccessible(true);
         return (boolean) call.invoke(null, context, gray, WIDTH, HEIGHT, dot, 16f, List.of(head));

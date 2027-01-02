@@ -33,7 +33,7 @@ public class StaffOccludedFlagRootTest {
         int cy = up ? 145 : H - 1 - 145;
         Object head = ct.newInstance(200, 80, 100, cy - 7, cy + 7, 90f, (float) cy);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CurvedFlagEvidence.class.getDeclaredMethod(
                         "hasCurvedFlag",
                         byte[].class,
                         byte[].class,

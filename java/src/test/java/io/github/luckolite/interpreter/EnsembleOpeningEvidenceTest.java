@@ -39,7 +39,7 @@ public final class EnsembleOpeningEvidenceTest {
     }
 
     private int detect(int index, byte[] raw) throws Exception {
-        var f = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var f = Arrays.stream(PrintedClefChanges.class.getDeclaredMethods())
                 .filter(m -> m.getName().equals("ensembleOpening")).findFirst().orElseThrow();
         f.setAccessible(true);
         Object mark = f.invoke(null, rows, rows.get(index), glyphs, labels, gray, raw, W, H, 148f);

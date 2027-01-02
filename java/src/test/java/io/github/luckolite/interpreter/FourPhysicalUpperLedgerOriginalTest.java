@@ -31,7 +31,7 @@ public class FourPhysicalUpperLedgerOriginalTest {
         java.lang.reflect.Method m;
         try {
             m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    UpperLedgerChains.class.getDeclaredMethod(
                             "completeFourUpperLedgerChain",
                             byte[].class,
                             int.class,
@@ -40,7 +40,7 @@ public class FourPhysicalUpperLedgerOriginalTest {
                             sc);
         } catch (NoSuchMethodException old) {
             m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    UpperLedgerChains.class.getDeclaredMethod(
                             "completeUpperLedgerChain", byte[].class, int.class, int.class, c, sc);
         }
         m.setAccessible(true);

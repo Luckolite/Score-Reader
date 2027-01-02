@@ -58,7 +58,7 @@ public class ClosedGraceTripleTest {
         if (!sourceHasRail)
             for (int x = 98; x <= 112; x++)
                 for (int dy = 0; dy < 4; dy++) source[(beamTop(x) + 8 + dy) * W + x] = (byte) 255;
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("markClosedGraceTriples",
+        var method = GraceNoteOwnership.class.getDeclaredMethod("markClosedGraceTriples",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, List.class);
         method.setAccessible(true);
         method.invoke(null, null, gray, source, W, H, notes, events);

@@ -339,7 +339,7 @@ public class PrintedFlatGlyphTest {
         create.setAccessible(true);
         var sign = create.newInstance(200, 60, 74, 60, 90, 65f, 76f);
         var head = create.newInstance(210, 78, 98, 70, 86, 88f, 78f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedFlatBeforeSharp",
+        var method = AccidentalOwnership.class.getDeclaredMethod("pairedFlatBeforeSharp",
                 byte[].class, byte[].class, int.class, int.class, type, type, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, source, w, h, sign, head, 16f);
@@ -357,9 +357,9 @@ public class PrintedFlatGlyphTest {
     @Test public void mergedStaffFragmentsNeedTwoClearBreaks() {
         for (int y = 48; y <= 80; y += 16) rect(32, y, 78, 3);
         rect(62, 60, 11, 10);
-        assertTrue(OmrScoreInterpreter.brokenRuleSharp(gray, w, h, 55, 75, 48, 80, 16));
+        assertTrue(DoubleSharpEvidence.brokenRuleSharp(gray, w, h, 55, 75, 48, 80, 16));
         rect(58, 48, 3, 30);
         rect(70, 55, 3, 26);
-        assertFalse(OmrScoreInterpreter.brokenRuleSharp(gray, w, h, 55, 75, 48, 80, 16));
+        assertFalse(DoubleSharpEvidence.brokenRuleSharp(gray, w, h, 55, 75, 48, 80, 16));
     }
 }

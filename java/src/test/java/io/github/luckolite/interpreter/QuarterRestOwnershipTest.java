@@ -76,10 +76,10 @@ public final class QuarterRestOwnershipTest {
         var centered = new ScoreRestEvent(0, .1f, .49f, .15f, 1, 2, 1);
         var raised = new ScoreRestEvent(0, .1f, .38f, .15f, 1, 2, 1);
         var outside = new ScoreRestEvent(0, .98f, .49f, .15f, 1, 2, 1);
-        assertTrue(OmrScoreInterpreter.restSharesStemVoice(staff, centered, bars, 500, 200, 140, 10, 1));
-        assertFalse(OmrScoreInterpreter.restSharesStemVoice(staff, raised, bars, 500, 200, 140, 10, 1));
-        assertFalse(OmrScoreInterpreter.restSharesStemVoice(staff, outside, bars, 500, 200, 140, 10, 1));
+        assertTrue(StaffHeadAssignment.restSharesStemVoice(staff, centered, bars, 500, 200, 140, 10, 1));
+        assertFalse(StaffHeadAssignment.restSharesStemVoice(staff, raised, bars, 500, 200, 140, 10, 1));
+        assertFalse(StaffHeadAssignment.restSharesStemVoice(staff, outside, bars, 500, 200, 140, 10, 1));
         staff.bowedPair = null;
-        assertFalse(OmrScoreInterpreter.restSharesStemVoice(staff, centered, bars, 500, 200, 140, 10, 1));
+        assertFalse(StaffHeadAssignment.restSharesStemVoice(staff, centered, bars, 500, 200, 140, 10, 1));
     }
 }

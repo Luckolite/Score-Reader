@@ -38,7 +38,7 @@ public final class LongFiniteBeamBudgetTest {
             var constructor = staff.getDeclaredConstructor(float.class, float.class, float.class);
             constructor.setAccessible(true);
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    SingleShaftChords.class.getDeclaredMethod(
                             "thickNonHeadBands",
                             byte[].class,
                             byte[].class,

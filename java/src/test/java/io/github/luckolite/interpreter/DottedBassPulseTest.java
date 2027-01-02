@@ -33,7 +33,7 @@ public class DottedBassPulseTest {
     }
 
     private boolean repair(byte[] gray, byte[] raw, ScoreNoteEvent... notes) {
-        return OmrScoreInterpreter.dottedBassPulse(
+        return BassVoiceRecovery.dottedBassPulse(
                 List.of(notes), target, gray, raw, 200, 200, 100, 120, 20);
     }
 

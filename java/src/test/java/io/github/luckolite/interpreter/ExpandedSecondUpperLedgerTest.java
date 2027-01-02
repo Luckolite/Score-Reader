@@ -19,7 +19,7 @@ public final class ExpandedSecondUpperLedgerTest {
         var componentType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var component = componentType.getDeclaredConstructors()[0];
         component.setAccessible(true);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("expandedSecondUpperLedger",
+        var proof = LedgerLineEvidence.class.getDeclaredMethod("expandedSecondUpperLedger",
                 byte[].class, byte[].class, int.class, int.class, componentType, float.class, float.class);
         proof.setAccessible(true);
         byte[] staff = new byte[WIDTH * HEIGHT];

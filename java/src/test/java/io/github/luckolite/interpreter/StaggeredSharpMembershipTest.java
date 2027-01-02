@@ -39,7 +39,7 @@ public class StaggeredSharpMembershipTest {
         constructor.setAccessible(true);
         Object owner = constructor.newInstance(250, 75, 95, Math.round(pitchY) - 8,
                 Math.round(pitchY) + 8, 85f, pitchY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("ownedStaggeredUpperSharp",
+        var method = StackedAccidentalEvidence.class.getDeclaredMethod("ownedStaggeredUpperSharp",
                 byte[].class, int.class, int.class, c, float.class,
                 int.class, int.class, int.class, int.class, int[].class);
         method.setAccessible(true);

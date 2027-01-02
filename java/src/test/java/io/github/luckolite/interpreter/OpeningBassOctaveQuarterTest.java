@@ -30,7 +30,7 @@ public class OpeningBassOctaveQuarterTest {
         var comp = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var makeHead = comp.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
-        var read = OmrScoreInterpreter.class.getDeclaredMethod("openingBassOctaveQuarter",
+        var read = FadedBeamEvidence.class.getDeclaredMethod("openingBassOctaveQuarter",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, comp, float.class,
                 List.class, MeasureRegion.class);
         makeHead.setAccessible(true);

@@ -50,12 +50,12 @@ public class PrintedTextHeadTest {
         }
 
         byte[] clean() {
-            return OmrScoreInterpreter.normalizeHeaderSymbols(
+            return HeaderSymbolCleanup.normalizeHeaderSymbols(
                     labels, gray, w, h, OmrMeasurePostProcessor.process(labels, gray, w, h));
         }
 
         byte[] geometry() {
-            return OmrScoreInterpreter.normalizeTextGeometry(
+            return OrnamentHeadExclusions.normalizeTextGeometry(
                     labels, gray, w, h, OmrMeasurePostProcessor.process(labels, gray, w, h));
         }
 

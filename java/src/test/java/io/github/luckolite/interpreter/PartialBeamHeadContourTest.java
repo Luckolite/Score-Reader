@@ -134,7 +134,7 @@ public class PartialBeamHeadContourTest {
                     staff.getDeclaredConstructor(float.class, float.class, float.class);
             staffConstructor.setAccessible(true);
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    AccidentalRailEvidence.class.getDeclaredMethod(
                             "partialBeamContourHeads",
                             byte[].class,
                             int.class,
@@ -438,7 +438,7 @@ public class PartialBeamHeadContourTest {
             f.oval(x, 135, 10, 7);
             heads.add(IncomingTieGridScenes.make("Component", 220, x-10, x+10, 128, 142, (float)x, 135f));
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("partialBeamContourHeads",
+        var method = AccidentalRailEvidence.class.getDeclaredMethod("partialBeamContourHeads",
                 byte[].class, int.class, int.class, java.util.List.class, java.util.List.class);
         method.setAccessible(true);
         var staff = new OmrScoreInterpreter.Staff(130 - 4 * gap, 130, gap);

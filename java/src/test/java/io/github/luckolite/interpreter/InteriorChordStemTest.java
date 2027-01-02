@@ -46,7 +46,7 @@ public final class InteriorChordStemTest {
     private int[] stem() throws Exception {
         Object head = head();
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StemAttachmentEvidence.class.getDeclaredMethod(
                         "attachedRawStem",
                         byte[].class,
                         int.class,
@@ -64,7 +64,7 @@ public final class InteriorChordStemTest {
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(80f, 144f, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

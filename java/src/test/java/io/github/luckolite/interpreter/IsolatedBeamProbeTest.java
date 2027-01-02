@@ -18,7 +18,7 @@ public class IsolatedBeamProbeTest {
         var ctor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "supportedBeamBands",
                         byte[].class,
                         byte[].class,
@@ -72,7 +72,7 @@ public class IsolatedBeamProbeTest {
         var staff = Class.forName(decoder.getName() + "$Staff");
         var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
         frame.setAccessible(true);
-        var proof = decoder.getDeclaredMethod("longSameStaffBeamEndpoint", byte[].class,
+        var proof = OpposedBeamEvidence.class.getDeclaredMethod("longSameStaffBeamEndpoint", byte[].class,
                 int.class, int.class, head, staff, java.util.List.class, MeasureRegion.class);
         proof.setAccessible(true);
         Object[] args = {gray, width, height, right, frame.newInstance(53f, 117f, (float) gap),
@@ -80,7 +80,7 @@ public class IsolatedBeamProbeTest {
         assertEquals(true, proof.invoke(null, args));
 
         Object fragment = constructor.newInstance(100, 97, 110, 96, 104, 105f, 99f);
-        var classify = decoder.getDeclaredMethod("ownedSlopedBeamFragments", byte[].class, byte[].class,
+        var classify = ChordBeamSupport.class.getDeclaredMethod("ownedSlopedBeamFragments", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, java.util.List.class, java.util.List.class);
         classify.setAccessible(true);
         Object[] candidates = {new byte[width * height], gray, gray, width, height, java.util.List.of(left, right, fragment),

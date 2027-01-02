@@ -22,7 +22,7 @@ public final class BareRuledTipTest {
     }
 
     private boolean bare() {
-        return OmrScoreInterpreter.bareRuledTip(ink, W, W, 100, 114, 46, 16);
+        return FadedBeamEvidence.bareRuledTip(ink, W, W, 100, 114, 46, 16);
     }
 
     @Test public void threeThinRulesWithAnUnevenEdge() {

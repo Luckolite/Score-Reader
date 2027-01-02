@@ -94,7 +94,7 @@ public class PairedClippedSharpHeaderTest {
                         (byte) 3));
         var unavailable = budget.getDeclaredMethod("unavailable");
         unavailable.setAccessible(true);
-        var read = OmrScoreInterpreter.class.getDeclaredMethod("detectKeyChangesWithHeaders",
+        var read = KeySignatureChanges.class.getDeclaredMethod("detectKeyChangesWithHeaders",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class,
                 List.class, List.class, List.class, List.class, budget);
         read.setAccessible(true);

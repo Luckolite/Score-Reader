@@ -72,7 +72,7 @@ public class TempoUnitNoteTest {
         }
 
         byte[] normalized() {
-            return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, w, h, measures());
+            return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, w, h, measures());
         }
 
         int heads(byte[] data) {
@@ -124,7 +124,7 @@ public class TempoUnitNoteTest {
         assertEquals(2, clean[132 * p.w + 300]);
         assertArrayEquals(
                 clean,
-                OmrScoreInterpreter.normalizeHeaderSymbols(clean, p.gray, p.w, p.h, p.measures()));
+                HeaderSymbolCleanup.normalizeHeaderSymbols(clean, p.gray, p.w, p.h, p.measures()));
     }
 
     @Test

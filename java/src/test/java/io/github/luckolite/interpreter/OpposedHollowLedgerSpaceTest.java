@@ -54,7 +54,7 @@ public final class OpposedHollowLedgerSpaceTest {
                 HELD_Y - 8, HELD_Y + 8, (float) HELD_X, (float) HELD_Y);
         var moving = constructor.newInstance(270, MOVING_X - 10, MOVING_X + 10,
                 MOVING_Y - 8, MOVING_Y + 8, (float) MOVING_X, (float) MOVING_Y);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("pairedOpposedLedgerSpace",
+        var proof = LedgerShaftOwnership.class.getDeclaredMethod("pairedOpposedLedgerSpace",
                 byte[].class, byte[].class, int.class, int.class, component, List.class,
                 float.class, float.class);
         proof.setAccessible(true);

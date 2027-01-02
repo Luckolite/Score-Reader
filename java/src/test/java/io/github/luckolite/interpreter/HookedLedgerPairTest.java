@@ -20,7 +20,7 @@ public class HookedLedgerPairTest {
     }
 
     private boolean hooked() {
-        return OmrScoreInterpreter.printedLedgerHook(ink, WIDTH, HEIGHT, 90, 110, 20);
+        return BassLedgerEvidence.printedLedgerHook(ink, WIDTH, HEIGHT, 90, 110, 20);
     }
 
     @Test public void requiresBothLedgersAndPartialThirdRail() {
@@ -45,7 +45,7 @@ public class HookedLedgerPairTest {
     }
 
     private boolean rail(byte[] raw) {
-        return OmrScoreInterpreter.fallingBassRail(ink, raw, WIDTH, HEIGHT, 50, 145, 52, 20);
+        return BassLedgerEvidence.fallingBassRail(ink, raw, WIDTH, HEIGHT, 50, 145, 52, 20);
     }
 
     @Test public void restNeedsTailAndClearPaperBesideIt() {
@@ -58,6 +58,6 @@ public class HookedLedgerPairTest {
     }
 
     private boolean rest() {
-        return OmrScoreInterpreter.raisedHookRest(ink, WIDTH, HEIGHT, 90, 110, 20);
+        return BassLedgerEvidence.raisedHookRest(ink, WIDTH, HEIGHT, 90, 110, 20);
     }
 }

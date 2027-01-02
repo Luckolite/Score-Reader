@@ -24,7 +24,7 @@ public class SplitPianoMaskTest {
     }
 
     private boolean flat() {
-        return OmrScoreInterpreter.splitBassFlatInk(labels, ink, W, H, 90, 92, 20);
+        return FragmentedHeadRecovery.splitBassFlatInk(labels, ink, W, H, 90, 92, 20);
     }
 
     @Test public void keySpineAndSeparateBowlAreBothRequired() {
@@ -44,7 +44,7 @@ public class SplitPianoMaskTest {
     }
 
     private boolean hook() {
-        return OmrScoreInterpreter.shortUpstemHookInk(ink, W, H, 90, 92, 20);
+        return FragmentedHeadRecovery.shortUpstemHookInk(ink, W, H, 90, 92, 20);
     }
 
     @Test public void shortThirdRailRequiresBothLongerRails() {

@@ -77,14 +77,14 @@ public class PrintedStaffOwnershipTest {
             rail(x - 17, x - 14, top + 2 * GAP + dy);
             rail(x - 5, x + 3, top + 2 * GAP + dy);
         }
-        assertFalse(OmrScoreInterpreter.clippedTrebleInk(gray, W, H, x, top, GAP));
+        assertFalse(PrintedClefChanges.clippedTrebleInk(gray, W, H, x, top, GAP));
         for (int dy = 4; dy < 10; dy++) {
             rail(x - 15, x - 11, top + 3 * GAP + dy);
             rail(x + 12, x + 16, top + 3 * GAP + dy);
         }
-        assertTrue(OmrScoreInterpreter.clippedTrebleInk(gray, W, H, x, top, GAP));
+        assertTrue(PrintedClefChanges.clippedTrebleInk(gray, W, H, x, top, GAP));
         Arrays.fill(gray, (top - GAP) * W, top * W, (byte) 255);
-        assertFalse(OmrScoreInterpreter.clippedTrebleInk(gray, W, H, x, top, GAP));
+        assertFalse(PrintedClefChanges.clippedTrebleInk(gray, W, H, x, top, GAP));
     }
 
     @Test public void aFilledUpperHeadNeedsAShaftAndEveryLedgerOnBothRasters() throws Exception {
@@ -101,7 +101,7 @@ public class PrintedStaffOwnershipTest {
         var head = ctor.newInstance(260, x - 11, x + 11, y - 8, y + 8, (float) x, (float) y);
         var staff = new OmrScoreInterpreter.Staff(160, 224, GAP);
         staff.count = 2;
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("pairedLedgerStack",
+        var check = UpperLedgerEvidence.class.getDeclaredMethod("pairedLedgerStack",
                 byte[].class, byte[].class, int.class, int.class, type,
                 OmrScoreInterpreter.Staff.class, OmrScoreInterpreter.Staff.class, List.class);
         check.setAccessible(true);

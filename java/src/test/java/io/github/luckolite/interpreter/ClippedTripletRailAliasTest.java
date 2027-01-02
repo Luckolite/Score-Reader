@@ -79,7 +79,7 @@ public final class ClippedTripletRailAliasTest {
         }
 
         boolean belongs(byte[] raw, byte[] semantic) throws Exception {
-            var proof = OmrScoreInterpreter.class.getDeclaredMethod(
+            var proof = BeamMaskEvidence.class.getDeclaredMethod(
                     "maskInsideOpeningRail", byte[].class, byte[].class, byte[].class,
                     int.class, int.class, component, PrintedBeamShafts.Shaft[].class, float.class);
             proof.setAccessible(true);

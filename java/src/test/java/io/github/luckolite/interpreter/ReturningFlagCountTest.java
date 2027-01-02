@@ -61,7 +61,7 @@ public class ReturningFlagCountTest {
         sc.setAccessible(true);
         var staff = sc.newInstance(down ? 75f : 5f, down ? 155f : 85f, 20f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

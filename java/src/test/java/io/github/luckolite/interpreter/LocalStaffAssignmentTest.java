@@ -21,10 +21,10 @@ public final class LocalStaffAssignmentTest {
             COMPONENT = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
             HEAD = COMPONENT.getDeclaredConstructors()[0];
             HEAD.setAccessible(true);
-            OWNER = OmrScoreInterpreter.class.getDeclaredMethod("staffForHead", byte[].class,
+            OWNER = StaffHeadAssignment.class.getDeclaredMethod("staffForHead", byte[].class,
                     byte[].class, int.class, int.class, List.class, COMPONENT);
             OWNER.setAccessible(true);
-            INNER = OmrScoreInterpreter.class.getDeclaredMethod("innerLedgerCount", byte[].class,
+            INNER = UpperLedgerChains.class.getDeclaredMethod("innerLedgerCount", byte[].class,
                     int.class, int.class, COMPONENT, OmrScoreInterpreter.Staff.class);
             INNER.setAccessible(true);
         } catch (ReflectiveOperationException e) {
@@ -161,7 +161,7 @@ public final class LocalStaffAssignmentTest {
         var second = new OmrScoreInterpreter.Staff(242, 290, 12);
         first.pitchSlope = second.pitchSlope = 77f / 600;
         var head = HEAD.newInstance(154, x-7, x+7, y-6, y+6, (float)x, (float)y);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("insideSlopingRow",
+        var proof = StaffHeadAssignment.class.getDeclaredMethod("insideSlopingRow",
                 byte[].class, int.class, int.class, COMPONENT, first.getClass(), first.getClass());
         proof.setAccessible(true);
         var image = new byte[w*h];

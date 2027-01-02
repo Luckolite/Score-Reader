@@ -39,7 +39,7 @@ public final class CompactRestArbitrationTest {
             det.add(dc.newInstance(e, h, 16f));
         }
         Method m =
-                o.getDeclaredMethod(
+                StemSlashEvidence.class.getDeclaredMethod(
                         "compactPrefixRestOwnership",
                         byte[].class,
                         byte[].class,

@@ -116,7 +116,7 @@ public class ProvedPhaseSystemTieTest {
             set(s2, "pitchGap", 10f);
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

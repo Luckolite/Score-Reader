@@ -63,7 +63,7 @@ public final class HeaderFlatHeadTest {
         }
 
         byte[] normalized() {
-            return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, M);
+            return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, M);
         }
 
         boolean headAt(int x) {
@@ -147,6 +147,6 @@ public final class HeaderFlatHeadTest {
         var p = new Page(true);
         p.flat(0, true);
         var once = p.normalized();
-        assertArrayEquals(once, OmrScoreInterpreter.normalizeHeaderSymbols(once, p.gray, W, H, M));
+        assertArrayEquals(once, HeaderSymbolCleanup.normalizeHeaderSymbols(once, p.gray, W, H, M));
     }
 }

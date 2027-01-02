@@ -51,13 +51,13 @@ public class CompactBeamedThirdsTest {
             if (secondRail)
                 for (int y = edge - 16; y <= edge - 11; y++) gray[y * WIDTH + x] = 20;
         }
-        Method find = OmrScoreInterpreter.class.getDeclaredMethod(
+        Method find = ComponentExtraction.class.getDeclaredMethod(
                 "findComponents", byte[].class, int.class, int.class, byte.class);
         find.setAccessible(true);
         List<?> masks = (List<?>) find.invoke(null, labels, WIDTH, HEIGHT, OmrMeasurePostProcessor.NOTEHEAD);
         assertEquals(1, masks.size());
         Object mask = masks.get(0);
-        Method split = OmrScoreInterpreter.class.getDeclaredMethod(
+        Method split = StackedHeadSplitting.class.getDeclaredMethod(
                 "splitJoinedChordAttacks", byte[].class, byte[].class, int.class, int.class,
                 mask.getClass(), OmrScoreInterpreter.Staff.class);
         split.setAccessible(true);

@@ -32,7 +32,7 @@ public class TwoLedgerDownstemTest {
                 float.class, float.class);
         ctor.setAccessible(true);
         var head = ctor.newInstance(306, X - 10, X + 10, Y - 9, Y + 9, (float) X, (float) Y);
-        var method = type.getDeclaredMethod("downstemTwoLedgerBassSpace", byte[].class, byte[].class,
+        var method = BassLedgerEvidence.class.getDeclaredMethod("downstemTwoLedgerBassSpace", byte[].class, byte[].class,
                 int.class, int.class, component, float.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, raw, W, H, head, (float) TOP, (float) GAP);

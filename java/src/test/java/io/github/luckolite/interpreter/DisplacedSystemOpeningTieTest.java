@@ -53,7 +53,7 @@ public final class DisplacedSystemOpeningTieTest {
         var original=List.of(detected(a,650,168),detected(opening,180,y),detected(b,262,380));
         var staffs=List.of(PrintedSystemTieFrameTest.make("Staff",88f,152f,16f),
                 PrintedSystemTieFrameTest.make("Staff",300f,364f,16f));
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("markTieContinuations",
+        var method=TieContinuationAnalysis.class.getDeclaredMethod("markTieContinuations",
                 byte[].class,byte[].class,int.class,int.class,List.class,List.class);
         method.setAccessible(true);
         var results=new ArrayList<ScoreNoteEvent>();

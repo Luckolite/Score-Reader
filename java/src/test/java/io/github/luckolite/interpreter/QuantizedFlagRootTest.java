@@ -12,7 +12,7 @@ public class QuantizedFlagRootTest extends PaleFlagRootTest {
         c.setAccessible(true);
         var head = c.newInstance(180, 90, 110, 144, 156, 100f, 150f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StemAttachmentEvidence.class.getDeclaredMethod(
                         "rootedPaleFlag",
                         byte[].class,
                         byte[].class,

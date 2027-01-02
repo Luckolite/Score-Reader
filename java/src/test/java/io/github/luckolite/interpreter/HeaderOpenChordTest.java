@@ -43,7 +43,7 @@ public class HeaderOpenChordTest {
         c.setAccessible(true);
         Object staff = c.newInstance(80f, 160f, 20f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                HeaderMeterInk.class.getDeclaredMethod(
                         "isHeaderMeterDigit",
                         byte[].class,
                         byte[].class,
@@ -96,7 +96,7 @@ public class HeaderOpenChordTest {
         var lower = component(87, 113, 110, 130, 400);
         var parent = component(81, 113, 90, 130, 800);
         var staff = new OmrScoreInterpreter.Staff(40, 120, 20);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("opposedStemMeterStack",
+        var method = PrintedTremoloOwnership.class.getDeclaredMethod("opposedStemMeterStack",
                 byte[].class, byte[].class, int.class, int.class, parent.getClass(), List.class,
                 List.class, Map.class);
         method.setAccessible(true);

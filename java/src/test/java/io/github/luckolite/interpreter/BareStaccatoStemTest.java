@@ -20,7 +20,7 @@ public class BareStaccatoStemTest {
     }
 
     private boolean bare() {
-        return OmrScoreInterpreter.bareStaccatoTip(ink,w,h,40,80,gap,145);
+        return BeamCountEvidence.bareStaccatoTip(ink,w,h,40,80,gap,145);
     }
 
     @Test public void needsDetachedMarkAndNoRail() {
@@ -43,7 +43,7 @@ public class BareStaccatoStemTest {
     }
 
     private boolean beamed() {
-        return OmrScoreInterpreter.downBeamInk(ink,w,h,40,76,40,80,gap);
+        return FilledHeadContours.downBeamInk(ink,w,h,40,76,40,80,gap);
     }
 
     @Test public void sharedRailToleratesSmallDropout() {
@@ -61,7 +61,7 @@ public class BareStaccatoStemTest {
     }
 
     private boolean headDot() {
-        return OmrScoreInterpreter.headCenteredTip(ink,w,h,40,80,47,gap,145);
+        return BeamCountEvidence.headCenteredTip(ink,w,h,40,80,47,gap,145);
     }
 
     @Test public void detachedDotCanCenterOnTheHead() {
@@ -79,7 +79,7 @@ public class BareStaccatoStemTest {
     }
 
     private boolean shortBridge() {
-        return OmrScoreInterpreter.shortDownBeamInk(ink,w,h,40,76,40,80,gap);
+        return ChordBeamSupport.shortDownBeamInk(ink,w,h,40,76,40,80,gap);
     }
 
     @Test public void railMustConnectBothShafts() {

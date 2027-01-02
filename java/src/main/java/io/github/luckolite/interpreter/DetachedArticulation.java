@@ -39,7 +39,7 @@ final class DetachedArticulation {
                 || kept.stemDirection() == 0 || kept.tiedFromPrevious() || kept.crossStaffBeam()) return false;
         if (kept.beamCount() != 1 || kept.augmentationDots() != 0) return false;
         var stem = PairedTremoloInk.stem(raw, width, height, a.x(), a.y(), a.gap(), kept.stemDirection(), 176);
-        if (stem == null || !OmrScoreInterpreter.printedFlag(raw, width, height, stem, a.gap(),
+        if (stem == null || !FloatingTremoloPairs.printedFlag(raw, width, height, stem, a.gap(),
                 kept.stemDirection() > 0)) return false;
         // A second angle touching the shaft can disappear into the flag component.
         // Beyond the last staff line a single hook has only one band at its neck.

@@ -47,6 +47,6 @@ public class CompressedStaffPitchTest {
 
     private SelectedMeasureOrigins.PhysicalMember select(List<OmrScoreInterpreter.Staff> decoded,
             List<List<SelectedMeasureOrigins.PhysicalMember>> physical) {
-        return OmrScoreInterpreter.compressedOrigin(staff, decoded, physical, 360);
+        return RegionalPitchFrames.compressedOrigin(staff, decoded, physical, 360);
     }
 }

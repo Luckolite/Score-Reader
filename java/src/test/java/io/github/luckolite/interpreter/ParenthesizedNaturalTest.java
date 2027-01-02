@@ -53,7 +53,7 @@ public final class ParenthesizedNaturalTest {
         bbox.setAccessible(true);
         var wrapper = accidental.getDeclaredConstructor(component, byte.class);
         wrapper.setAccessible(true);
-        var enclosed = decoder.getDeclaredMethod("enclosedNaturalPitch",
+        var enclosed = WrittenAccidentalSelection.class.getDeclaredMethod("enclosedNaturalPitch",
                 byte[].class, byte[].class, int.class, accidental, float.class);
         enclosed.setAccessible(true);
         Object glyph = wrapper.newInstance(bbox.newInstance(390, 13, 37, 22, 74, 25f, 48f), (byte) INK);

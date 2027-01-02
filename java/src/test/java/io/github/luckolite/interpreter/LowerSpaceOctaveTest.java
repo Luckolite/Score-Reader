@@ -24,7 +24,7 @@ public class LowerSpaceOctaveTest {
     }
 
     private boolean supported() {
-        return OmrScoreInterpreter.lowerOctaveInk(ink, W, H, 40, 75, 46, 40);
+        return NarrowStackRecovery.lowerOctaveInk(ink, W, H, 40, 75, 46, 40);
     }
 
     @Test public void inclinedOctaveNeedsBothShortRulesAndAnAttachedShaft() {

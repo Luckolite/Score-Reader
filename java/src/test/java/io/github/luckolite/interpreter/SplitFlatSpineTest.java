@@ -50,7 +50,7 @@ public class SplitFlatSpineTest {
                         Math.round(headY + 6),
                         61f,
                         headY);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ChordAccidentalEvidence.class.getDeclaredMethods())
             if (m.getName().equals("rawFlatFromBowl")) {
                 m.setAccessible(true);
                 return (boolean)

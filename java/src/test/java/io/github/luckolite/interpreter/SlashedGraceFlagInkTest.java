@@ -178,7 +178,7 @@ public class SlashedGraceFlagInkTest {
         cs.setAccessible(true);
         Object staff = cs.newInstance(56f, 120f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,
@@ -333,7 +333,7 @@ public class SlashedGraceFlagInkTest {
         detected.setAccessible(true);
         Object grace = detected.newInstance(event, head.newInstance(80, 91, 101, 120 - halfHeight, 120 + halfHeight, 96f, 120f), 16f);
         var events = new ArrayList<>(List.of(event));
-        var retain = OmrScoreInterpreter.class.getDeclaredMethod("retainPrintedGraceSlashes",
+        var retain = GraceNoteOwnership.class.getDeclaredMethod("retainPrintedGraceSlashes",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class);
         retain.setAccessible(true);
         retain.invoke(null, prepared, source, W, H, List.of(grace), events);
@@ -379,7 +379,7 @@ public class SlashedGraceFlagInkTest {
                 detected.newInstance(other, head.newInstance(220, 119, 136, 80, 96, 128f, 88f), 16f),
                 detected.newInstance(unison, head.newInstance(220, 120, 137, 112, 128, 129f, 120f), 16f)));
         var events = new ArrayList<>(List.of(prefix, other, unison));
-        var mark = OmrScoreInterpreter.class.getDeclaredMethod("markOpeningGraceSlurs",
+        var mark = LedgerSpaceOwnership.class.getDeclaredMethod("markOpeningGraceSlurs",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, java.util.Set.class);
         mark.setAccessible(true);
         var upstems = new java.util.HashSet<>();

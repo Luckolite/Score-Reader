@@ -91,13 +91,13 @@ public class QuantizedGracePairBeamTest {
         Object detected = dc.newInstance(event, head, 15f);
         try {
             var m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    GraceNoteOwnership.class.getDeclaredMethod(
                             "reducedPairedGrace", dc.getDeclaringClass(), boolean.class);
             m.setAccessible(true);
             return (boolean) m.invoke(null, detected, existingGracePair);
         } catch (NoSuchMethodException priorSignature) {
             var m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    GraceNoteOwnership.class.getDeclaredMethod(
                             "reducedPairedGrace", dc.getDeclaringClass());
             m.setAccessible(true);
             return (boolean) m.invoke(null, detected);

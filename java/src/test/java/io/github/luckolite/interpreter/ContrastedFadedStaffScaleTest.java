@@ -36,7 +36,7 @@ public class ContrastedFadedStaffScaleTest {
         phase.setBoolean(target, established);
         staffs.add(target);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "calibrateContrastedFadedStaffs",
                         byte[].class,
                         int.class,

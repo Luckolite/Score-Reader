@@ -44,7 +44,7 @@ public final class StaffJoinedFlatSourceTest {
         var originalRole = role.newInstance(glyph, OmrMeasurePostProcessor.CLEF_OR_KEY);
         var joinedRole = role.newInstance(joined, (byte) 0);
         var source =
-                omr.getDeclaredMethod(
+                AccidentalOwnership.class.getDeclaredMethod(
                         "staffJoinedFlatSource",
                         byte[].class,
                         byte[].class,

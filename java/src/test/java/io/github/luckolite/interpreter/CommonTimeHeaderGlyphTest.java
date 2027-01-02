@@ -44,7 +44,7 @@ public class CommonTimeHeaderGlyphTest {
         frame.setAccessible(true);
         var witness = mark.getDeclaredConstructor(staff, int.class, int.class);
         witness.setAccessible(true);
-        var read = host.getDeclaredMethod("openingCommonTimeAlongside", byte[].class, byte[].class,
+        var read = HeaderMeterInk.class.getDeclaredMethod("openingCommonTimeAlongside", byte[].class, byte[].class,
                 int.class, int.class, staff, mark);
         read.setAccessible(true);
         var upper = frame.newInstance(80f, 144f, 16f);

@@ -123,7 +123,7 @@ public class VerifiedRegionalTieAlignmentTest {
         Arrays.fill(gray, (byte) 255);
         Method m =
                 regional
-                        ? OmrScoreInterpreter.class.getDeclaredMethod(
+                        ? SystemTieEvidence.class.getDeclaredMethod(
                                 "previousSamePitch",
                                 List.class,
                                 int.class,
@@ -132,7 +132,7 @@ public class VerifiedRegionalTieAlignmentTest {
                                 byte[].class,
                                 int.class,
                                 List.class)
-                        : OmrScoreInterpreter.class.getDeclaredMethod(
+                        : SystemTieEvidence.class.getDeclaredMethod(
                                 "previousSamePitch",
                                 List.class,
                                 int.class,
@@ -160,7 +160,7 @@ public class VerifiedRegionalTieAlignmentTest {
         byte[] labels = new byte[W * H], gray = new byte[W * H];
         Arrays.fill(gray, (byte) 255);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

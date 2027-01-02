@@ -35,7 +35,7 @@ public class InteriorPhotoStaffScaleTest {
         for (int top : new int[] {80, 280, 420, 620, 820})
             m.add(new MeasureRegion(.03f, .97f, (top - 25f) / H, (top + 100f) / H));
         var f =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         f.setAccessible(true);
         return ((List<?>) f.invoke(null, p[0], p[1], W, H, m)).size();

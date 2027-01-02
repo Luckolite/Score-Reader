@@ -38,7 +38,7 @@ public class NaturalSpineContinuityTest {
         var ctor = candidate.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isNaturalGlyph",
                         byte[].class,
                         int.class,

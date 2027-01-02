@@ -59,7 +59,7 @@ public class PrintedBarlineDotEndpointTest {
         heads.add(h);
         if (shaftHead) heads.add(head(101, 115, 118, 131, 108, 124));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         h.getClass(),

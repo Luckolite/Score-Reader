@@ -488,7 +488,7 @@ final class PrintedQuarterDyadAccidentals {
             for (int b = Math.max(a + Math.round(gap * .55f), Math.round(x - gap * 2.35f));
                     b <= Math.min(right, a + Math.round(gap * 1.06f));
                     b++) {
-                if (OmrScoreInterpreter.provesNaturalMeterInk(
+                if (AccidentalPitchCenters.provesNaturalMeterInk(
                         semantic, w, h, a, b, y, gap, staffTop))
                     matches.add(
                             new Ink(

@@ -29,7 +29,7 @@ public class IntermediateFadedDotTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(180, 90, 110, 73, 87, 100f, 80f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         hc,

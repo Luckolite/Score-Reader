@@ -139,7 +139,7 @@ public class FlagStemArticulationOwnershipTest {
                 }
         int[] body = points.stream().mapToInt(Integer::intValue).toArray();
         assertFalse(
-                OmrScoreInterpreter.flagStemOwnsDot(r.labels, r.gray, W, H, X, r.head, G, body));
+                StemAttachmentEvidence.flagStemOwnsDot(r.labels, r.gray, W, H, X, r.head, G, body));
         assertEquals(NoteArticulation.STACCATO, marks(r));
     }
 }

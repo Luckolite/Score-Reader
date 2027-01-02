@@ -24,7 +24,7 @@ public class OverlappingAccidentalBoxesTest {
 
     Object original() throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         m.setAccessible(true);
         Object component = ((List<?>) m.invoke(null, labels, W, H, (byte) 3)).get(0);
@@ -37,7 +37,7 @@ public class OverlappingAccidentalBoxesTest {
 
     boolean natural(Object candidate) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isNaturalGlyph",
                         byte[].class,
                         int.class,
@@ -93,7 +93,7 @@ public class OverlappingAccidentalBoxesTest {
         Object flat = original();
         natural(70, 3);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isFlatGlyph",
                         byte[].class,
                         int.class,
@@ -118,7 +118,7 @@ public class OverlappingAccidentalBoxesTest {
         cc.setAccessible(true);
         Object head = cc.newInstance(180, 85, 105, 44, 60, 95f, 52f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalRailEvidence.class.getDeclaredMethod(
                         "rawNaturalFromCrossbars",
                         byte[].class,
                         int.class,
@@ -150,7 +150,7 @@ public class OverlappingAccidentalBoxesTest {
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object head = ctor.newInstance(225, 78, 92, 55, 67, 85f, 61f);
-        var choose = OmrScoreInterpreter.class.getDeclaredMethod("chooseWrittenAccidental",
+        var choose = AccidentalOwnership.class.getDeclaredMethod("chooseWrittenAccidental",
                 byte[].class, int.class, int.class, List.class, component, float.class, List.class, byte[].class);
         choose.setAccessible(true);
         for (float gap : new float[]{12, 13, 14}) {

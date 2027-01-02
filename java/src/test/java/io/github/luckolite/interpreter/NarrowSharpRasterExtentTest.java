@@ -57,7 +57,7 @@ public class NarrowSharpRasterExtentTest {
     boolean recognized(Drawing d, float gap) throws Exception {
         var ac = Class.forName(OmrScoreInterpreter.class.getName() + "$AccidentalCandidate");
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isSharpGlyph", byte[].class, int.class, int.class, ac, float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, d.labels, W, H, candidate(d), gap);
@@ -66,7 +66,7 @@ public class NarrowSharpRasterExtentTest {
     int selected(Drawing d, float gap) throws Exception {
         var co = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ChordAccidentalEvidence.class.getDeclaredMethod(
                         "detectWrittenAccidental",
                         byte[].class,
                         int.class,

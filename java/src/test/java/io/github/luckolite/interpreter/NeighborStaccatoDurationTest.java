@@ -40,7 +40,7 @@ public final class NeighborStaccatoDurationTest {
                 constructor.newInstance(
                         13, dotX - 2, dotX + 2, dotY - 2, dotY + 2, (float) dotX, (float) dotY);
         Method count =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         component,

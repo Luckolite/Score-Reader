@@ -49,7 +49,7 @@ public class MixedLocalSharpSeedTest {
                         Math.round(headY + 6),
                         63f,
                         headY);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : DoubleSharpEvidence.class.getDeclaredMethods())
             if (m.getName().equals("rawSharpFromSeed")) {
                 m.setAccessible(true);
                 return (boolean) m.invoke(null, gray, 100, 100, List.of(seed), head, 16f);
@@ -98,7 +98,7 @@ public class MixedLocalSharpSeedTest {
                         make("Component", 340, 30, 45, 5, 94, 36f, 50f),
                         (byte) 0);
         Object head = make("Component", 100, 55, 71, 44, 56, 63f, 50f);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : DoubleSharpEvidence.class.getDeclaredMethods())
             if (m.getName().equals("rawSharpFromSeed")) {
                 m.setAccessible(true);
                 assertFalse(
@@ -119,7 +119,7 @@ public class MixedLocalSharpSeedTest {
                         (byte) 3);
         Object head = make("Component", 100, 55, 71, 44, 56, 63f, 50f);
         boolean sawLegacy = false, sawComplete = false;
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods()) {
+        for (var m : DoubleSharpEvidence.class.getDeclaredMethods()) {
             if (m.getName().equals("rawSharpFromSeed")) {
                 m.setAccessible(true);
                 assertTrue((boolean) m.invoke(null, gray, 100, 100, List.of(crop), head, 16f));

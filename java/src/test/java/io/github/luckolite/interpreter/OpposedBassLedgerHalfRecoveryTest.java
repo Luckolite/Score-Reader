@@ -44,7 +44,7 @@ public final class OpposedBassLedgerHalfRecoveryTest {
         constructor.setAccessible(true);
         var quarter = constructor.newInstance(300, 114, 134, 143, 159, (float) FILLED_X, (float) UPPER_Y);
         var half = constructor.newInstance(190, 135, 153, 166, 182, (float) HELD_X, (float) LOWER_Y);
-        var recovery = OmrScoreInterpreter.class.getDeclaredMethod("recoverOpposedBassLedgerHalf",
+        var recovery = HollowChordRecovery.class.getDeclaredMethod("recoverOpposedBassLedgerHalf",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, List.class, List.class, Map.class);
         recovery.setAccessible(true);

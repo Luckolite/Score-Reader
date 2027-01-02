@@ -94,7 +94,7 @@ final class ClosedHarmonicQuarterCadence {
             lastX = x;
         }
         // A sharp of the lower-ledger touch can extend just beyond the standard accidental pocket.
-        boolean ledgerSharp = heads.size() == 1 && OmrScoreInterpreter.printedTerminalDyadSharp(
+        boolean ledgerSharp = heads.size() == 1 && DoubleSharpEvidence.printedTerminalDyadSharp(
                 ink, width, height, lastX, staff.bottom() + gap, gap, false);
         float firstInk = ledgerSharp ? firstX - gap * .15f : firstX;
         return !budget.refused() && firstX - open >= gap * 1.60f && end - lastX >= gap * 2.0f

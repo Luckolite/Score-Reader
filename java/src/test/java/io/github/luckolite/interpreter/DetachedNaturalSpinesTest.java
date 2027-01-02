@@ -24,7 +24,7 @@ public class DetachedNaturalSpinesTest {
         var top = candidate.newInstance(make.newInstance(39,117,119,69,82,118f,75.5f),(byte)3);
         var bottom = candidate.newInstance(make.newInstance(39,122,124,118,130,123f,124f),(byte)3);
         var glyphs = List.of(top,body,bottom);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("naturalWithDetachedSpines",
+        var proof = NaturalSignEvidence.class.getDeclaredMethod("naturalWithDetachedSpines",
                 byte[].class,byte[].class,int.class,int.class,component,List.class,List.class,float.class);
         proof.setAccessible(true);
         byte[] original = sign(228,105), prepared = sign(246,76);

@@ -12,7 +12,7 @@ public class SecondLowerLedgerOwnerOriginalTest {
     static final int W = 420, H = 320;
 
     static Object call(String name, Object... args) throws Exception {
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : UpperLedgerChains.class.getDeclaredMethods())
             if (m.getName().equals(name) && m.getParameterCount() == args.length) {
                 try {
                     m.setAccessible(true);

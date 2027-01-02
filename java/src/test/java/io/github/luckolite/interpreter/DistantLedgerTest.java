@@ -25,7 +25,7 @@ public final class DistantLedgerTest {
     }
 
     private static boolean found(byte[] ink, int count) {
-        return OmrScoreInterpreter.distantUpperLine(ink, WIDTH, HEIGHT, 50, 26,
+        return LedgerPitchCorrection.distantUpperLine(ink, WIDTH, HEIGHT, 50, 26,
                 26 + 11 * count + 4 * 11.6f, 11.6f, 7 + 2 * count);
     }
 

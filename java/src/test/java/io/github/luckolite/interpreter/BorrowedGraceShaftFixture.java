@@ -46,7 +46,7 @@ public class BorrowedGraceShaftFixture {
         sc.setAccessible(true);
         var staff = sc.newInstance(70f, 150f, 20f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "reducedPairBorrowedShaftHeads",
                         byte[].class,
                         int.class,

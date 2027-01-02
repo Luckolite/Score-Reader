@@ -33,7 +33,7 @@ public final class CompressedStaffEdgeAliasTest {
                 constructor.newInstance(54, 130, 19),
                 constructor.newInstance(aliasTop, aliasTop + 24, 6),
                 constructor.newInstance(220, 296, 19)));
-        var cleanup = OmrScoreInterpreter.class.getDeclaredMethod(
+        var cleanup = PrintedStaffDiscovery.class.getDeclaredMethod(
                 "removeCompressedOverlappingStaffAliases", List.class, byte[].class,
                 int.class, int.class);
         cleanup.setAccessible(true);
@@ -98,7 +98,7 @@ public final class CompressedStaffEdgeAliasTest {
                 constructor.newInstance(209, 233, 6),
                 curved,
                 constructor.newInstance(299, 323, 6)));
-        var cleanup = OmrScoreInterpreter.class.getDeclaredMethod("removeCompressedOverlappingStaffAliases",
+        var cleanup = PrintedStaffDiscovery.class.getDeclaredMethod("removeCompressedOverlappingStaffAliases",
                 List.class, byte[].class, int.class, int.class);
         cleanup.setAccessible(true);
         cleanup.invoke(null, staffs, gray, WIDTH, HEIGHT);

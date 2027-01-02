@@ -81,7 +81,7 @@ public class HollowLedgerThirdTest {
         var lower = new OmrScoreInterpreter.Staff(210, 282, GAP);
         lower.index = 1;
         upper.count = lower.count = 2;
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverHollowLedgerThirds",
+        var method = HollowChordRecovery.class.getDeclaredMethod("recoverHollowLedgerThirds",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, List.class);
         method.setAccessible(true);
@@ -126,7 +126,7 @@ public class HollowLedgerThirdTest {
             var head = ctor.newInstance(260, X - 10, X + 10, y - 9, y + 9, (float) X, (float) y);
             printed.add(make.newInstance(notes.get(printed.size()), head, (float) GAP));
         }
-        var repair = OmrScoreInterpreter.class.getDeclaredMethod("restoreOpposedHollowValues",
+        var repair = LedgerSpaceOwnership.class.getDeclaredMethod("restoreOpposedHollowValues",
                 List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         repair.setAccessible(true);
         repair.invoke(null, printed, notes, ink, raw, WIDTH, HEIGHT);

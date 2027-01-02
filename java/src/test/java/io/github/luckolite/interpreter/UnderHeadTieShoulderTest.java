@@ -58,7 +58,7 @@ public class UnderHeadTieShoulderTest {
             }
         }
         var mark =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasTieArc",
                         byte[].class,
                         byte[].class,

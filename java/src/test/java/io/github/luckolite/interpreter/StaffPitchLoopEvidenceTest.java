@@ -101,12 +101,12 @@ public final class StaffPitchLoopEvidenceTest {
                 labels[row * WIDTH + x] = OmrMeasurePostProcessor.STAFF;
                 gray[row * WIDTH + x] = 19;
             }
-        assertNotNull(OmrScoreInterpreter.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
+        assertNotNull(StaffHeadAssignment.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
                 80, 92, 73, 87, owner));
-        assertNull(OmrScoreInterpreter.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
+        assertNull(StaffHeadAssignment.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
                 80, 80, 73, 87, owner));
         Arrays.fill(labels, (byte) 0);
-        assertNull(OmrScoreInterpreter.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
+        assertNull(StaffHeadAssignment.tiltedRuleOwner(labels, gray, gray.clone(), WIDTH, HEIGHT,
                 80, 92, 73, 87, owner));
     }
 }

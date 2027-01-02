@@ -51,7 +51,7 @@ public class BrightRuleTremoloOwnershipTest {
                         200f,
                         flip ? H - 1 - 80f : 80f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TremoloStrokeEvidence.class.getDeclaredMethod(
                         "tremoloStrokeCounts",
                         byte[].class,
                         int.class,

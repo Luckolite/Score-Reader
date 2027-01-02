@@ -1062,12 +1062,12 @@ final class RepeatedBeamedTriplets {
                     || end.staffStep() != last.staffStep()
                     || run.stream().anyMatch(i -> !ordinaryBassEighth(notes.get(i), 1))) continue;
             float rx = bassPageX(mask, bar, width), ry = mask.pageY() * height;
-            if (!OmrScoreInterpreter.opposedQuarterInk(gray, raw, width, height, rx, ry, gap)) continue;
+            if (!LedgerPitchCorrection.opposedQuarterInk(gray, raw, width, height, rx, ry, gap)) continue;
             float tx = finalNote ? bassPageX(notes.get(down.get(2)), bar, width)
                     : existing.isEmpty() ? -1 : (bar.left() + existing.get(0).positionInMeasure()
                             * (bar.right() - bar.left())) * width;
             float ty = finalNote ? end.pageY() * height + .5f * gap : ry;
-            if (!OmrScoreInterpreter.opposedQuarterInk(gray, raw, width, height, tx, ty, gap)) continue;
+            if (!LedgerPitchCorrection.opposedQuarterInk(gray, raw, width, height, tx, ty, gap)) continue;
             float[] xs = new float[3], ys = new float[3];
             for (int i = 0; i < 3; i++) {
                 xs[i] = bassPageX(notes.get(run.get(i)), bar, width);
@@ -2035,7 +2035,7 @@ final class RepeatedBeamedTriplets {
         if (left.left() - flank < 0 || left.left() + flank >= width || right.left() <= left.left()
                 || Math.min(headward, railward) < 0 || Math.max(headward, railward) >= height
                 || (railward - headward) * direction < gap
-                || !OmrScoreInterpreter.bassShaftContrast(gray, raw, width, left.left(),
+                || !BassDyadRecovery.bassShaftContrast(gray, raw, width, left.left(),
                         Math.min(headward, railward), Math.max(headward, railward), flank, true, .74f, gap * .34f))
             return false;
         return WrappedEighthTriplets.matchesBeamRails(gray, width, height, left, right, gap, 1)

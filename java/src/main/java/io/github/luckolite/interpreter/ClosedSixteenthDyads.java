@@ -612,13 +612,13 @@ final class ClosedSixteenthDyads {
         for (var pixels : List.of(ink, original)) {
             var lower = closing.bottom;
             var upper = closing.top;
-            if (!OmrScoreInterpreter.provesBoundedNaturalInk(pixels.raw, pixels.width, pixels.height,
+            if (!DoubleSharpEvidence.provesBoundedNaturalInk(pixels.raw, pixels.width, pixels.height,
                         lower.x, lower.y, gap, Math.round(lower.x - 3.75f * gap),
                         Math.round(lower.x - 3.02f * gap))
-                    || !OmrScoreInterpreter.provesBoundedNaturalInk(pixels.raw, pixels.width, pixels.height,
+                    || !DoubleSharpEvidence.provesBoundedNaturalInk(pixels.raw, pixels.width, pixels.height,
                         upper.x, upper.y, gap, Math.round(upper.x - 2.72f * gap),
                         Math.round(upper.x - 1.98f * gap))
-                    || !OmrScoreInterpreter.provesBoundedSharpInk(pixels.raw, pixels.width, pixels.height,
+                    || !PrintedClefChanges.provesBoundedSharpInk(pixels.raw, pixels.width, pixels.height,
                         upper.x, upper.y, gap, Math.round(upper.x - 1.68f * gap),
                         Math.round(upper.x - .76f * gap))) return;
         }
@@ -657,9 +657,9 @@ final class ClosedSixteenthDyads {
         int first = Math.round(rightRules[0] - 4 * rightRules[1]);
         // Allow one pixel for the upper edge of the antialiased staff rule.
         for (int line = first - 1; line <= first; line++) {
-            if (OmrScoreInterpreter.provesNaturalMeterInk(ink.raw, ink.width, ink.height,
+            if (AccidentalPitchCenters.provesNaturalMeterInk(ink.raw, ink.width, ink.height,
                         left, split - 3, after.bottom.y, gap, line)
-                    && OmrScoreInterpreter.provesNaturalMeterInk(ink.raw, ink.width, ink.height,
+                    && AccidentalPitchCenters.provesNaturalMeterInk(ink.raw, ink.width, ink.height,
                         split, literalEnd, after.top.y, gap, line)) return true;
         }
         return false;
@@ -1962,7 +1962,7 @@ final class ClosedSixteenthDyads {
 
     private static boolean provesIsolatedLowerNatural(Ink plane, Head lower, float gap) {
         int left = Math.round(lower.x - 1.55f * gap);
-        return OmrScoreInterpreter.provesBoundedNaturalInk(plane.raw, plane.width, plane.height,
+        return DoubleSharpEvidence.provesBoundedNaturalInk(plane.raw, plane.width, plane.height,
                 lower.x, lower.y, gap, left, left + Math.round(.74f * gap));
     }
 
@@ -1970,9 +1970,9 @@ final class ClosedSixteenthDyads {
         int sharp = Math.round(lower.x - 2.27f * gap), natural = Math.round(upper.x - 1.47f * gap);
         int span = Math.round(.74f * gap);
         return sharp + span <= natural
-                && OmrScoreInterpreter.provesBoundedSharpInk(plane.raw, plane.width, plane.height,
+                && PrintedClefChanges.provesBoundedSharpInk(plane.raw, plane.width, plane.height,
                         lower.x, lower.y, gap, sharp, sharp + span)
-                && OmrScoreInterpreter.provesBoundedNaturalInk(plane.raw, plane.width, plane.height,
+                && DoubleSharpEvidence.provesBoundedNaturalInk(plane.raw, plane.width, plane.height,
                         upper.x, upper.y, gap, natural, natural + span);
     }
 
@@ -2045,7 +2045,7 @@ final class ClosedSixteenthDyads {
 
     private static boolean provedNaturalAndFlat(Ink plane, Head upper, Head lower, float gap) {
         int spine = Math.round(lower.x - 2.22f * gap);
-        return OmrScoreInterpreter.provesBoundedNaturalInk(plane.raw, plane.width, plane.height,
+        return DoubleSharpEvidence.provesBoundedNaturalInk(plane.raw, plane.width, plane.height,
                         lower.x, lower.y, gap, spine, spine + Math.round(.74f * gap))
                 && BeamedFlatBarline.flatAt(plane.raw, plane.width, plane.height,
                         Math.round(upper.x - 1.38f * gap), upper.y, gap);
@@ -2053,9 +2053,9 @@ final class ClosedSixteenthDyads {
 
     private static boolean provedLowerNaturalOnly(Ink plane, Head upper, Head lower, float gap) {
         int spine = Math.round(lower.x - 1.51f * gap);
-        return OmrScoreInterpreter.provesBoundedNaturalInk(plane.raw, plane.width, plane.height,
+        return DoubleSharpEvidence.provesBoundedNaturalInk(plane.raw, plane.width, plane.height,
                         lower.x, lower.y, gap, spine, spine + Math.round(.74f * gap))
-                && !OmrScoreInterpreter.provesBoundedSharpInk(plane.raw, plane.width, plane.height,
+                && !PrintedClefChanges.provesBoundedSharpInk(plane.raw, plane.width, plane.height,
                         upper.x, upper.y, gap, Math.round(upper.x - 2.0f * gap), Math.round(upper.x - .60f * gap));
     }
 
@@ -2284,7 +2284,7 @@ final class ClosedSixteenthDyads {
                 if (Math.abs(step - expected) > .32f) return false;
             }
         }
-        return OmrScoreInterpreter.provesBoundedNaturalInk(ink.raw, ink.width, ink.height,
+        return DoubleSharpEvidence.provesBoundedNaturalInk(ink.raw, ink.width, ink.height,
                         moved.x, moved.y, gap, Math.round(moved.x - 1.9f * gap),
                         Math.round(moved.x - .58f * gap))
                 && printedFourRailGroups(ink, regions, measure, pairs, columns,
@@ -5399,7 +5399,7 @@ final class ClosedSixteenthDyads {
                 || before.bottom.note.stemDirection() != 1 || next.bottom.note.stemDirection() != 1
                 || next.bottom.note.augmentationDots() != 0)
             return false;
-        if (!OmrScoreInterpreter.centerOwnedLowerStaccato(ink.raw, ink.width, ink.height,
+        if (!DetachedDotEvidence.centerOwnedLowerStaccato(ink.raw, ink.width, ink.height,
                 next.bottom.x, next.bottom.y, gap, .99f, 1.39f, .66))
             return false;
         if (hasSeparateAugmentation(ink, before, next, gap, sixths)) return false;
@@ -5695,7 +5695,7 @@ final class ClosedSixteenthDyads {
                 && (next.top.note.articulations() & portato) == portato
                 && (next.bottom.note.articulations() & portato) == portato
                 && !hasSeparateAugmentation(ink, before, next, gap, false)
-                && OmrScoreInterpreter.ownsAbovePortato(ink.raw, ink.width, ink.height, next.top.x, next.top.y, gap);
+                && AugmentationDotCount.ownsAbovePortato(ink.raw, ink.width, ink.height, next.top.x, next.top.y, gap);
     }
 
     private static boolean ownLedgerEnd(Ink ink, Head head, WrappedTripletDotInk.Center core, float gap) {
@@ -6490,11 +6490,11 @@ final class ClosedSixteenthDyads {
 
     private static boolean stackedSharpCancellation(byte[] plane,int w,int h,Head low,Head high,float gap) {
         float x=low.x;
-        return OmrScoreInterpreter.provesBoundedNaturalInk(plane,w,h,x,low.y,gap,
+        return DoubleSharpEvidence.provesBoundedNaturalInk(plane,w,h,x,low.y,gap,
                     Math.round(x-4.12f*gap),Math.round(x-3.05f*gap))
-                && OmrScoreInterpreter.provesBoundedSharpInk(plane,w,h,x,low.y,gap,
+                && PrintedClefChanges.provesBoundedSharpInk(plane,w,h,x,low.y,gap,
                     Math.round(x-2.94f*gap),Math.round(x-1.81f*gap))
-                && OmrScoreInterpreter.provesBoundedNaturalInk(plane,w,h,high.x,high.y,gap,
+                && DoubleSharpEvidence.provesBoundedNaturalInk(plane,w,h,high.x,high.y,gap,
                     Math.round(high.x-1.75f*gap),Math.round(high.x-.68f*gap));
     }
 

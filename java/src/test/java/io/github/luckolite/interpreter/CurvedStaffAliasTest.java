@@ -34,7 +34,7 @@ public final class CurvedStaffAliasTest {
             var bass = new OmrScoreInterpreter.Staff(300, 340, gap);
             bass.count = 3;
             var staffs = new java.util.ArrayList<>(java.util.List.of(projection, upper, bass));
-            OmrScoreInterpreter.resolveCurvedStaffAliases(staffs, measures, original, width, height);
+            PrintedStaffDiscovery.resolveCurvedStaffAliases(staffs, measures, original, width, height);
             if (independent) {
                 assertEquals(java.util.List.of(projection, upper, bass), staffs);
             } else {

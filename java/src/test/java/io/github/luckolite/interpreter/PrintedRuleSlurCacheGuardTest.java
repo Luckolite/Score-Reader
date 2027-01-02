@@ -17,7 +17,7 @@ public class PrintedRuleSlurCacheGuardTest {
         byte[] gray = new byte[200 * 200], labels = new byte[gray.length];
         Arrays.fill(gray, (byte) 255);
         var method =
-                type.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "crossesPrintedRuleSlurCap",
                         byte[].class,
                         byte[].class,

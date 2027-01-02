@@ -22,7 +22,7 @@ public class StretchedEnsembleLedgerTest {
     }
 
     private static boolean owns(byte[] g) {
-        return OmrScoreInterpreter.stretchedEnsembleLedger(g, W, H, 120, 137, 16);
+        return LedgerShaftOwnership.stretchedEnsembleLedger(g, W, H, 120, 137, 16);
     }
 
     @Test public void measuredFirstSpaceNeedsACompleteLedgerAndAnUpstem() {
@@ -42,12 +42,12 @@ public class StretchedEnsembleLedgerTest {
 
     @Test public void pitchCorrectionRequiresTwoExposuresOfTheFirstLedger() {
         var ink = page(true, true);
-        assertTrue(OmrScoreInterpreter.firstLedgerSpace(3, ink, ink.clone(), W, H, 120, 137, 108, 16));
-        assertFalse(OmrScoreInterpreter.firstLedgerSpace(3, ink, ink, W, H, 120, 137, 108, 16));
-        assertFalse(OmrScoreInterpreter.firstLedgerSpace(3, ink, page(true, false), W, H, 120, 137, 108, 16));
-        assertFalse(OmrScoreInterpreter.firstLedgerSpace(2, ink, ink.clone(), W, H, 120, 137, 108, 16));
+        assertTrue(LedgerShaftOwnership.firstLedgerSpace(3, ink, ink.clone(), W, H, 120, 137, 108, 16));
+        assertFalse(LedgerShaftOwnership.firstLedgerSpace(3, ink, ink, W, H, 120, 137, 108, 16));
+        assertFalse(LedgerShaftOwnership.firstLedgerSpace(3, ink, page(true, false), W, H, 120, 137, 108, 16));
+        assertFalse(LedgerShaftOwnership.firstLedgerSpace(2, ink, ink.clone(), W, H, 120, 137, 108, 16));
         var second = ink.clone();
         for (int y = 136; y <= 139; y++) Arrays.fill(second, y * W + 104, y * W + 137, (byte) 0);
-        assertFalse(OmrScoreInterpreter.firstLedgerSpace(3, ink, second, W, H, 120, 137, 108, 16));
+        assertFalse(LedgerShaftOwnership.firstLedgerSpace(3, ink, second, W, H, 120, 137, 108, 16));
     }
 }

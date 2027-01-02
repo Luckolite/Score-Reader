@@ -29,7 +29,7 @@ public class MeasuredTailEdgeTest {
                 new float[]{EDGE, FLOOR, GAP}));
         var tail = new SelectedMeasureOrigins.RegisteredPitch(track,
                 List.of(new SelectedMeasureOrigins.StaffSpan(EDGE - span, EDGE)));
-        return OmrScoreInterpreter.confirmedTailEdge(tail, prepared, raw, W, H, x, x - 7, x + 7);
+        return RegionalPitchFrames.confirmedTailEdge(tail, prepared, raw, W, H, x, x - 7, x + 7);
     }
 
     @Test public void confirmsTheShortContinuationIndependentlyOfChordOrSingleNote() {
@@ -64,11 +64,11 @@ public class MeasuredTailEdgeTest {
     @Test public void distinguishesTwoLowerArticulationsFromALateralDot() {
         var ink = white();
         dot(ink, 98, 115);
-        assertFalse(OmrScoreInterpreter.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
+        assertFalse(FlaggedDyadRails.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
         dot(ink, 126, 105);
-        assertTrue(OmrScoreInterpreter.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
+        assertTrue(FlaggedDyadRails.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
         dot(ink, 114, 100);
-        assertFalse(OmrScoreInterpreter.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
+        assertFalse(FlaggedDyadRails.advancingStaccatos(ink, W, H, 100, 100, 128, 90, GAP, TILT));
     }
 
     private static byte[] beam(boolean dotted, int hook) {
@@ -85,10 +85,10 @@ public class MeasuredTailEdgeTest {
 
     @Test public void requiresDotAndBrokenSecondaryRail() {
         for (int length : new int[]{0, 10, 42}) {
-            assertEquals(length == 10, OmrScoreInterpreter.inclinedDownHook(
+            assertEquals(length == 10, FlaggedDyadRails.inclinedDownHook(
                     beam(true, length), W, H, 100, 100, 140, 111, GAP, TILT));
         }
-        assertFalse(OmrScoreInterpreter.inclinedDownHook(beam(false, 10), W, H, 100, 100, 140, 111, GAP, TILT));
+        assertFalse(FlaggedDyadRails.inclinedDownHook(beam(false, 10), W, H, 100, 100, 140, 111, GAP, TILT));
     }
     @Test public void shadedSpaceDotNeedsShortBackwardHook() {
         for (int length : new int[]{0, 10, 42}) {
@@ -99,9 +99,9 @@ public class MeasuredTailEdgeTest {
                 if (x > 130 - length)
                     for (int y = 31; y <= 35; y++) ink[(100 + y)*W + x] = 14;
             }
-            assertFalse(OmrScoreInterpreter.inclinedDownHook(ink, W, H, 100, 100, 140, 106, GAP, 0));
+            assertFalse(FlaggedDyadRails.inclinedDownHook(ink, W, H, 100, 100, 140, 106, GAP, 0));
             dot(ink, 116, 100);
-            assertEquals(length == 10, OmrScoreInterpreter.inclinedDownHook(
+            assertEquals(length == 10, FlaggedDyadRails.inclinedDownHook(
                     ink, W, H, 100, 100, 140, 106, GAP, 0));
         }
     }
@@ -109,12 +109,12 @@ public class MeasuredTailEdgeTest {
     @Test public void separatedUpperFragmentRequiresRailAndMissingLedger() {
         var ink = white();
         dot(ink, 120, 6);
-        assertFalse(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 120, 6, GAP));
+        assertFalse(PhysicalStaffOwnership.aboveSeparateRail(ink, W, H, 120, 6, GAP));
         for (int y = 24; y <= 25; y++) Arrays.fill(ink, y*W + 80, y*W + 161, (byte) 15);
-        assertTrue(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 120, 6, GAP));
+        assertTrue(PhysicalStaffOwnership.aboveSeparateRail(ink, W, H, 120, 6, GAP));
         Arrays.fill(ink, 36*W + 108, 36*W + 133, (byte) 15);
-        assertFalse(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 120, 6, GAP));
-        assertFalse(OmrScoreInterpreter.aboveSeparateRail(ink, W, H, 2, 6, GAP));
+        assertFalse(PhysicalStaffOwnership.aboveSeparateRail(ink, W, H, 120, 6, GAP));
+        assertFalse(PhysicalStaffOwnership.aboveSeparateRail(ink, W, H, 2, 6, GAP));
     }
 
     @Test public void dottedChordRequiresShaftAndIsolatedRightHook() {
@@ -123,9 +123,9 @@ public class MeasuredTailEdgeTest {
             Arrays.fill(ink, (byte)245);
             for (int y = 66; y < 74; y++) Arrays.fill(ink, y*W+104, y*W+145, (byte)12);
             for (int y = 77; y < 82; y++) Arrays.fill(ink, y*W+145-length, y*W+145, (byte)12);
-            assertFalse(OmrScoreInterpreter.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
+            assertFalse(PrintedTremoloOwnership.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
             for (int y = 66; y <= 160; y++) ink[y*W+106+(y-100)/12] = 14;
-            assertEquals(length == 10, OmrScoreInterpreter.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
+            assertEquals(length == 10, PrintedTremoloOwnership.upperChordHook(ink,W,H,100,100,105,160,140,GAP));
         }
     }
 
@@ -136,7 +136,7 @@ public class MeasuredTailEdgeTest {
         var note = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
                 .getDeclaredConstructors()[0];
         note.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dottedChordHooks", List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("dottedChordHooks", List.class,
                 List.class, byte[].class, byte[].class, int.class, int.class,
                 java.util.IdentityHashMap.class, java.util.IdentityHashMap.class);
         method.setAccessible(true);
@@ -168,7 +168,7 @@ public class MeasuredTailEdgeTest {
 
         // A repeated descent is only corroboration. Require the dot and
         // a secondary hook, rather than a second rail, in both planes.
-        method = OmrScoreInterpreter.class.getDeclaredMethod("inclinedHookPairs", List.class,
+        method = FlaggedDyadRails.class.getDeclaredMethod("inclinedHookPairs", List.class,
                 List.class, byte[].class, byte[].class, int.class, int.class,
                 java.util.IdentityHashMap.class, java.util.IdentityHashMap.class);
         method.setAccessible(true);
@@ -205,7 +205,7 @@ public class MeasuredTailEdgeTest {
         var note = Class.forName(OmrScoreInterpreter.class.getName() + "$DetectedNote")
                 .getDeclaredConstructors()[0];
         note.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("alignBeamedDyadPairs", List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("alignBeamedDyadPairs", List.class,
                 List.class, byte[].class, byte[].class, int.class, int.class, java.util.Map.class);
         method.setAccessible(true);
         for (boolean hook : new boolean[]{false, true}) {
@@ -246,16 +246,16 @@ public class MeasuredTailEdgeTest {
         for (int size : new int[]{8, 12, 20}) {
             int x = 100, y = 80;
             var ink = white();
-            assertFalse(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            assertFalse(StaffHeadAssignment.paperBelowRule(ink, W, x, y, size, size));
             Arrays.fill(ink, y*W+x, y*W+x+size, (byte)100);
-            assertFalse(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            assertFalse(StaffHeadAssignment.paperBelowRule(ink, W, x, y, size, size));
             Arrays.fill(ink, (y+size)*W+x, (y+size)*W+x+size, (byte)105);
-            assertTrue(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            assertTrue(StaffHeadAssignment.paperBelowRule(ink, W, x, y, size, size));
             // A faint pencil rim is sufficient to preserve a hollow head.
             Arrays.fill(ink, (y+size-2)*W+x, (y+size-2)*W+x+size, (byte)190);
-            assertFalse(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            assertFalse(StaffHeadAssignment.paperBelowRule(ink, W, x, y, size, size));
             Arrays.fill(ink, (y+size-2)*W+x, (y+size-2)*W+x+size, (byte)42);
-            assertFalse(OmrScoreInterpreter.paperBelowRule(ink, W, x, y, size, size));
+            assertFalse(StaffHeadAssignment.paperBelowRule(ink, W, x, y, size, size));
         }
     }
 }

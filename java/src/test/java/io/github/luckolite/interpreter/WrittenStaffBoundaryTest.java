@@ -76,7 +76,7 @@ public class WrittenStaffBoundaryTest {
         head.setAccessible(true);
         var frame = OmrScoreInterpreter.Staff.class.getDeclaredConstructor(float.class, float.class, float.class);
         frame.setAccessible(true);
-        var gate = OmrScoreInterpreter.class.getDeclaredMethod("unownedArtworkHead",
+        var gate = FadedBeamEvidence.class.getDeclaredMethod("unownedArtworkHead",
                 byte[].class, int.class, int.class, stem, OmrScoreInterpreter.Staff.class, List.class, boolean.class);
         gate.setAccessible(true);
         var part = frame.newInstance(80f, 144f, 16f);

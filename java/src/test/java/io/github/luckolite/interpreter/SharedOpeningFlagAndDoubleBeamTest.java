@@ -65,7 +65,7 @@ public class SharedOpeningFlagAndDoubleBeamTest {
                 PEER_Y - 6, PEER_Y + 6, (float) PEER_X, (float) PEER_Y);
         var owner = detectedFactory.newInstance(openingNote, openingHead, (float) GAP);
         var peer = detectedFactory.newInstance(note(.25f, PEER_Y, -1, 2), peerHead, (float) GAP);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("sharedOpeningFlagAndDoubleBeam",
+        var proof = FloatingTremoloPairs.class.getDeclaredMethod("sharedOpeningFlagAndDoubleBeam",
                 ScoreNoteEvent.class, detected, List.class, byte[].class, byte[].class, int.class, int.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, openingNote, owner, List.of(owner, peer), prepared, raw, WIDTH, HEIGHT);

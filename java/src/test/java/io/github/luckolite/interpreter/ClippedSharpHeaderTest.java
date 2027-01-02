@@ -38,7 +38,7 @@ public class ClippedSharpHeaderTest {
         var candidate = ca.newInstance(component, (byte) 3);
         var m =
                 retry
-                        ? root.getDeclaredMethod(
+                        ? EnsembleKeySignatures.class.getDeclaredMethod(
                                 "printedSignatureSharp",
                                 byte[].class,
                                 int.class,
@@ -46,7 +46,7 @@ public class ClippedSharpHeaderTest {
                                 ac,
                                 float.class,
                                 boolean.class)
-                        : root.getDeclaredMethod(
+                        : AccidentalPitchCenters.class.getDeclaredMethod(
                                 "printedSignatureSharpInCrop",
                                 byte[].class,
                                 int.class,

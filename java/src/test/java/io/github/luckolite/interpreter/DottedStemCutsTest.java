@@ -24,7 +24,7 @@ public class DottedStemCutsTest {
     }
 
     private static boolean found(byte[] a,byte[] b) {
-        return OmrScoreInterpreter.dottedStemCuts(a,b,W,H,100,58,90,20,100);
+        return HeaderMeterInk.dottedStemCuts(a,b,W,H,100,58,90,20,100);
     }
 
     @Test public void bothCutsAndFourDotsAreRequired() {
@@ -54,10 +54,10 @@ public class DottedStemCutsTest {
 
     @Test public void faintGapSeparatesFullBeamsButHookDoesNotSpanBothStems() {
         var ink=beams(72,true);
-        assertTrue(OmrScoreInterpreter.levelBeams(ink,W,H,72,102,48,20));
-        assertFalse(OmrScoreInterpreter.levelBeams(beams(89,true),W,H,72,102,48,20));
-        assertFalse(OmrScoreInterpreter.levelBeams(beams(72,false),W,H,72,102,48,20));
+        assertTrue(WrittenAccidentalSelection.levelBeams(ink,W,H,72,102,48,20));
+        assertFalse(WrittenAccidentalSelection.levelBeams(beams(89,true),W,H,72,102,48,20));
+        assertFalse(WrittenAccidentalSelection.levelBeams(beams(72,false),W,H,72,102,48,20));
         for(int row=94;row<96;row++) Arrays.fill(ink,row*W+72,row*W+103,(byte)36);
-        assertFalse(OmrScoreInterpreter.levelBeams(ink,W,H,72,102,48,20));
+        assertFalse(WrittenAccidentalSelection.levelBeams(ink,W,H,72,102,48,20));
     }
 }

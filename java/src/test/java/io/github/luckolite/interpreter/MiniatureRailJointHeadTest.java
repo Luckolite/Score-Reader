@@ -97,7 +97,7 @@ public class MiniatureRailJointHeadTest {
         var slots = staff.getClass().getDeclaredField("count");
         slots.setAccessible(true);
         slots.setInt(staff, 2);
-        var rule = OmrScoreInterpreter.class.getDeclaredMethod("downstemRailCapHead",
+        var rule = RailJunctionHeads.class.getDeclaredMethod("downstemRailCapHead",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 candidate.getClass(), staff.getClass(), List.class);
         rule.setAccessible(true);
@@ -142,7 +142,7 @@ public class MiniatureRailJointHeadTest {
         var slots = staff.getClass().getDeclaredField("count");
         slots.setAccessible(true);
         slots.setInt(staff, 2);
-        var rule = OmrScoreInterpreter.class.getDeclaredMethod("terminalRailJointHead",
+        var rule = RailJunctionHeads.class.getDeclaredMethod("terminalRailJointHead",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 candidate.getClass(), staff.getClass(), List.class);
         rule.setAccessible(true);
@@ -185,7 +185,7 @@ public class MiniatureRailJointHeadTest {
         var slots = staff.getClass().getDeclaredField("count");
         slots.setAccessible(true);
         slots.setInt(staff, 2);
-        var rule = OmrScoreInterpreter.class.getDeclaredMethod("miniatureRailJointHead",
+        var rule = RailJunctionHeads.class.getDeclaredMethod("miniatureRailJointHead",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 candidate.getClass(), staff.getClass(), List.class);
         rule.setAccessible(true);

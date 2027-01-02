@@ -72,7 +72,7 @@ public class ShadedOpeningCClefTest {
             }
             x += 20;
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("openingHeaderFlats",
+        var method = OpeningSignatureRuns.class.getDeclaredMethod("openingHeaderFlats",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 java.util.List.class, java.util.List.class, staff, float.class);
         method.setAccessible(true);

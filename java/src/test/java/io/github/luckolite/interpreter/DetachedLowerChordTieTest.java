@@ -87,7 +87,7 @@ public class DetachedLowerChordTieTest {
         notes.add(detected.newInstance(first, head.newInstance(300, 20, 40, 35, 55, 30f, 45f), GAP));
         if (chord) notes.add(detected.newInstance(upper, head.newInstance(300, 80, 103, 5, 25, 91f, 15f), GAP));
         notes.add(detected.newInstance(end, head.newInstance(300, 80, 103, 35, 55, 92f, 45f), GAP));
-        var prove = OmrScoreInterpreter.class.getDeclaredMethod("detachedFirstSpaceChordTie",
+        var prove = TieContinuationAnalysis.class.getDeclaredMethod("detachedFirstSpaceChordTie",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 java.util.List.class, int.class, int.class);
         prove.setAccessible(true);

@@ -133,7 +133,7 @@ public class WideTripleBeamInkTest {
         cs.setAccessible(true);
         Object staff = cs.newInstance(100f, 148f, 12f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

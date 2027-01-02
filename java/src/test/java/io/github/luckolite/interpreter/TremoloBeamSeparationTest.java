@@ -29,7 +29,7 @@ public class TremoloBeamSeparationTest {
         var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
         var ctor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("admitsTwoBeamsBeforeSlash",
+        var method = TremoloStrokeEvidence.class.getDeclaredMethod("admitsTwoBeamsBeforeSlash",
                 byte[].class, byte[].class, int.class, int.class, staff, int[].class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, new byte[gray.length], W, H,

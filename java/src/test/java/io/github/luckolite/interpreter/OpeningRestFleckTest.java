@@ -43,7 +43,7 @@ public class OpeningRestFleckTest {
     }
 
     private int candidate() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("openingRestFleck",
+        var method = StemSlashEvidence.class.getDeclaredMethod("openingRestFleck",
                 List.class, ScoreRestEvent.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         return (Integer) method.invoke(null, notes, new ScoreRestEvent(0, .18f, .6f, .1f, 1, 2, 1),

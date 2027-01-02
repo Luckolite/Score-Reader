@@ -30,7 +30,7 @@ public class SlopedTieStrokeCenterTest {
             }
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasPrintedTieArc",
                         byte[].class,
                         byte[].class,

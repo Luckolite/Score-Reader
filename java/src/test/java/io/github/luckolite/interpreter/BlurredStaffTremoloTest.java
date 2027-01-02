@@ -52,7 +52,7 @@ public class BlurredStaffTremoloTest {
         Object frame;
         try {
             m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    TremoloStrokeEvidence.class.getDeclaredMethod(
                             "tremoloStrokeCounts",
                             byte[].class,
                             int.class,
@@ -63,7 +63,7 @@ public class BlurredStaffTremoloTest {
             frame = staff;
         } catch (NoSuchMethodException e) {
             m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    TremoloStrokeEvidence.class.getDeclaredMethod(
                             "tremoloStrokeCounts",
                             byte[].class,
                             int.class,
@@ -125,7 +125,7 @@ public class BlurredStaffTremoloTest {
         sc.setAccessible(true);
         Object staff = sc.newInstance(132f, 196f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TremoloStrokeEvidence.class.getDeclaredMethod(
                         "beamsBeyondTremolo",
                         byte[].class,
                         byte[].class,

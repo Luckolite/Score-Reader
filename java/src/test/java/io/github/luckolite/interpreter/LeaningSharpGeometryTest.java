@@ -75,13 +75,13 @@ public class LeaningSharpGeometryTest {
         Constructor<?> ca = ac.getDeclaredConstructors()[0];
         ca.setAccessible(true);
         if (split) {
-            Method upright = OmrScoreInterpreter.class.getDeclaredMethod("uprightSharpPitchCenter",
+            Method upright = AccidentalPitchCenters.class.getDeclaredMethod("uprightSharpPitchCenter",
                     byte[].class, int.class, int.class, ac, float.class, byte[].class, boolean.class);
             upright.setAccessible(true);
             return (float) upright.invoke(null, mask, W, H, ca.newInstance(component, (byte) 3), 16f, null, true);
         }
         Method method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "sharpPitchCenter", byte[].class, int.class, int.class, ac, float.class);
         method.setAccessible(true);
         return (float) method.invoke(null, mask, W, H, ca.newInstance(component, (byte) 3), 16f);

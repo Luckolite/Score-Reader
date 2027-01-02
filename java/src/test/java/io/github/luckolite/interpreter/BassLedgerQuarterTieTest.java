@@ -75,7 +75,7 @@ public class BassLedgerQuarterTieTest {
                 (float) left, (float) NOTE_Y);
         var last = constructor.newInstance(300, right - 10, right + 10, NOTE_Y - 10, NOTE_Y + 10,
                 (float) right, (float) NOTE_Y);
-        var prove = ink.getDeclaredMethod(method, byte[].class, byte[].class, int.class, int.class,
+        var prove = CrossedChordRecovery.class.getDeclaredMethod(method, byte[].class, byte[].class, int.class, int.class,
                 head, head, float.class);
         prove.setAccessible(true);
         return (boolean) prove.invoke(null, original, raw, WIDTH, HEIGHT, first, last, GAP);

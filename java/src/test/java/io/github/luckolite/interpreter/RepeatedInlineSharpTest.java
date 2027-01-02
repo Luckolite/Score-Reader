@@ -78,7 +78,7 @@ public final class RepeatedInlineSharpTest {
                 region(626, 798, 78, 382), region(175, 798, 476, 626));
         var repeats = List.of(create(repeated, 3, donor, (float) REPEAT_X));
         var keys = new ArrayList<>(List.of(new ScoreKeyChange(0, -1), new ScoreKeyChange(3, 1)));
-        var repair = interpreter.getDeclaredMethod("recoverRepeatedInlineSharp",
+        var repair = InlineSharpEvidence.class.getDeclaredMethod("recoverRepeatedInlineSharp",
                 List.class, List.class, List.class, List.class, List.class, List.class,
                 byte[].class, byte[].class, int.class, int.class);
         repair.setAccessible(true);

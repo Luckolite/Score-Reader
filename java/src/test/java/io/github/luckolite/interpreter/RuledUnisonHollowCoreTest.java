@@ -33,7 +33,7 @@ public class RuledUnisonHollowCoreTest {
         constructor.setAccessible(true);
         var head = constructor.newInstance(260, 20, 38, 10, 26, 29f, 18f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                MergedHeadGroups.class.getDeclaredMethod(
                         "hasRawUnisonHollowCore", byte[].class, int.class, int.class, type);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, WIDTH, HEIGHT, head);

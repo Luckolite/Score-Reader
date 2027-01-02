@@ -48,7 +48,7 @@ public final class LocalDyadCutsTest {
         heads[1] = tip;
         heads[2] = upper;
         heads[3] = lower;
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("localDyadCuts", heads.getClass(),
+        var method = StemSlashEvidence.class.getDeclaredMethod("localDyadCuts", heads.getClass(),
                 java.util.Map.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var owners = new IdentityHashMap<Object,Integer>();

@@ -32,7 +32,7 @@ public class LongStaffCrossingTieTest {
                 if (labels[y * w + x] != 4) labels[y * w + x] = 5;
             }
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

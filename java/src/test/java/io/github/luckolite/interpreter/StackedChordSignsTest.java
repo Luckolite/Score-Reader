@@ -51,7 +51,7 @@ public class StackedChordSignsTest {
         Object other = box.newInstance(300, 84, 105, 41, 61, 94f, 51f);
         var staff = new OmrScoreInterpreter.Staff(30, 110, 20);
         var result = new IdentityHashMap<Object, Object>();
-        var split = omr.getDeclaredMethod("separateStackedChordSigns", byte[].class, int.class, int.class,
+        var split = ChordAccidentalEvidence.class.getDeclaredMethod("separateStackedChordSigns", byte[].class, int.class, int.class,
                 candidate, List.class, List.class, OmrScoreInterpreter.Staff.class, Map.class,
                 byte[].class, byte[].class, ExactComponentMembers.Collector.class);
         split.setAccessible(true);

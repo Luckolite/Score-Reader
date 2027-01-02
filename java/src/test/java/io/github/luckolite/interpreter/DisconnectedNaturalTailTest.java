@@ -36,7 +36,7 @@ public class DisconnectedNaturalTailTest {
     private boolean recover() throws Exception {
         Object seed = make("Component", 96, 25, 36, 30, 47, 30.5f, 38.5f);
         Object head = make("Component", 100, 48, 60, 33, 43, 54f, 38f);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : AccidentalRailEvidence.class.getDeclaredMethods())
             if (m.getName().equals("rawNaturalAtSeed") && m.getParameterCount() == 6) {
                 m.setAccessible(true);
                 return (boolean) m.invoke(null, gray, W, H, seed, head, 14f);

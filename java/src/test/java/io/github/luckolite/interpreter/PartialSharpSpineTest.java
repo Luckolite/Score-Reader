@@ -47,7 +47,7 @@ public final class PartialSharpSpineTest {
                         (byte) 3);
         Object head = make("Component", 100, 55, 71, 44, 56, 63f, 50f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DoubleSharpEvidence.class.getDeclaredMethod(
                         "rawSharpFromSeed",
                         byte[].class,
                         int.class,

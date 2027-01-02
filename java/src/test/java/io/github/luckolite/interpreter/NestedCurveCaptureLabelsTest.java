@@ -31,7 +31,7 @@ public class NestedCurveCaptureLabelsTest {
     }
 
     byte[] clean(boolean retained) {
-        return OmrScoreInterpreter.printedSlurLabels(
+        return BassRailContinuity.printedSlurLabels(
                 labels,
                 g,
                 W,

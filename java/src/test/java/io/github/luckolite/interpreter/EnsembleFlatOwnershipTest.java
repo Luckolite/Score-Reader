@@ -83,7 +83,7 @@ public class EnsembleFlatOwnershipTest {
         var budget = nested("RawCourtesyBudget");
         var empty = budget.getDeclaredMethod("unavailable");
         empty.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("detectKeyChangesWithHeaders",
+        var method = KeySignatureChanges.class.getDeclaredMethod("detectKeyChangesWithHeaders",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class,
                 List.class, List.class, List.class, List.class, budget);
         method.setAccessible(true);
@@ -124,7 +124,7 @@ public class EnsembleFlatOwnershipTest {
     }
 
     private boolean repeatedCut() throws ReflectiveOperationException {
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("repeatedCutAtFlat",
+        var proof = KeySignatureChanges.class.getDeclaredMethod("repeatedCutAtFlat",
                 byte[].class, byte[].class, int.class, int.class, MeasureRegion.class, List.class,
                 nested("Staff"), float.class);
         proof.setAccessible(true);

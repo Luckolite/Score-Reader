@@ -53,7 +53,7 @@ public class DisplacedHalfNaturalOwnerTest {
         var makeChoice = choice.getDeclaredConstructor(int.class, Object.class, Object.class,
                 int.class, int.class, boolean.class);
         var event = note.getDeclaredMethod("event");
-        var reconcile = OmrScoreInterpreter.class.getDeclaredMethod("resolveSignsOnDisplacedHalves",
+        var reconcile = AccidentalState.class.getDeclaredMethod("resolveSignsOnDisplacedHalves",
                 List.class, IdentityHashMap.class, IdentityHashMap.class, byte[].class,
                 byte[].class, byte[].class, int.class, int.class);
         for (var access : List.of(box, makeNote, makeChoice, event, reconcile)) access.setAccessible(true);

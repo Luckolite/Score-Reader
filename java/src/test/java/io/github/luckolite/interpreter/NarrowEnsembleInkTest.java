@@ -21,21 +21,21 @@ public class NarrowEnsembleInkTest {
         Arrays.fill(page, (byte)255);
         byte[] raw = page.clone();
         block(54, 54, 13, 13);
-        assertFalse(OmrScoreInterpreter.narrowFolioInk(page, page.clone(), W, H, 60, 60, 16));
+        assertFalse(RailJunctionHeads.narrowFolioInk(page, page.clone(), W, H, 60, 60, 16));
         block(64, 28, 2, 32);
-        assertFalse(OmrScoreInterpreter.narrowFolioInk(page, raw, W, H, 60, 60, 16));
-        assertTrue(OmrScoreInterpreter.narrowFolioInk(page, page.clone(), W, H, 60, 60, 16));
-        assertFalse(OmrScoreInterpreter.folioSign(page, W, 60, 60, 16));
+        assertFalse(RailJunctionHeads.narrowFolioInk(page, raw, W, H, 60, 60, 16));
+        assertTrue(RailJunctionHeads.narrowFolioInk(page, page.clone(), W, H, 60, 60, 16));
+        assertFalse(RailJunctionHeads.folioSign(page, W, 60, 60, 16));
         block(55, 60, 2, 32);
-        assertTrue(OmrScoreInterpreter.folioSign(page, W, 60, 60, 16));
-        assertFalse(OmrScoreInterpreter.narrowFolioInk(page, page.clone(), W, H, 3, 1, 16));
+        assertTrue(RailJunctionHeads.folioSign(page, W, 60, 60, 16));
+        assertFalse(RailJunctionHeads.narrowFolioInk(page, page.clone(), W, H, 3, 1, 16));
     }
 
     @Test public void broadHollowFlankCannotSupplyAnotherHead() {
         Arrays.fill(page, (byte)255);
         block(54, 54, 13, 13);
         block(38, 54, 22, 5);
-        assertTrue(OmrScoreInterpreter.folioSign(page, W, 60, 60, 16));
+        assertTrue(RailJunctionHeads.folioSign(page, W, 60, 60, 16));
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -56,7 +56,7 @@ public class NarrowEnsembleInkTest {
         }
         var recovered = new ArrayList();
         var bars = List.of(new MeasureRegion(0, 1, 0, 1));
-        OmrScoreInterpreter.recoverEnsembleInk(staffs, new ArrayList(), recovered, bars,
+        RailJunctionHeads.recoverEnsembleInk(staffs, new ArrayList(), recovered, bars,
                 labels, page, separated ? page.clone() : page, W, H);
         return recovered.size();
     }

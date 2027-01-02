@@ -31,7 +31,7 @@ public class FadedLocalRuleTest {
     float spacing() throws Exception {
         Object staff = make("Staff", 100f, 172f, 18f),
                 head = make("Component", 120, 193, 207, 73, 85, 200f, 79f);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : RegionalPitchFrames.class.getDeclaredMethods())
             if (m.getName().equals("localStaffPitch")) {
                 m.setAccessible(true);
                 return ((float[]) m.invoke(null, labels, gray, W, H, staff, head))[1];

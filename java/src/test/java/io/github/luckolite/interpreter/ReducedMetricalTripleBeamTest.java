@@ -57,7 +57,7 @@ public class ReducedMetricalTripleBeamTest {
                     l[y * w + x] = 1;
                 }
         Method method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

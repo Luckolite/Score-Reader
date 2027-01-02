@@ -20,16 +20,16 @@ public final class WholeLedgerSpacingTest {
 
     @Test public void countExpandedWholeLedgerThirdFromTheStaff() {
         var page = ledgerLines();
-        assertEquals(16, OmrScoreInterpreter.upperWholeLedgerStep(page, W, H, 60, 41, 109, 16));
-        assertEquals(14, OmrScoreInterpreter.upperWholeLedgerStep(page, W, H, 60, 59, 109, 16));
+        assertEquals(16, LedgerShaftOwnership.upperWholeLedgerStep(page, W, H, 60, 41, 109, 16));
+        assertEquals(14, LedgerShaftOwnership.upperWholeLedgerStep(page, W, H, 60, 59, 109, 16));
     }
 
     @Test public void refuseSpacesMissingLinesAndLongRules() {
         var page = ledgerLines();
-        assertEquals(0, OmrScoreInterpreter.upperWholeLedgerStep(page, W, H, 60, 49, 109, 16));
+        assertEquals(0, LedgerShaftOwnership.upperWholeLedgerStep(page, W, H, 60, 49, 109, 16));
         Arrays.fill(page, 74 * W, 77 * W, (byte) 255);
-        assertEquals(0, OmrScoreInterpreter.upperWholeLedgerStep(page, W, H, 60, 41, 109, 16));
+        assertEquals(0, LedgerShaftOwnership.upperWholeLedgerStep(page, W, H, 60, 41, 109, 16));
         Arrays.fill(page, 74 * W, 77 * W, (byte) 0);
-        assertEquals(0, OmrScoreInterpreter.upperWholeLedgerStep(page, W, H, 60, 41, 109, 16));
+        assertEquals(0, LedgerShaftOwnership.upperWholeLedgerStep(page, W, H, 60, 41, 109, 16));
     }
 }

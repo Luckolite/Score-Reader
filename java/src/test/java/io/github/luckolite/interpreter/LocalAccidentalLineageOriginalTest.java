@@ -194,9 +194,9 @@ public final class LocalAccidentalLineageOriginalTest {
     @Test
     public void nonHeadGlyphCapabilityCannotBeUsedAsAcceptedProbeHead() throws Exception {
         var p = new SharpPitchAlignmentTest.Page(124, 124);
-        var collector = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var collector = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
         var find =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents",
                         byte[].class,
                         int.class,
@@ -243,7 +243,7 @@ public final class LocalAccidentalLineageOriginalTest {
             SharpPitchAlignmentTest.Page p, byte label, ExactComponentMembers.Collector c)
             throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents",
                         byte[].class,
                         int.class,
@@ -271,7 +271,7 @@ public final class LocalAccidentalLineageOriginalTest {
         for (var glyph : glyphs) candidates.add(ctor.newInstance(glyph, (byte) 3));
         if (duplicate) candidates.add(ctor.newInstance(glyphs.get(0), (byte) 3));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalOwnership.class.getDeclaredMethod(
                         "chooseWrittenAccidental",
                         byte[].class,
                         int.class,
@@ -290,9 +290,9 @@ public final class LocalAccidentalLineageOriginalTest {
     public void equalWinnerAlternativesRetainLegacyChoiceButRefuseNewAuthority() throws Exception {
         var p = new SharpPitchAlignmentTest.Page(124, 124);
         var a = analyze(p);
-        var hc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
-        var gc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
-        var sc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var hc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var gc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var sc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
         var heads = find(p, (byte) 2, hc);
         var glyphs = find(p, (byte) 3, gc);
         find(p, (byte) 5, sc);
@@ -357,9 +357,9 @@ public final class LocalAccidentalLineageOriginalTest {
             throws Exception {
         var p = new SharpPitchAlignmentTest.Page(124, 124);
         var a = analyze(p);
-        var hc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
-        var gc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
-        var sc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var hc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var gc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var sc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
         var originals = find(p, (byte) 2, hc);
         var glyphs = find(p, (byte) 3, gc);
         find(p, (byte) 5, sc);
@@ -430,9 +430,9 @@ public final class LocalAccidentalLineageOriginalTest {
             throws Exception {
         var p = new SharpPitchAlignmentTest.Page(124, 124);
         var a = analyze(p);
-        var hc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
-        var gc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
-        var sc = OmrScoreInterpreter.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var hc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var gc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
+        var sc = RestTailOwnership.tremoloMemberCollector(p.gray, p.labels, W, H);
         var heads = find(p, (byte) 2, hc);
         var glyphs = find(p, (byte) 3, gc);
         find(p, (byte) 5, sc);

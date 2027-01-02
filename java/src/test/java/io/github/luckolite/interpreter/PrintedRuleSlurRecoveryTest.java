@@ -90,13 +90,13 @@ public class PrintedRuleSlurRecoveryTest {
         int headY = rotated ? 79 : 200;
         int threshold = BeamInkThreshold.at(
                 gray, W, H, headX, headY - 80, headY + 80, gap) + 5;
-        var attached = type.getDeclaredMethod(
+        var attached = StemAttachmentEvidence.class.getDeclaredMethod(
                 "attachedRawStem", byte[].class, int.class, int.class, headType,
                 float.class, int.class, int.class);
         attached.setAccessible(true);
         int[] strict = (int[]) attached.invoke(null, gray, W, H, head, gap, 1, threshold);
         int[] pale = rotated ? new int[] {155, 142, 1} : new int[] {164, 137, -1};
-        var method = type.getDeclaredMethod(
+        var method = BeamCountEvidence.class.getDeclaredMethod(
                 "crossesPrintedRuleSlurCap", byte[].class, byte[].class, int.class, int.class,
                 staffType, int[].class, int[].class, float.class, int.class);
         method.setAccessible(true);

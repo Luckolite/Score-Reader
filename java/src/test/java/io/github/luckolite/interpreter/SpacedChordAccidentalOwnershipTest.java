@@ -51,7 +51,7 @@ public class SpacedChordAccidentalOwnershipTest {
         heads.add(head);
         if (otherX > 0) heads.add(head(otherX, otherY));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ChordAccidentalEvidence.class.getDeclaredMethod(
                         "detectWrittenAccidental",
                         byte[].class,
                         int.class,
@@ -112,7 +112,7 @@ public class SpacedChordAccidentalOwnershipTest {
                         make("Component", 350, 90, 107, 85, 145, 98.5f, 115f),
                         (byte) 3);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ChordAccidentalEvidence.class.getDeclaredMethod(
                         "detectWrittenAccidental",
                         byte[].class,
                         int.class,
@@ -141,7 +141,7 @@ public class SpacedChordAccidentalOwnershipTest {
         Object a = head(130, 70), b = head(151, 80);
         for (int y = 65; y <= 125; y++) labels[y * 300 + 140] = 1;
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "sharedAccidentalChordShaft",
                         byte[].class,
                         int.class,
@@ -158,7 +158,7 @@ public class SpacedChordAccidentalOwnershipTest {
         Object a = head(130, 70), b = head(151, 80);
         for (int y = 65; y <= 88; y++) labels[y * 300 + 140] = 2;
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "sharedAccidentalChordShaft",
                         byte[].class,
                         int.class,
@@ -191,7 +191,7 @@ public class SpacedChordAccidentalOwnershipTest {
                         make("Component", 350, 90, 107, 65, 125, 98.5f, 95f),
                         (byte) 3);
         var center =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "flatPitchCenter", byte[].class, int.class, seed.getClass(), float.class);
         center.setAccessible(true);
         float pitch = (float) center.invoke(null, labels, 300, seed, 20f);
@@ -201,7 +201,7 @@ public class SpacedChordAccidentalOwnershipTest {
         if (chord) heads.add(head(125, 95));
         if (intervening) heads.add(head(96, Math.round(pitch)));
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ChordAccidentalEvidence.class.getDeclaredMethod(
                         "detectWrittenAccidental",
                         byte[].class,
                         int.class,

@@ -204,8 +204,8 @@ final class ClosedOpenAndStoppedHarmonicQuarters {
                 || !ArtificialHarmonics.unflaggedQuarterTip(ink,w,h,a.left(),top,middle,a.endY(),-1,staff)
                 || !ArtificialHarmonics.unflaggedQuarterTip(ink,w,h,b.left(),top,lowY,b.endY(),-1,staff)
                 || !PrintedCadenceDurations.emptyOutsideChord(ink,w,staff,opening,closing,x1,x2,true)
-                || !OmrScoreInterpreter.printedTerminalDyadSharp(ink,w,h,x2,top,gap,false)
-                || !OmrScoreInterpreter.provesNaturalMeterInk(ink,w,h,Math.round(x2-gap*2.27f),
+                || !DoubleSharpEvidence.printedTerminalDyadSharp(ink,w,h,x2,top,gap,false)
+                || !AccidentalPitchCenters.provesNaturalMeterInk(ink,w,h,Math.round(x2-gap*2.27f),
                         Math.round(x2-gap*.98f),lowY,gap,Math.round(staff.top()))) return null;
         int fromKey = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
         int lowStep = lower.staffStep() + 2, highStep = upper.staffStep() + 3;

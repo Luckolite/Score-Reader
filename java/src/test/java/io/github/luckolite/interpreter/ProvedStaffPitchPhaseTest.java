@@ -46,7 +46,7 @@ public class ProvedStaffPitchPhaseTest {
         hc.setAccessible(true);
         Object head = hc.newInstance(200, 270, 290, 165, 177, 280f, headY);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,
@@ -107,13 +107,13 @@ public class ProvedStaffPitchPhaseTest {
         java.util.Arrays.fill(a, (byte)255);
         for (int y : new int[]{85,100,115,130})
             java.util.Arrays.fill(a, y*160, (y+2)*160, (byte)0);
-        var edge = OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f);
+        var edge = RegionalPitchFrames.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f);
         org.junit.Assert.assertArrayEquals(new float[]{130.5f,15f},edge,.01f);
-        org.junit.Assert.assertNull(OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,130,126.75f,13.75f));
-        org.junit.Assert.assertNull(OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,123.5f,130,15));
+        org.junit.Assert.assertNull(RegionalPitchFrames.exposedStaffEdge(a,160,180,80,130,126.75f,13.75f));
+        org.junit.Assert.assertNull(RegionalPitchFrames.exposedStaffEdge(a,160,180,80,123.5f,130,15));
         java.util.Arrays.fill(a, 99*160+80, 102*160, (byte)255);
-        org.junit.Assert.assertNull(OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f));
+        org.junit.Assert.assertNull(RegionalPitchFrames.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f));
         java.util.Arrays.fill(a, 96*160, 105*160, (byte)0);
-        org.junit.Assert.assertNull(OmrScoreInterpreter.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f));
+        org.junit.Assert.assertNull(RegionalPitchFrames.exposedStaffEdge(a,160,180,80,123.5f,126.75f,13.75f));
     }
 }

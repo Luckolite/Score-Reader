@@ -24,7 +24,7 @@ public class BroadRuleFringeTest {
         ctor.setAccessible(true);
         var staff = ctor.newInstance(80f, 136f, 14f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,

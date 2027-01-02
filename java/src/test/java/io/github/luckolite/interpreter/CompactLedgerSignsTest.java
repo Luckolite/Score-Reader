@@ -17,7 +17,7 @@ public class CompactLedgerSignsTest {
         }
     }
     private boolean reads(byte[] raw) {
-        return OmrScoreInterpreter.compactFlat(labels,gray,raw,width,height,62,42,12);
+        return PrintedReleaseRecovery.compactFlat(labels,gray,raw,width,height,62,42,12);
     }
     @Test public void compactFlatRequiresAnExposedStemAndBowl() {
         Arrays.fill(gray,(byte)245);
@@ -43,13 +43,13 @@ public class CompactLedgerSignsTest {
         Arrays.fill(gray,(byte)245);
         var paper=gray.clone();
         rect(39,24,18,13);
-        assertEquals(0,OmrScoreInterpreter.bowlVotes(gray,gray,width,height,48,30,12));
+        assertEquals(0,PrintedReleaseRecovery.bowlVotes(gray,gray,width,height,48,30,12));
         for (int y=27;y<=33;y++) {
             int x=48+30-y;
             Arrays.fill(gray,y*width+x-2,y*width+x+3,(byte)240);
         }
-        assertTrue(OmrScoreInterpreter.bowlVotes(gray,gray,width,height,48,30,12)>=8);
-        assertEquals(0,OmrScoreInterpreter.bowlVotes(gray,paper,width,height,48,30,12));
+        assertTrue(PrintedReleaseRecovery.bowlVotes(gray,gray,width,height,48,30,12)>=8);
+        assertEquals(0,PrintedReleaseRecovery.bowlVotes(gray,paper,width,height,48,30,12));
     }
 
     private static ScoreNoteEvent attack(float x,int step,int direction,int beams,int dots) {

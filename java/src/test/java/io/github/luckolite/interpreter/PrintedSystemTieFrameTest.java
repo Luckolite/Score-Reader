@@ -112,7 +112,7 @@ public class PrintedSystemTieFrameTest {
             set(s2, "pitchTrack", StaffPitchTrack.linear(W, 340, 10, 0));
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

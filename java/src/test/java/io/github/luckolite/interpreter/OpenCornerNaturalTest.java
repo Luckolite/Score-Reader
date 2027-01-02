@@ -26,7 +26,7 @@ public class OpenCornerNaturalTest {
     }
 
     private boolean accepted() {
-        return OmrScoreInterpreter.naturalCorners(labels, pixels, WIDTH, 4, 11, 18, 2, 36, 95) != null;
+        return AccidentalOwnership.naturalCorners(labels, pixels, WIDTH, 4, 11, 18, 2, 36, 95) != null;
     }
 
     @Test public void requiresInkForTheSplitUpperTip() {
@@ -62,13 +62,13 @@ public class OpenCornerNaturalTest {
         draw();
         byte[] raw = pixels.clone();
         for (int y=33; y<=34; y++) raw[y*WIDTH+14]=112;
-        var a=OmrScoreInterpreter.naturalCorners(labels,pixels,WIDTH,5,11,15,3,34,90);
-        var b=OmrScoreInterpreter.naturalCorners(labels,raw,WIDTH,5,11,15,3,34,90);
-        var stronger=OmrScoreInterpreter.naturalCorners(labels,raw,WIDTH,5,11,15,3,34,128);
+        var a=AccidentalOwnership.naturalCorners(labels,pixels,WIDTH,5,11,15,3,34,90);
+        var b=AccidentalOwnership.naturalCorners(labels,raw,WIDTH,5,11,15,3,34,90);
+        var stronger=AccidentalOwnership.naturalCorners(labels,raw,WIDTH,5,11,15,3,34,128);
         assertNotNull(b);
         assertNotEquals(a,b);
-        assertEquals(19,OmrScoreInterpreter.pairedCornerPitch(a,b,a,stronger,10,19),.5f);
-        assertTrue(Float.isNaN(OmrScoreInterpreter.pairedCornerPitch(a,b,a,b,10,19)));
+        assertEquals(19,WrittenAccidentalSelection.pairedCornerPitch(a,b,a,stronger,10,19),.5f);
+        assertTrue(Float.isNaN(WrittenAccidentalSelection.pairedCornerPitch(a,b,a,b,10,19)));
     }
 
     @Test public void signFragmentsMayEncloseAMisclassifiedCrossbar() {
@@ -83,10 +83,10 @@ public class OpenCornerNaturalTest {
             }
         }
         byte[] raw=gray.clone();
-        assertEquals(50,OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,true),.2f);
-        assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,false)));
+        assertEquals(50,AccidentalOwnership.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,true),.2f);
+        assertTrue(Float.isNaN(AccidentalOwnership.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,false)));
         Arrays.fill(raw,(byte)240);
-        assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,true)));
+        assertTrue(Float.isNaN(AccidentalOwnership.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50,true)));
     }
 
     @Test public void bothSharpBarsMayCarryShortHeadFragments() {
@@ -103,23 +103,23 @@ public class OpenCornerNaturalTest {
             if (y==-18) mask[p]=OmrMeasurePostProcessor.STAFF;
         }
         byte[] raw=gray.clone();
-        assertEquals(50,OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50),.3f);
+        assertEquals(50,AccidentalOwnership.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50),.3f);
         Arrays.fill(raw,54*100,64*100,(byte)240);
-        assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50)));
+        assertTrue(Float.isNaN(AccidentalOwnership.dividedSharp(mask,gray,raw,100,100,41,59,27,73,16,50)));
         mask[67*100+47]=OmrMeasurePostProcessor.NOTEHEAD;
-        assertTrue(Float.isNaN(OmrScoreInterpreter.dividedSharp(mask,gray,gray.clone(),100,100,41,59,27,73,16,50)));
+        assertTrue(Float.isNaN(AccidentalOwnership.dividedSharp(mask,gray,gray.clone(),100,100,41,59,27,73,16,50)));
     }
 
     @Test public void expandedNaturalStillNeedsBothOpenCornersAndBothBridges() {
         draw();
-        assertTrue(Float.isFinite(OmrScoreInterpreter.innerNaturalPitch(
+        assertTrue(Float.isFinite(AccidentalOwnership.innerNaturalPitch(
                 labels,pixels,pixels.clone(),WIDTH,4,11,18,18,14,95,95)));
         var sharp = pixels.clone();
         for (int y=4;y<=10;y++) {
             labels[y*WIDTH+14] = 3;
             sharp[y*WIDTH+14] = 0;
         }
-        assertFalse(Float.isFinite(OmrScoreInterpreter.innerNaturalPitch(
+        assertFalse(Float.isFinite(AccidentalOwnership.innerNaturalPitch(
                 labels,pixels,sharp,WIDTH,4,11,18,18,14,95,95)));
     }
 
@@ -129,7 +129,7 @@ public class OpenCornerNaturalTest {
             for (int x = 9; x < 14; x++) pixels[y * WIDTH + x] = 110;
         var glyph = IncomingTieGridScenes.make("Component", 112, 6, 16, 4, 34, 11f, 19f);
         var head = IncomingTieGridScenes.make("Component", 65, 16, 23, 15, 23, 20f, 19f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("openCornerNatural",
+        var method = AccidentalOwnership.class.getDeclaredMethod("openCornerNatural",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, glyph.getClass(),
                 head.getClass(), float.class);
         method.setAccessible(true);

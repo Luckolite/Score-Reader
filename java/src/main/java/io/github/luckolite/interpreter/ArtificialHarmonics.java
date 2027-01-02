@@ -17,7 +17,7 @@ final class ArtificialHarmonics {
             byte[] labels, byte[] gray, int width, int height, ScorePageInterpretation score) {
         var touches = thirdTouches(labels, gray, width, height, score);
         var accidentals =
-                OmrScoreInterpreter.harmonicTouchAccidentals(labels, gray, width, height, score, touches);
+                WrittenAccidentalSelection.harmonicTouchAccidentals(labels, gray, width, height, score, touches);
         if (accidentals.isEmpty()) return score;
         var notes = new ArrayList<>(score.notes());
         boolean changed = false;
@@ -43,7 +43,7 @@ final class ArtificialHarmonics {
             int initialKey) {
         var touches = thirdTouches(labels, gray, width, height, score);
         var accidentals =
-                OmrScoreInterpreter.harmonicTouchAccidentals(labels, gray, width, height, score, touches);
+                WrittenAccidentalSelection.harmonicTouchAccidentals(labels, gray, width, height, score, touches);
         var result = new IdentityHashMap<ScoreNoteEvent, ThirdPitch>();
         for (var touch : touches) {
             var stop = touch.stop();
@@ -955,9 +955,9 @@ final class ArtificialHarmonics {
                 continue;
             float top = upper.pageY() * height;
             if (Math.abs(y - top - 1.5f * gap) <= .40f * gap
-                    && OmrScoreInterpreter.pairedFloatingPocket(source, gray, width, height,
+                    && FloatingTremoloPairs.pairedFloatingPocket(source, gray, width, height,
                             Math.round(x), Math.round(top), gap)
-                    && OmrScoreInterpreter.pairedFloatingPocket(source, gray, width, height,
+                    && FloatingTremoloPairs.pairedFloatingPocket(source, gray, width, height,
                             Math.round(x), Math.round(y), gap)) return true;
         }
         return false;

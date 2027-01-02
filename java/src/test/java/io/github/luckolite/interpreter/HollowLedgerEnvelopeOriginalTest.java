@@ -67,7 +67,7 @@ public class HollowLedgerEnvelopeOriginalTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(area, x0, x1, y0, y1, sx / (float) area, sy / (float) area);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                LedgerHeadRecovery.class.getDeclaredMethod(
                         "completeUpperLedgerBody",
                         byte[].class,
                         int.class,

@@ -101,7 +101,7 @@ public class MetadataRetentionTest {
     @Test
     public void engravedGraceChangesOnlyWrittenDurationBeamAndGraceArticulation() throws Exception {
         Method apply =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "asEngravedGrace", ScoreNoteEvent.class, int.class);
         apply.setAccessible(true);
         var before = target(0, false);

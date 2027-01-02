@@ -29,7 +29,7 @@ public class BrokenNaturalTest {
     }
 
     private static boolean matches(byte[] labels, byte[] ink) {
-        return OmrScoreInterpreter.brokenNaturalInk(labels, ink, 100, 50, 50, 20);
+        return AccidentalState.brokenNaturalInk(labels, ink, 100, 50, 50, 20);
     }
 
     private static void mark(byte[] ink, byte[] labels, int x, int y) {
@@ -50,7 +50,7 @@ public class BrokenNaturalTest {
         for (int y = 29; y < 60; y++) sign[y * 100 + 46] = 80;
         var flat = sign.clone();
         for (int y = 71; y < 78; y++) sign[y * 100 + 56] = (byte) 187;
-        assertTrue(OmrScoreInterpreter.splitNatural(sign, sign.clone(), 100, 50, 50, 20));
+        assertTrue(AccidentalState.splitNatural(sign, sign.clone(), 100, 50, 50, 20));
         var shifted = flat.clone();
         for (int y = 71; y < 78; y++) shifted[y * 100 + 53] = (byte) 187;
         var solid = sign.clone();
@@ -60,8 +60,8 @@ public class BrokenNaturalTest {
         var rule = flat.clone();
         Arrays.fill(rule, 7100, 7800, (byte) 93);
         for (var other : new byte[][] {flat, shifted, solid, missing, rule}) {
-            assertFalse(OmrScoreInterpreter.splitNatural(sign, other, 100, 50, 50, 20));
-            assertFalse(OmrScoreInterpreter.splitNatural(other, sign, 100, 50, 50, 20));
+            assertFalse(AccidentalState.splitNatural(sign, other, 100, 50, 50, 20));
+            assertFalse(AccidentalState.splitNatural(other, sign, 100, 50, 50, 20));
         }
     }
 
@@ -81,12 +81,12 @@ public class BrokenNaturalTest {
             sharp[row * 100 + 45] = 65;
             if (row < 40) sharp[row * 100 + 56] = 65;
         }
-        assertTrue(OmrScoreInterpreter.splitNatural(sharp, sharp.clone(), 100, 50, 50, 20));
-        assertTrue(OmrScoreInterpreter.secondPostEnds(sharp, sharp.clone(), 100, 50, 50, 20));
-        assertFalse(OmrScoreInterpreter.secondPostEnds(sharp, sign, 100, 50, 50, 20));
-        assertFalse(OmrScoreInterpreter.secondPostEnds(sign, sharp, 100, 50, 50, 20));
+        assertTrue(AccidentalState.splitNatural(sharp, sharp.clone(), 100, 50, 50, 20));
+        assertTrue(AccidentalState.secondPostEnds(sharp, sharp.clone(), 100, 50, 50, 20));
+        assertFalse(AccidentalState.secondPostEnds(sharp, sign, 100, 50, 50, 20));
+        assertFalse(AccidentalState.secondPostEnds(sign, sharp, 100, 50, 50, 20));
         for (int row = 23; row <= 39; row++) sharp[row * 100 + 56] = (byte) 248;
-        assertFalse(OmrScoreInterpreter.secondPostEnds(sharp, sharp.clone(), 100, 50, 50, 20));
+        assertFalse(AccidentalState.secondPostEnds(sharp, sharp.clone(), 100, 50, 50, 20));
     }
 
     @Test public void neighbouringStemCannotSupplyAnUnrelatedTail() {
@@ -97,6 +97,6 @@ public class BrokenNaturalTest {
             Arrays.fill(sign, (y + 17) * 100 + 46, (y + 17) * 100 + 57, (byte) 40);
         }
         for (int y = 66; y < 79; y++) sign[y * 100 + 59] = 30;
-        assertFalse(OmrScoreInterpreter.splitNatural(sign, sign.clone(), 100, 50, 50, 20));
+        assertFalse(AccidentalState.splitNatural(sign, sign.clone(), 100, 50, 50, 20));
     }
 }

@@ -63,7 +63,7 @@ public class ContestedCloseBassLedgerTest {
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         component.setAccessible(true);
         var head = component.newInstance(145, 169, 191, 92, 108, 180f, 100f);
-        var owner = OmrScoreInterpreter.class.getDeclaredMethod("printedLedgerOwner", byte[].class,
+        var owner = UpperLedgerChains.class.getDeclaredMethod("printedLedgerOwner", byte[].class,
                 int.class, int.class, List.class, componentType);
         owner.setAccessible(true);
         Object result = owner.invoke(null, gray, WIDTH, HEIGHT, List.of(upper, lower), head);

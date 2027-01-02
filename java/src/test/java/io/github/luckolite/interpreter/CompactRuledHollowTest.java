@@ -25,7 +25,7 @@ public class CompactRuledHollowTest {
         ctor.setAccessible(true);
         var c = ctor.newInstance(110, 20, 32, 12, 20, 26f, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                HollowHeadEvidence.class.getDeclaredMethod(
                         "hasOpenCenter",
                         byte[].class,
                         byte[].class,

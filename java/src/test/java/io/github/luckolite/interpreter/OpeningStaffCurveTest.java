@@ -44,20 +44,20 @@ public class OpeningStaffCurveTest {
         byte[] a = rules(0, 0);
         for (int y = 71; y <= 107; y++) Arrays.fill(a, y*W+92, y*W+95, (byte) 0);
         for (int y = 96; y <= 104; y++) Arrays.fill(a, y*W+94, y*W+107, (byte) 0);
-        assertTrue(OmrScoreInterpreter.flatSpineAndBowl(a, a, W, H, 20, 100, 100));
+        assertTrue(HeaderHeadExclusions.flatSpineAndBowl(a, a, W, H, 20, 100, 100));
         byte[] b = a.clone();
         Arrays.fill(b, 70*W, 92*W, (byte) 255);
-        assertFalse(OmrScoreInterpreter.flatSpineAndBowl(a, b, W, H, 20, 100, 100));
+        assertFalse(HeaderHeadExclusions.flatSpineAndBowl(a, b, W, H, 20, 100, 100));
         for (int y = 90; y <= 110; y++) Arrays.fill(a, y*W+108, y*W+115, (byte) 0);
-        assertFalse(OmrScoreInterpreter.flatSpineAndBowl(a, a, W, H, 20, 100, 100));
+        assertFalse(HeaderHeadExclusions.flatSpineAndBowl(a, a, W, H, 20, 100, 100));
     }
 
     @Test public void requireSpaceBeyondThirdFlatOnBothPlanes() {
         byte[] a = rules(0, 5), b = a.clone();
-        assertTrue(OmrScoreInterpreter.completeFlatRun(a, b, W, H, 150, 160, 20));
+        assertTrue(HeaderHeadExclusions.completeFlatRun(a, b, W, H, 150, 160, 20));
         for (int y = 67; y <= 103; y++) b[y*W+174] = 0;
-        assertFalse(OmrScoreInterpreter.completeFlatRun(a, b, W, H, 150, 160, 20));
-        assertFalse(OmrScoreInterpreter.completeFlatRun(b, a, W, H, 150, 160, 20));
-        assertFalse(OmrScoreInterpreter.completeFlatRun(a, a, W, H, W-20, 160, 20));
+        assertFalse(HeaderHeadExclusions.completeFlatRun(a, b, W, H, 150, 160, 20));
+        assertFalse(HeaderHeadExclusions.completeFlatRun(b, a, W, H, 150, 160, 20));
+        assertFalse(HeaderHeadExclusions.completeFlatRun(a, a, W, H, W-20, 160, 20));
     }
 }

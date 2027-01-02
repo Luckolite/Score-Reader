@@ -40,7 +40,7 @@ public class ThickBeamDotCoreTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(260, 90, 112, 71, 89, 101f, 80f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         type,

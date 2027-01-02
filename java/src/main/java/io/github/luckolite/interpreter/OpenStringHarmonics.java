@@ -41,7 +41,7 @@ final class OpenStringHarmonics {
         var selected = byOwner.values().stream()
                 .filter(candidate -> !ambiguous.contains(candidate.owner()))
                 .sorted(Comparator.comparingInt(Candidate::owner)).toList();
-        var accidentals = OmrScoreInterpreter.harmonicTouchAccidentals(
+        var accidentals = WrittenAccidentalSelection.harmonicTouchAccidentals(
                 labels, decoder, width, height, score, selected.stream().map(Candidate::head).toList());
         if (accidentals.isEmpty()) return score;
         var notes = new ArrayList<>(score.notes());

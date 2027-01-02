@@ -24,7 +24,7 @@ public class CompactTieRasterTest {
             }
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasPrintedTieArc",
                         byte[].class,
                         byte[].class,
@@ -86,7 +86,7 @@ public class CompactTieRasterTest {
             }
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

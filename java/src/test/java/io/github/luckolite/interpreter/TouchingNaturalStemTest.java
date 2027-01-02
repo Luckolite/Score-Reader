@@ -40,7 +40,7 @@ public class TouchingNaturalStemTest {
         ctor.setAccessible(true);
         var candidate = ctor.newInstance(seed, (byte) 3);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalRailEvidence.class.getDeclaredMethod(
                         "rawNaturalFromCrossbars",
                         byte[].class,
                         int.class,

@@ -53,7 +53,7 @@ public class TaperedFlatCounterTest {
 
     private static boolean provedCompact(byte[] ink, boolean[] glyph, int clearUntil)
             throws ReflectiveOperationException {
-        var detect = OmrScoreInterpreter.class.getDeclaredMethod(
+        var detect = StackedAccidentalEvidence.class.getDeclaredMethod(
                 "flatSpineCounterAndTaper", byte[].class, int.class, float.class, float.class,
                 int.class, int.class, boolean[].class, int.class, int.class, int.class, int.class, int.class);
         detect.setAccessible(true);
@@ -69,7 +69,7 @@ public class TaperedFlatCounterTest {
     }
 
     private static boolean proved(byte[] ink, boolean[] glyph) throws ReflectiveOperationException {
-        var detect = OmrScoreInterpreter.class.getDeclaredMethod(
+        var detect = StackedAccidentalEvidence.class.getDeclaredMethod(
                 "flatSpineCounterAndTaper", byte[].class, int.class, float.class, float.class,
                 int.class, int.class, boolean[].class, int.class, int.class, int.class);
         detect.setAccessible(true);

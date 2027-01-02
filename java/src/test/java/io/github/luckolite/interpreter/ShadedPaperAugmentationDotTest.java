@@ -47,7 +47,7 @@ public class ShadedPaperAugmentationDotTest {
                             100f * scale,
                             80f * scale);
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    AugmentationDotCount.class.getDeclaredMethod(
                             "countAugmentationDots",
                             List.class,
                             type,

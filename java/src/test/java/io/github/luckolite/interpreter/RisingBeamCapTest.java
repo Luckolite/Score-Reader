@@ -12,7 +12,7 @@ public class RisingBeamCapTest {
     private final int[] left = {20, 75, 1}, right = {64, 63, 1};
 
     private boolean beam() {
-        return OmrScoreInterpreter.risingBeamInk(ink, 100, 100, left, right, 20f);
+        return BeamJunctionOwnership.risingBeamInk(ink, 100, 100, left, right, 20f);
     }
 
     public RisingBeamCapTest() {

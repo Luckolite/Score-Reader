@@ -44,7 +44,7 @@ public class NarrowWholeCounterTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(390, 48, 80, 104, 120, 64f, 112f);
         var upper = ctor.newInstance(390, 48, 80, 40, 56, 64f, 48f);
-        var detect = interpreter.getDeclaredMethod("detectPrintedValue", byte[].class, byte[].class,
+        var detect = PrintedNoteValues.class.getDeclaredMethod("detectPrintedValue", byte[].class, byte[].class,
                 int.class, int.class, component, float.class, int.class, List.class, byte[].class);
         detect.setAccessible(true);
         var result = detect.invoke(null, labels, gray, w, h, head, 16f, 1,
@@ -78,12 +78,12 @@ public class NarrowWholeCounterTest {
             if (y>=-19 && y<=-17) labels[p]=OmrMeasurePostProcessor.STAFF;
         }
         byte[] raw=gray.clone();
-        assertEquals(50,OmrScoreInterpreter.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,50),.2f);
-        assertEquals(Float.NaN,OmrScoreInterpreter.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,58),0);
-        assertEquals(Float.NaN,OmrScoreInterpreter.dividedSharp(labels,gray,gray,100,100,41,59,27,73,16,50),0);
+        assertEquals(50,AccidentalOwnership.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,50),.2f);
+        assertEquals(Float.NaN,AccidentalOwnership.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,58),0);
+        assertEquals(Float.NaN,AccidentalOwnership.dividedSharp(labels,gray,gray,100,100,41,59,27,73,16,50),0);
         Arrays.fill(raw,(byte)240);
-        assertEquals(Float.NaN,OmrScoreInterpreter.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,50),0);
+        assertEquals(Float.NaN,AccidentalOwnership.dividedSharp(labels,gray,raw,100,100,41,59,27,73,16,50),0);
         Arrays.fill(labels,OmrMeasurePostProcessor.CLEF_OR_KEY);
-        assertEquals(Float.NaN,OmrScoreInterpreter.dividedSharp(labels,gray,gray.clone(),100,100,41,59,27,73,16,50),0);
+        assertEquals(Float.NaN,AccidentalOwnership.dividedSharp(labels,gray,gray.clone(),100,100,41,59,27,73,16,50),0);
     }
 }

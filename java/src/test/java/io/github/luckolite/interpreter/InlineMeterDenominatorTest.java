@@ -67,7 +67,7 @@ public class InlineMeterDenominatorTest {
 
         boolean classify(boolean clef, float top) throws Exception {
             var method =
-                    Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                    Arrays.stream(HeaderMeterInk.class.getDeclaredMethods())
                             .filter(m -> m.getName().equals("isRoundedHeaderMeter"))
                             .findFirst()
                             .orElseThrow();

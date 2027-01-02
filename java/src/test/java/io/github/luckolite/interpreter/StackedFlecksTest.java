@@ -24,11 +24,11 @@ public class StackedFlecksTest {
     }
 
     private boolean lower() {
-        return OmrScoreInterpreter.lowerSymbolHead(labels, ink, raw, W, H, 50, 30, 10);
+        return FragmentedHeadRecovery.lowerSymbolHead(labels, ink, raw, W, H, 50, 30, 10);
     }
 
     private boolean tie() {
-        return OmrScoreInterpreter.incomingTieCell(labels, ink, raw, W, H, 50, 30, 10);
+        return LedgerSpaceOwnership.incomingTieCell(labels, ink, raw, W, H, 50, 30, 10);
     }
 
     @Test public void darkPaperTieNeedsRuleShaftAndReceivingHead() {

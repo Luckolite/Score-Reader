@@ -28,14 +28,13 @@ public class WideGapTieShoulderTest {
     }
 
     private int bowls(ShortTieBowlTest.Page p) throws Exception {
-        var c = OmrScoreInterpreter.class;
         var f =
-                c.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         f.setAccessible(true);
         var heads = (java.util.List<?>) f.invoke(null, p.a, p.w, p.h, (byte) 2);
         var st =
-                c.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs",
                         byte[].class,
                         byte[].class,
@@ -53,7 +52,7 @@ public class WideGapTieShoulderTest {
                                 p.h,
                                 java.util.List.of(new MeasureRegion(.05f, .95f, .3f, .85f)));
         var m =
-                c.getDeclaredMethod(
+                LedgerHeadRecovery.class.getDeclaredMethod(
                         "shortTieBowlHeads",
                         byte[].class,
                         byte[].class,

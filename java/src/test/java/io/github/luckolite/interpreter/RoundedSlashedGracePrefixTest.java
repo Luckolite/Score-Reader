@@ -155,7 +155,7 @@ public class RoundedSlashedGracePrefixTest {
         var notes = new ArrayList<>();
         for (var head : List.of(small, upper, lower))
             notes.add(ctor.newInstance(events.get(notes.size()), head, 16f));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("markDottedChordPrefixes",
+        var method = LedgerSpaceOwnership.class.getDeclaredMethod("markDottedChordPrefixes",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class);
         method.setAccessible(true);
         method.invoke(null, ink.gray, raw, 300, 240, notes, events);

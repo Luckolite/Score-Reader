@@ -56,13 +56,13 @@ public final class SoloLedgerChordOwnerTest {
         byte[] source = ink.clone();
         if (broken) for (int y = 130; y <= 142; y++)
             Arrays.fill(source, y * W + X + 8, y * W + X + 11, (byte) 245);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("retainContinuationChordOwner",
+        var method = StaffHeadAssignment.class.getDeclaredMethod("retainContinuationChordOwner",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 outer.getClass(), upper.getClass(), List.class, List.class);
         method.setAccessible(true);
         var heads = duplicate ? List.of(partner, outer, head(121)) : pair ? List.of(partner, outer) : List.of(outer);
         if (nextTop != 0) {
-            var keep = OmrScoreInterpreter.class.getDeclaredMethod("retainedSoloDyad", byte[].class,
+            var keep = StaffHeadAssignment.class.getDeclaredMethod("retainedSoloDyad", byte[].class,
                     byte[].class, byte[].class, int.class, int.class, outer.getClass(), upper.getClass(),
                     upper.getClass(), List.class, List.class);
             keep.setAccessible(true);
@@ -110,7 +110,7 @@ public final class SoloLedgerChordOwnerTest {
             for (int j = -7; j <= 7; j++)
                 for (int i = -10; i <= 10; i++)
                     if (i * i * .01 + j * j / 49.0 <= 1) ink[(y + j) * W + X + i] = 20;
-        var read = OmrScoreInterpreter.class.getDeclaredMethod("midpointLedgerDyad",
+        var read = StaffHeadAssignment.class.getDeclaredMethod("midpointLedgerDyad",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 lower.getClass(), float[].class, List.class);
         read.setAccessible(true);

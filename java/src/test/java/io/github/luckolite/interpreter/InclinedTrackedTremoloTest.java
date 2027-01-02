@@ -50,7 +50,7 @@ public final class InclinedTrackedTremoloTest {
         tf.setAccessible(true);
         tf.set(staff, StaffPitchTrack.linear(W, 144 + pageSlope * (W * .5f - X), G, pageSlope));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TremoloStrokeEvidence.class.getDeclaredMethod(
                         "tremoloStrokeCounts",
                         byte[].class,
                         int.class,

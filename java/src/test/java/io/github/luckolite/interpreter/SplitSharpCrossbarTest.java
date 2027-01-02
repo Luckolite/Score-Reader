@@ -57,7 +57,7 @@ public class SplitSharpCrossbarTest {
                         Math.round(headY + 6),
                         63f,
                         headY);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : DoubleSharpEvidence.class.getDeclaredMethods())
             if (m.getName().equals("rawSharpFromSeed")) {
                 m.setAccessible(true);
                 return (boolean)

@@ -15,15 +15,15 @@ public class ThirdNaturalOwnerTest {
     }
 
     private static boolean owns(ScoreNoteEvent n) {
-        return OmrScoreInterpreter.upperNaturalOwner(LOW, n, 70, 80, 100, 101, 81, 20);
+        return AccidentalState.upperNaturalOwner(LOW, n, 70, 80, 100, 101, 81, 20);
     }
 
     @Test public void onlyAnAlignedThirdCanClaimTheNatural() {
         assertTrue(owns(HIGH));
         assertFalse(owns(HIGH.withStaffStep(6)));
         assertFalse(owns(HIGH.withWrittenAccidental(ScoreNoteEvent.ACCIDENTAL_FROM_KEY)));
-        assertFalse(OmrScoreInterpreter.upperNaturalOwner(LOW, HIGH, 70, 80, 100, 115, 80, 20));
-        assertFalse(OmrScoreInterpreter.upperNaturalOwner(LOW, HIGH, 70, 80, 100, 100, 95, 20));
+        assertFalse(AccidentalState.upperNaturalOwner(LOW, HIGH, 70, 80, 100, 115, 80, 20));
+        assertFalse(AccidentalState.upperNaturalOwner(LOW, HIGH, 70, 80, 100, 100, 95, 20));
     }
 
     @Test public void barStaffAndTieBoundariesAreRespected() {

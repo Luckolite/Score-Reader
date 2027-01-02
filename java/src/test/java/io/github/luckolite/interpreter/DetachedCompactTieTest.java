@@ -28,7 +28,7 @@ public class DetachedCompactTieTest {
             if (labels[y * w + x] != 4) labels[y * w + x] = 5;
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasPrintedTieArc",
                         byte[].class,
                         byte[].class,

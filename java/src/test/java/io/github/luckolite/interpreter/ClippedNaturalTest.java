@@ -81,7 +81,7 @@ public class ClippedNaturalTest {
         int width = 120, height = 100;
         byte[] gray = new byte[width * height];
         Arrays.fill(gray, (byte) 255);
-        assertFalse(OmrScoreInterpreter.provesBoundedNaturalInk(
+        assertFalse(DoubleSharpEvidence.provesBoundedNaturalInk(
                 gray, width, height, 100, 50, 20, 88, 96));
     }
 }

@@ -65,7 +65,7 @@ public class SharedShaftLedgerOriginalTest {
             Method m;
             try {
                 m =
-                        OmrScoreInterpreter.class.getDeclaredMethod(
+                        UpperLedgerChains.class.getDeclaredMethod(
                                 "sharedLedgerBody",
                                 byte[].class,
                                 byte[].class,
@@ -99,7 +99,7 @@ public class SharedShaftLedgerOriginalTest {
                 return result;
             } catch (NoSuchMethodException old) {
                 m =
-                        OmrScoreInterpreter.class.getDeclaredMethod(
+                        CrossedChordRecovery.class.getDeclaredMethod(
                                 "hasHeadLedgerSupport",
                                 byte[].class,
                                 byte[].class,
@@ -204,7 +204,7 @@ public class SharedShaftLedgerOriginalTest {
     public void oldStrictBodyIsStillUnsupportedBySharedShaftScene() throws Exception {
         var p = new Page();
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                LedgerHeadRecovery.class.getDeclaredMethod(
                         "completeUpperLedgerBody",
                         byte[].class,
                         int.class,
@@ -223,7 +223,7 @@ public class SharedShaftLedgerOriginalTest {
         var lower = construct(C, 250, 99, 121, 130, 145, 110f, 137f);
         try {
             var m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    UpperLedgerChains.class.getDeclaredMethod(
                             "sharedBodyEnvelope",
                             byte[].class,
                             int.class,
@@ -331,7 +331,7 @@ public class SharedShaftLedgerOriginalTest {
         byte[] gray = new byte[w * h], labels = new byte[w * h];
         Arrays.fill(gray, (byte) 255);
         addCheckerboard(labels, gray, w);
-        var find = OmrScoreInterpreter.class.getDeclaredMethod("findComponents",
+        var find = ComponentExtraction.class.getDeclaredMethod("findComponents",
                 byte[].class, int.class, int.class, byte.class, byte[].class,
                 IdentityHashMap.class, ExactComponentMembers.Collector.class);
         find.setAccessible(true);
@@ -380,7 +380,7 @@ public class SharedShaftLedgerOriginalTest {
         exhausted.setAccessible(true);
         assertFalse(exhausted.getBoolean(budget));
         var legacy =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CourtesyCancellation.class.getDeclaredMethod(
                         "prepayRawNaturalPart", B, int.class, int.class, float.class);
         legacy.setAccessible(true);
         assertTrue((boolean) legacy.invoke(null, budget, 8, 12, 8f));

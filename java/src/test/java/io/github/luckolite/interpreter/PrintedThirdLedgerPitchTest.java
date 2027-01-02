@@ -54,7 +54,7 @@ public final class PrintedThirdLedgerPitchTest {
         int y = BOTTOM - (4 + ledgers) * GAP;
         Object component = constructor.newInstance(270, X - 10, X + 10, y - 7, y + 7,
                 (float) X, (float) y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("thirdLedgerOnPrintedStaff",
+        var method = AccidentalPitchCenters.class.getDeclaredMethod("thirdLedgerOnPrintedStaff",
                 byte[].class, byte[].class, int.class, int.class, head, float.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, original, WIDTH, HEIGHT, component,

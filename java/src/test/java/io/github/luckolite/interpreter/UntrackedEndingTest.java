@@ -83,7 +83,7 @@ public class UntrackedEndingTest {
         float center = edge + direction * distance;
         var head = constructor.newInstance(128, 52, 68, (int)center - 5, (int)center + 5, 60f, center);
         var track = StaffPitchTrack.linear(w, 110, 12, .24f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("closingLedgerSpace", byte[].class,
+        var method = PrintedPitchSteps.class.getDeclaredMethod("closingLedgerSpace", byte[].class,
                 byte[].class, int.class, int.class, type, float[].class, StaffPitchTrack.class);
         method.setAccessible(true);
         return (float[])method.invoke(null, raw, ink, w, h, head, new float[]{110, 12}, track);

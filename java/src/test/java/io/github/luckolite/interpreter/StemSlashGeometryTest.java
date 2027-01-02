@@ -72,12 +72,12 @@ public class StemSlashGeometryTest {
         Arrays.fill(p, (byte) 235);
         Arrays.fill(p, W * 110 + 120, W * 110 + 200, (byte) 12);
         for (int y = 104; y < 118; y++) Arrays.fill(p, W * y + 153, W * y + 169, (byte) 15);
-        assertTrue(OmrScoreInterpreter.separatedRuleIsland(p, p.clone(), W, H, 160, 110, 16));
+        assertTrue(DoubleBarAccidentals.separatedRuleIsland(p, p.clone(), W, H, 160, 110, 16));
         for (int d : new int[]{-1, 1}) {
             byte[] stem = p.clone();
             for (int j = 0; j < 28; j++) stem[(110 + d * j) * W + 167] = 15;
-            assertFalse(OmrScoreInterpreter.separatedRuleIsland(stem, p, W, H, 160, 110, 16));
-            assertFalse(OmrScoreInterpreter.separatedRuleIsland(p, stem, W, H, 160, 110, 16));
+            assertFalse(DoubleBarAccidentals.separatedRuleIsland(stem, p, W, H, 160, 110, 16));
+            assertFalse(DoubleBarAccidentals.separatedRuleIsland(p, stem, W, H, 160, 110, 16));
         }
     }
 }

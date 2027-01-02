@@ -13,7 +13,7 @@ public class TieStrokeCenterlineTest {
 
     boolean detect(int left, int right, float cy) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasPrintedTieArc",
                         byte[].class,
                         byte[].class,

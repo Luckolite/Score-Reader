@@ -27,12 +27,12 @@ public class SplitClefChangesTest {
         fill(ink, 81, 36, 4, 13);
         fill(ink, 51, 95, 5, 15);
         fill(ink, 86, 95, 5, 15);
-        assertFalse(OmrScoreInterpreter.reducedTrebleInk(ink, W, H, 70, 110, 20));
+        assertFalse(ClefFrameEvidence.reducedTrebleInk(ink, W, H, 70, 110, 20));
         fill(ink, 59, 116, 8, 10);
         fill(ink, 77, 112, 4, 14);
-        assertTrue(OmrScoreInterpreter.reducedTrebleInk(ink, W, H, 70, 110, 20));
+        assertTrue(ClefFrameEvidence.reducedTrebleInk(ink, W, H, 70, 110, 20));
         fill(ink, 68, 36, 17, 13);
-        assertFalse(OmrScoreInterpreter.reducedTrebleInk(ink, W, H, 70, 110, 20));
+        assertFalse(ClefFrameEvidence.reducedTrebleInk(ink, W, H, 70, 110, 20));
     }
 
     @Test public void reducedFRequiresBothDotsOnBothPlanes() {
@@ -45,12 +45,12 @@ public class SplitClefChangesTest {
         fill(ink, 82, 40, 6, 6);
         var partial = ink.clone();
         fill(ink, 82, 55, 6, 6);
-        assertTrue(OmrScoreInterpreter.reducedBassEnd(ink, ink.clone(), W, H, 70, frame) > 80);
-        assertEquals(-1, OmrScoreInterpreter.reducedBassEnd(ink, partial, W, H, 70, frame));
+        assertTrue(ClefFrameEvidence.reducedBassEnd(ink, ink.clone(), W, H, 70, frame) > 80);
+        assertEquals(-1, ClefFrameEvidence.reducedBassEnd(ink, partial, W, H, 70, frame));
     }
 
     private static int returnEnd(byte[] ink, byte[] paper) {
-        return OmrScoreInterpreter.splitBassBeforeBarline(ink, paper, W, H, 40,
+        return ClefFrameEvidence.splitBassBeforeBarline(ink, paper, W, H, 40,
                 new OmrScoreInterpreter.Staff(30, 110, 20));
     }
 
@@ -108,7 +108,7 @@ public class SplitClefChangesTest {
             notes.add(part("DetectedNote", note, head, 20f));
         }
         var owners = new OmrScoreInterpreter.Staff[]{frame, frame};
-        var scan = OmrScoreInterpreter.class.getDeclaredMethod("addSplitClefChanges", List.class, List.class,
+        var scan = ClefFrameEvidence.class.getDeclaredMethod("addSplitClefChanges", List.class, List.class,
                 List.class, owners.getClass(), frame.getClass(), int.class, byte[].class, byte[].class,
                 int.class, int.class, List.class);
         scan.setAccessible(true);

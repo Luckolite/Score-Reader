@@ -32,7 +32,7 @@ public class JoinedChordAttacksTest {
         var s = st.getDeclaredConstructor(float.class, float.class, float.class);
         s.setAccessible(true);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StackedHeadSplitting.class.getDeclaredMethod(
                         "splitJoinedChordAttacks",
                         byte[].class,
                         byte[].class,

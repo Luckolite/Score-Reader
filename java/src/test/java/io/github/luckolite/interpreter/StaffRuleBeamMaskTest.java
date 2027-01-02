@@ -51,7 +51,7 @@ public final class StaffRuleBeamMaskTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var mask = constructor.newInstance(members.length, 34, 56, 59, 75, 45f, 67f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("followsBeamsAtStaffRule",
+        var proof = BeamMaskEvidence.class.getDeclaredMethod("followsBeamsAtStaffRule",
                 byte[].class, byte[].class, int.class, int.class,
                 int[].class, int[].class, component, int[].class, float.class, float.class);
         proof.setAccessible(true);

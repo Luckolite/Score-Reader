@@ -27,7 +27,7 @@ public final class VerifiedRuleBeamBandTest {
         tf.setAccessible(true);
         tf.set(staff, draw.track(slope, verified));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamBandEvidence.class.getDeclaredMethod(
                         "thickNonHeadBandsAtThreshold",
                         byte[].class,
                         byte[].class,

@@ -51,11 +51,11 @@ public final class DoubleSharpArmOwnershipTest {
                 .getDeclaredConstructor(component, byte.class);
         candidate.setAccessible(true);
         var candidates = List.of(candidate.newInstance(joined, (byte) 0));
-        var findStaff = scope.getDeclaredMethod(
+        var findStaff = PrintedStaffDiscovery.class.getDeclaredMethod(
                 "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         findStaff.setAccessible(true);
         var staffs = findStaff.invoke(null, plate.labels, plate.gray, WIDTH, HEIGHT, Plate.BARS);
-        var remove = scope.getDeclaredMethod(
+        var remove = AccidentalRailEvidence.class.getDeclaredMethod(
                 "doubleSharpArmHeads", byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, List.class);
         remove.setAccessible(true);

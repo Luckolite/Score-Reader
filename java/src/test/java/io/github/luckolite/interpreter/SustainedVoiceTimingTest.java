@@ -131,11 +131,11 @@ public final class SustainedVoiceTimingTest {
                 mask[y*w + xs[i]] = OmrMeasurePostProcessor.STEM_OR_REST;
             }
         for (int x = 32; x <= 68; x++) ink[(27+(68-x)/2)*w+x] = 20;
-        org.junit.Assert.assertFalse(OmrScoreInterpreter.ascendingGraceRail(mask, ink, w, h, xs, ys, 12));
+        org.junit.Assert.assertFalse(GraceNoteOwnership.ascendingGraceRail(mask, ink, w, h, xs, ys, 12));
         for (int x = 32; x <= 68; x++) ink[(33+(68-x)/2)*w+x] = 20;
-        org.junit.Assert.assertTrue(OmrScoreInterpreter.ascendingGraceRail(mask, ink, w, h, xs, ys, 12));
+        org.junit.Assert.assertTrue(GraceNoteOwnership.ascendingGraceRail(mask, ink, w, h, xs, ys, 12));
         for (int y = 45; y < 140; y++) mask[y*w + xs[1]] = 0;
-        org.junit.Assert.assertFalse(OmrScoreInterpreter.ascendingGraceRail(mask, ink, w, h, xs, ys, 12));
+        org.junit.Assert.assertFalse(GraceNoteOwnership.ascendingGraceRail(mask, ink, w, h, xs, ys, 12));
     }
 
     @Test public void translatedNumeralRequiresContrastAndMatchingShape() {

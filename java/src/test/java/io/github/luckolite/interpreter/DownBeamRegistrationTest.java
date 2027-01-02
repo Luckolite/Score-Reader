@@ -22,12 +22,12 @@ public class DownBeamRegistrationTest {
 
     @Test public void incompleteMaskUsesTheFullInkRunButNotAStaffLine() {
         fill(40, 41, 21, 20);
-        assertEquals(50.5f, OmrScoreInterpreter.fullHeadRow(ink, W, H, 50, 45, 20), 0);
+        assertEquals(50.5f, BeamJunctionOwnership.fullHeadRow(ink, W, H, 50, 45, 20), 0);
         fill(85, 51, 28, 3);
-        assertEquals(-1, OmrScoreInterpreter.fullHeadRow(ink, W, H, 100, 48, 20), 0);
-        assertEquals(-1, OmrScoreInterpreter.fullHeadRow(ink, W, H, 5, 48, 20), 0);
+        assertEquals(-1, BeamJunctionOwnership.fullHeadRow(ink, W, H, 100, 48, 20), 0);
+        assertEquals(-1, BeamJunctionOwnership.fullHeadRow(ink, W, H, 5, 48, 20), 0);
         fill(85, 40, 28, 31);
-        assertEquals(-1, OmrScoreInterpreter.fullHeadRow(ink, W, H, 100, 54, 20), 0);
+        assertEquals(-1, BeamJunctionOwnership.fullHeadRow(ink, W, H, 100, 54, 20), 0);
     }
 
     @Test public void continuousRailNeedsBothPrintedShafts() {
@@ -48,6 +48,6 @@ public class DownBeamRegistrationTest {
     }
 
     private int line() {
-        return OmrScoreInterpreter.downBeamLine(ink, W, H, 50, 50, 95, 42, 20);
+        return BeamJunctionOwnership.downBeamLine(ink, W, H, 50, 50, 95, 42, 20);
     }
 }

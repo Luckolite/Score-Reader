@@ -21,7 +21,7 @@ public class LowerLedgerRunTest {
     }
 
     private boolean present() {
-        return OmrScoreInterpreter.ledgerRunInk(labels, ink, 100, 100, 50, 75, 10);
+        return CompactLedgerSteps.ledgerRunInk(labels, ink, 100, 100, 50, 75, 10);
     }
 
     @Test public void twoShortRulesAndAStemToAThickBeam() {

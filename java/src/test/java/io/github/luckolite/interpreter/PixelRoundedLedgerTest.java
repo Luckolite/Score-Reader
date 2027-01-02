@@ -27,7 +27,7 @@ public class PixelRoundedLedgerTest {
         constructor.setAccessible(true);
         Object head = constructor.newInstance(220, 80, 100, 80, 94, 90f, 87f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                UpperLedgerEvidence.class.getDeclaredMethod(
                         "hasLedgerInk",
                         byte[].class,
                         int.class,

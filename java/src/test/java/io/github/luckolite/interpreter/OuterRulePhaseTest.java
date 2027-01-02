@@ -19,24 +19,24 @@ public class OuterRulePhaseTest {
 
     @Test public void shiftOnlyTowardsTheMissingPrintedRule() {
         var page = staff();
-        assertEquals(1, OmrScoreInterpreter.missingOuterRule(page, W, H, 90, 98, 16));
-        assertEquals(-1, OmrScoreInterpreter.missingOuterRule(page, W, H, 90, 130, 16));
-        assertEquals(0, OmrScoreInterpreter.missingOuterRule(page, W, H, 90, 114, 16));
+        assertEquals(1, PrintedPitchSteps.missingOuterRule(page, W, H, 90, 98, 16));
+        assertEquals(-1, PrintedPitchSteps.missingOuterRule(page, W, H, 90, 130, 16));
+        assertEquals(0, PrintedPitchSteps.missingOuterRule(page, W, H, 90, 114, 16));
     }
 
     @Test public void onlyFiveCompleteLinesCanDisplaceAFrame() {
         var page = staff();
         Arrays.fill(page, 82 * W + 63, 82 * W + 100, (byte) 255);
-        assertEquals(0, OmrScoreInterpreter.missingOuterRule(page, W, H, 90, 98, 16));
+        assertEquals(0, PrintedPitchSteps.missingOuterRule(page, W, H, 90, 98, 16));
         page = staff();
         Arrays.fill(page, 34 * W, 35 * W, (byte) 0);
-        assertEquals(0, OmrScoreInterpreter.missingOuterRule(page, W, H, 90, 98, 16));
+        assertEquals(0, PrintedPitchSteps.missingOuterRule(page, W, H, 90, 98, 16));
     }
 
     @Test public void abstainAtClippedFrame() {
         var page = staff();
-        assertEquals(0, OmrScoreInterpreter.missingOuterRule(page, W, H, 2, 98, 16));
-        assertEquals(0, OmrScoreInterpreter.missingOuterRule(page, W, H, 90, 150, 16));
-        assertEquals(0, OmrScoreInterpreter.missingOuterRule(page, W, H, 90, 16, 16));
+        assertEquals(0, PrintedPitchSteps.missingOuterRule(page, W, H, 2, 98, 16));
+        assertEquals(0, PrintedPitchSteps.missingOuterRule(page, W, H, 90, 150, 16));
+        assertEquals(0, PrintedPitchSteps.missingOuterRule(page, W, H, 90, 16, 16));
     }
 }

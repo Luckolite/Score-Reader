@@ -151,13 +151,13 @@ public class RepeatColumnProofTest {
     public void broadHeaderStrokeNeedsIndependentRepeatEvidence() {
         var staff = new OmrScoreInterpreter.Staff(120, 168, 12);
         var repeat = page(true, true, false);
-        assertTrue(OmrScoreInterpreter.headerRepeatRule(repeat, W, H, 292, 9, 40, staff));
-        assertFalse(OmrScoreInterpreter.headerRepeatRule(page(false, true, false), W, H, 292, 9, 40, staff));
-        assertFalse(OmrScoreInterpreter.headerRepeatRule(repeat, W, H, 292, 9, 18, staff));
+        assertTrue(KeySignatureChanges.headerRepeatRule(repeat, W, H, 292, 9, 40, staff));
+        assertFalse(KeySignatureChanges.headerRepeatRule(page(false, true, false), W, H, 292, 9, 40, staff));
+        assertFalse(KeySignatureChanges.headerRepeatRule(repeat, W, H, 292, 9, 18, staff));
         var shifted = new OmrScoreInterpreter.Staff(113, 161, 12);
-        assertTrue(OmrScoreInterpreter.headerRepeatRule(repeat, W, H, 292, 7, 40, shifted));
-        assertFalse(OmrScoreInterpreter.headerRepeatRule(page(false, true, false), W, H, 292, 7, 40, shifted));
-        assertFalse(OmrScoreInterpreter.headerRepeatRule(repeat, W, H, 312, 9, 40, staff));
-        assertFalse(OmrScoreInterpreter.headerRepeatRule(page(false, true, false), W, H, 300, 3, 40, staff));
+        assertTrue(KeySignatureChanges.headerRepeatRule(repeat, W, H, 292, 7, 40, shifted));
+        assertFalse(KeySignatureChanges.headerRepeatRule(page(false, true, false), W, H, 292, 7, 40, shifted));
+        assertFalse(KeySignatureChanges.headerRepeatRule(repeat, W, H, 312, 9, 40, staff));
+        assertFalse(KeySignatureChanges.headerRepeatRule(page(false, true, false), W, H, 300, 3, 40, staff));
     }
 }

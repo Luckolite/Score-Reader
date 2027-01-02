@@ -62,7 +62,7 @@ public final class ClosingLowerSpacePitchTest {
         create.setAccessible(true);
         int y = noteY(writtenStep);
         var oval = create.newInstance(220, X - 9, X + 9, y - 8, y + 8, (float) X, (float) y);
-        var method = host.getDeclaredMethod("pairedClosingLowerSpacePhase", byte[].class, byte[].class,
+        var method = PrintedPitchSteps.class.getDeclaredMethod("pairedClosingLowerSpacePhase", byte[].class, byte[].class,
                 int.class, int.class, component, float.class, float.class, int.class);
         method.setAccessible(true);
         return (float[]) method.invoke(null, prepared, original, WIDTH, HEIGHT, oval, 325f, (float) GAP, priorStep);

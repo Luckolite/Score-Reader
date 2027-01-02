@@ -359,7 +359,7 @@ final class OpposedSixteenthVoice {
             if (openingStem == null || upper == null || lower == null
                     || Math.abs(upper.x() - lower.x()) > .12f * gap
                     || Math.abs(upper.endY() - lower.endY()) > .15f * gap
-                    || !OmrScoreInterpreter.printedUpFlag(source, width, height, openingStem, gap)
+                    || !FloatingTremoloPairs.printedUpFlag(source, width, height, openingStem, gap)
                     || !DownFlagBranchOwnership.provesDownFlag(source, width, height,
                             new NoteSlideDetector.Head(closeX, closing.pageY() * height, gap, 0,
                                     closing.measureIndex()))) return false;
@@ -377,8 +377,8 @@ final class OpposedSixteenthVoice {
             if (first == null || last == null || upper == null || lower == null
                     || Math.abs(upper.x() - lower.x()) > .12f * gap
                     || Math.abs(upper.endY() - lower.endY()) > .15f * gap
-                    || !OmrScoreInterpreter.printedUpFlag(source, width, height, first, gap)
-                    || !OmrScoreInterpreter.printedUpFlag(source, width, height, last, gap)) return false;
+                    || !FloatingTremoloPairs.printedUpFlag(source, width, height, first, gap)
+                    || !FloatingTremoloPairs.printedUpFlag(source, width, height, last, gap)) return false;
             var pair = new PairedTremoloInk.Stem[] {
                     sourceStem(early, bar, source, width, height, gap, -1),
                     sourceStem(following, bar, source, width, height, gap, -1)};

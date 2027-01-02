@@ -20,7 +20,7 @@ public class ClosingBassDyadEighthsTest {
         var detection = detected.getDeclaredConstructors()[0];
         head.setAccessible(true);
         detection.setAccessible(true);
-        var recover = OmrScoreInterpreter.class.getDeclaredMethod("recoverClosingBassDyadEighths",
+        var recover = BassDyadRecovery.class.getDeclaredMethod("recoverClosingBassDyadEighths",
                 List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         recover.setAccessible(true);
         byte[] original = plane(228, 95), prepared = plane(246, 65);
@@ -100,7 +100,7 @@ public class ClosingBassDyadEighthsTest {
         var detection = detected.getDeclaredConstructors()[0];
         head.setAccessible(true);
         detection.setAccessible(true);
-        var recover = OmrScoreInterpreter.class.getDeclaredMethod("recoverClosingBassDyadEighths",
+        var recover = BassDyadRecovery.class.getDeclaredMethod("recoverClosingBassDyadEighths",
                 List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         recover.setAccessible(true);
         var printed = new ArrayList<>();
@@ -168,7 +168,7 @@ public class ClosingBassDyadEighthsTest {
         var detection = detected.getDeclaredConstructors()[0];
         head.setAccessible(true);
         detection.setAccessible(true);
-        var recover = OmrScoreInterpreter.class.getDeclaredMethod("recoverClosingBassDyadEighths",
+        var recover = BassDyadRecovery.class.getDeclaredMethod("recoverClosingBassDyadEighths",
                 List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         recover.setAccessible(true);
         byte[] prepared = plane(244, 35), raw = plane(134, 54);

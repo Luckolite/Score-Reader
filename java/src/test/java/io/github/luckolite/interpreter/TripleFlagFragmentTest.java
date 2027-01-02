@@ -43,7 +43,7 @@ public final class TripleFlagFragmentTest {
         boolean fragment(int x, int y, int area) throws Exception {
             var head = IncomingTieGridScenes.make("Component", area, x - 3, x + 3, y - 3, y + 3,
                     (float) x, (float) y);
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("tripleFlagFragment",
+            var method = LedgerSpaceOwnership.class.getDeclaredMethod("tripleFlagFragment",
                     head.getClass(), List.class, List.class, byte[].class, byte[].class, byte[].class,
                     int.class, int.class);
             method.setAccessible(true);

@@ -60,7 +60,7 @@ public class FadedBeamJunctionTest {
 
     private int count() throws Exception {
         Method method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

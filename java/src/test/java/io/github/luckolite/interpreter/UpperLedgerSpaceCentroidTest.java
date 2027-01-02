@@ -74,7 +74,7 @@ public final class UpperLedgerSpaceCentroidTest {
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(317, X - 10, X + 10, 56, 75, (float) X, 65f);
-        var proof = interpreter.getDeclaredMethod("pairedInnerRulesBelowFilledSpace",
+        var proof = PrintedPitchSteps.class.getDeclaredMethod("pairedInnerRulesBelowFilledSpace",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class,
                 int.class);
         proof.setAccessible(true);
@@ -82,7 +82,7 @@ public final class UpperLedgerSpaceCentroidTest {
     }
 
     private static boolean preserves(byte[] gray, float center, float opened) {
-        return OmrScoreInterpreter.preservesUpperLedgerSpace(
+        return PrintedPitchSteps.preservesUpperLedgerSpace(
                 gray, WIDTH, HEIGHT, X, center, opened, 186, GAP, 12);
     }
 

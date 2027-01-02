@@ -65,7 +65,7 @@ public class InterruptedGraceStemTest {
             detected.add(dc.newInstance(event, head, 16f));
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "markPairedGraces",
                         byte[].class,
                         int.class,

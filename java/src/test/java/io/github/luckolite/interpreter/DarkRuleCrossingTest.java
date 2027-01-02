@@ -114,8 +114,8 @@ public class DarkRuleCrossingTest {
         for (int i=1;i<5;i++) mark(10,18,TIP+i,(byte)5,40);
         for (int i=10;i<12;i++) mark(4,13,TIP+i,(byte)5,40);
         for (int i=27;i<32;i++) mark(-7,4,TIP+i,(byte)2,40);
-        assertEquals(true,OmrScoreInterpreter.forteContour(labels,gray,W,X-12,X+18,TIP,TIP+31,12));
+        assertEquals(true,FragmentedHeadRecovery.forteContour(labels,gray,W,X-12,X+18,TIP,TIP+31,12));
         for (int i=27;i<32;i++) mark(-7,4,TIP+i,(byte)4,40);
-        assertEquals(false,OmrScoreInterpreter.forteContour(labels,gray,W,X-12,X+18,TIP,TIP+31,12));
+        assertEquals(false,FragmentedHeadRecovery.forteContour(labels,gray,W,X-12,X+18,TIP,TIP+31,12));
     }
 }

@@ -29,7 +29,7 @@ public class StaccatoBelowNeighborTest {
             throws Exception {
         var type = current.getClass();
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DetachedDotEvidence.class.getDeclaredMethod(
                         "staccatoAtNextHead", type, type, List.class, float.class,
                         byte[].class, int.class, int.class, boolean.class);
         method.setAccessible(true);

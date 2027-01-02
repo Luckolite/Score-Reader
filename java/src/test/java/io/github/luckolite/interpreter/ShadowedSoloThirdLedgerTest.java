@@ -66,7 +66,7 @@ public final class ShadowedSoloThirdLedgerTest {
         int center = BOTTOM - (4 + ledgers) * GAP;
         var head = headConstructor.newInstance(249, X - 10, X + 10, center - 8, center + 8,
                 (float) X, (float) center);
-        var method = interpreter.getDeclaredMethod("fixedPhaseUpperLedgerShaft", byte[].class,
+        var method = RemoteLedgerEvidence.class.getDeclaredMethod("fixedPhaseUpperLedgerShaft", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, component, staff, staff);
         method.setAccessible(true);
         return (boolean) method.invoke(null, labels, gray, raw, W, H, head, owner, owner);

@@ -29,7 +29,7 @@ public class FlagTipRuleRootTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(100, 90, 110, 135, 145, 100f, 140f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CurvedFlagEvidence.class.getDeclaredMethod(
                         "hasCurvedFlag",
                         byte[].class,
                         byte[].class,

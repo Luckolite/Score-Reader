@@ -68,7 +68,7 @@ public class CompactBeamPocketSynthetic {
         staffs.add(ctor.newInstance(105f, 169f, 16f));
         if (splitStaff) staffs.add(ctor.newInstance(30f, 94f, 16f));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                LedgerHeadRecovery.class.getDeclaredMethod(
                         "mergedPartialBeamMaskHeads",
                         byte[].class,
                         int.class,
@@ -80,7 +80,7 @@ public class CompactBeamPocketSynthetic {
     }
 
     boolean ownShaft() throws Exception {
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(LedgerHeadRecovery.class, StemAttachmentEvidence.class).getDeclaredMethods())
             if (m.getName().equals("attachedRawStem") && m.getParameterCount() == 5) {
                 m.setAccessible(true);
                 return m.invoke(null, gray, W, H, target(), gap) != null;

@@ -58,7 +58,7 @@ public class DescendingBassLedgerTest {
                 (float) XS[1], (float) YS[1]);
         var c = constructor.newInstance(268, XS[2] - 10, XS[2] + 10, YS[2] - 8, YS[2] + 8,
                 (float) XS[2], (float) YS[2]);
-        var proof = omr.getDeclaredMethod("descendingBassLedgerInk", byte[].class, byte[].class,
+        var proof = LedgerHeadRecovery.class.getDeclaredMethod("descendingBassLedgerInk", byte[].class, byte[].class,
                 int.class, int.class, component, List.class, float.class, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, prepared, original, WIDTH, HEIGHT, b,

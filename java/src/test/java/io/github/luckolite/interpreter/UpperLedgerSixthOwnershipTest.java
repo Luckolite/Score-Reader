@@ -51,7 +51,7 @@ public class UpperLedgerSixthOwnershipTest {
         constr.setAccessible(true);
         var physical = constr.newInstance(180f, 244f, GAP);
         var components =
-                interpreter.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var list =
@@ -60,7 +60,7 @@ public class UpperLedgerSixthOwnershipTest {
         y.setAccessible(true);
         Object upper = list.stream().min(Comparator.comparingInt(h -> center(h, y))).orElseThrow();
         var gate =
-                interpreter.getDeclaredMethod(
+                UpperLedgerEvidence.class.getDeclaredMethod(
                         "sharedWideUpperLedgerChord",
                         byte[].class,
                         byte[].class,

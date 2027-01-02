@@ -35,7 +35,7 @@ public class DisplacedDyadStemTest {
         var lower = make.newInstance(235, 83, 102, 105, 119, 92f, 112f);
         var upper = make.newInstance(235, 83, 102, 89, 103, 92f, 96f);
         var other = make.newInstance(235, 63, 82, 81, 95, 72f, 88f);
-        var method = type.getDeclaredMethod("displacedDyadHasBareStem", byte[].class,
+        var method = BeamCountEvidence.class.getDeclaredMethod("displacedDyadHasBareStem", byte[].class,
                 byte[].class, int.class, int.class, component, float.class, List.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, raster(up, preparedFlag, 255), raster(up, rawFlag, 142),

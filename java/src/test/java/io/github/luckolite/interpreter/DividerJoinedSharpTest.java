@@ -42,7 +42,7 @@ public class DividerJoinedSharpTest {
         var next = head.newInstance(245, 91, 111, 58, 72, 101f, 65f);
         var first = new ScoreNoteEvent(1, .05f, 5, 0, 1, .5f, false, 0, 2,
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("sharesDividerDyadAttack", d, d);
+        var proof = StackedAccidentalEvidence.class.getDeclaredMethod("sharesDividerDyadAttack", d, d);
         proof.setAccessible(true);
         var a = note.newInstance(first, low, GAP);
         assertTrue((boolean) proof.invoke(null, a, note.newInstance(first, high, GAP)));
@@ -78,7 +78,7 @@ public class DividerJoinedSharpTest {
         var constructor = frame.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var staff = constructor.newInstance(72f, 136f, GAP);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("dividerSharpPitch", byte[].class,
+        var proof = StackedAccidentalEvidence.class.getDeclaredMethod("dividerSharpPitch", byte[].class,
                 byte[].class, int.class, int.class, c, c, float.class, frame);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, normalized, original, WIDTH, HEIGHT,

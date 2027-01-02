@@ -37,7 +37,7 @@ public class ClippedUpperStaffSpaceTest {
         head.setAccessible(true);
         Object clipped = head.newInstance(88, X - 9, X + 9, TOP_RULE, TOP_RULE + 5,
                 (float) X, TOP_RULE + 3.5f);
-        Method prove = OmrScoreInterpreter.class.getDeclaredMethod("clippedUpperStaffSpace",
+        Method prove = PrintedPitchSteps.class.getDeclaredMethod("clippedUpperStaffSpace",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class);
         prove.setAccessible(true);
         return (boolean) prove.invoke(null, prepared, original, WIDTH, HEIGHT, clipped,

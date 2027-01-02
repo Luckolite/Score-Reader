@@ -245,7 +245,7 @@ final class VerifiedOpeningMeterSlot {
             if (ruleCount(original, width, height, column, top, owner.gap()) < 4
                     || ruleCount(original, width, height, column - margin, top, owner.gap()) > 1)
                 continue;
-            if (OmrScoreInterpreter.inheritedFlatHeaderStart(
+            if (EnsembleKeySignatures.inheritedFlatHeaderStart(
                                     original,
                                     labels,
                                     width,
@@ -256,7 +256,7 @@ final class VerifiedOpeningMeterSlot {
                                     owner.gap(),
                                     flats)
                             >= 0
-                    && OmrScoreInterpreter.inheritedFlatHeaderStart(
+                    && EnsembleKeySignatures.inheritedFlatHeaderStart(
                                     gray,
                                     labels,
                                     width,

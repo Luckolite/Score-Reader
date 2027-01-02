@@ -33,7 +33,7 @@ public final class OpeningFifthLedgerStepTest {
         var count = staffClass.getDeclaredField("count");
         count.setAccessible(true);
         count.set(staff, 1);
-        step = ownerClass.getDeclaredMethod("openingFifthLedgerStep", byte[].class, byte[].class, byte[].class,
+        step = RemoteLedgerEvidence.class.getDeclaredMethod("openingFifthLedgerStep", byte[].class, byte[].class, byte[].class,
                 int.class, int.class, component, staffClass, List.class, List.class);
         step.setAccessible(true);
         Arrays.fill(gray, (byte) 255);

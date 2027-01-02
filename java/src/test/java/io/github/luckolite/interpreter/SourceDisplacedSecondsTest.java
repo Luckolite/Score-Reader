@@ -55,7 +55,7 @@ public class SourceDisplacedSecondsTest {
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         Object merged = constructor.newInstance(1508, 87, 138, 151, 187, 111f, 164f);
-        Method recovery = OmrScoreInterpreter.class.getDeclaredMethod("sourceDisplacedSeconds", byte[].class,
+        Method recovery = CompactLedgerSteps.class.getDeclaredMethod("sourceDisplacedSeconds", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class, float.class);
         recovery.setAccessible(true);
         Object pair = recovery.invoke(null, labels, raw, prepared, W, H, merged, gap, 160f, pitchGap);
@@ -109,7 +109,7 @@ public class SourceDisplacedSecondsTest {
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         Object merged = constructor.newInstance(area, 80, 121, 99, 128, 100.5f, 113.5f);
-        Method recovery = OmrScoreInterpreter.class.getDeclaredMethod("firstLedgerSeconds", byte[].class,
+        Method recovery = CompactLedgerSteps.class.getDeclaredMethod("firstLedgerSeconds", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class);
         recovery.setAccessible(true);
         Object pair = recovery.invoke(null, labels, gray, raw, W, H, merged, 100f, 16f);

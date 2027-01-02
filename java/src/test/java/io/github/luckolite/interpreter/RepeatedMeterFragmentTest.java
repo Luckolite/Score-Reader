@@ -51,7 +51,7 @@ public class RepeatedMeterFragmentTest {
 
         boolean classify() throws Exception {
             var method =
-                    Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                    Arrays.stream(HeaderMeterInk.class.getDeclaredMethods())
                             .filter(m -> m.getName().equals("isHeaderMeterDigit"))
                             .findFirst()
                             .orElseThrow();

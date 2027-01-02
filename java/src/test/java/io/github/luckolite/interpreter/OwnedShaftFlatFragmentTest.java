@@ -48,7 +48,7 @@ public class OwnedShaftFlatFragmentTest {
         Object target = head(88, 108, 68, 82), other = head(43, 63, 84, 96);
         Object glyph = make("AccidentalCandidate", head(60, 69, 50, 75), (byte) 5);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ChordAccidentalEvidence.class.getDeclaredMethod(
                         "detectWrittenAccidental",
                         byte[].class,
                         int.class,

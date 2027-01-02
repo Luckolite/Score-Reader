@@ -48,7 +48,7 @@ public final class LowerHarmonicStaffTest {
         var touch = rect.newInstance(20, X - 2, X + 2, TOUCH - 2, TOUCH + 2, (float) X, (float) TOUCH);
         var previous = staffAt.newInstance((float) BOTTOM - GAP * 4, (float) BOTTOM, (float) GAP);
         var following = staffAt.newInstance(217f, 289f, (float) GAP);
-        Method owns = interpreter.getDeclaredMethod("lowerHarmonicOnSharedUpstem",
+        Method owns = UpperLedgerEvidence.class.getDeclaredMethod("lowerHarmonicOnSharedUpstem",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, component, staff, List.class);
         owns.setAccessible(true);
 

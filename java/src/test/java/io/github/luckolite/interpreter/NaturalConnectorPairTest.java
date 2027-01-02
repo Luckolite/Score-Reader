@@ -57,7 +57,7 @@ public class NaturalConnectorPairTest {
     private boolean isNatural() throws Exception {
         Object a = candidate();
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isNaturalGlyph",
                         byte[].class,
                         int.class,

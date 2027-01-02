@@ -17,7 +17,7 @@ public final class RecoveredClosingRegionTest {
         var foreign = new MeasureRegion(.66f, .87f, .54f, .76f, 0);
         member.resolvedRegions.put(earlier, true);
         member.resolvedRegions.put(inset, true);
-        var matches = OmrScoreInterpreter.class.getDeclaredMethod("recoveredTerminalMeasure",
+        var matches = PrintedPitchSteps.class.getDeclaredMethod("recoveredTerminalMeasure",
                 SelectedMeasureOrigins.PhysicalMember.class, MeasureRegion.class, int.class);
         matches.setAccessible(true);
         assertTrue((Boolean) matches.invoke(null, member, inset, 200));

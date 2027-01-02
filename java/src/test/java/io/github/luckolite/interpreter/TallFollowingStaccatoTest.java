@@ -77,7 +77,7 @@ public final class TallFollowingStaccatoTest {
         Object secondDot =
                 box.newInstance(33, 160 - width / 2, 159 + (width + 1) / 2, 88, 95, 159.7f, 92f);
         Method method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DetachedDotEvidence.class.getDeclaredMethod(
                         "widelySpacedStaccatoPair",
                         byte[].class,
                         int.class,

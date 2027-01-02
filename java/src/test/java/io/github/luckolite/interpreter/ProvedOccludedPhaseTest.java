@@ -41,7 +41,7 @@ public class ProvedOccludedPhaseTest {
         hc.setAccessible(true);
         var head = hc.newInstance(380, 289, 315, 183, 201, 302f, 192.2f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

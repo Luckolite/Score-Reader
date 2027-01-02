@@ -44,14 +44,14 @@ public class ChordStemContactTest {
         byte[] page = new byte[160*160];
         Arrays.fill(page,(byte)240);
         for (int row=74;row<=86;row++) Arrays.fill(page,row*160+72,row*160+89,(byte)10);
-        assertFalse(OmrScoreInterpreter.repeatedDyadInk(page,160,160,80,80,20));
+        assertFalse(WrittenAccidentalSelection.repeatedDyadInk(page,160,160,80,80,20));
         for (int row=102;row<=121;row++) Arrays.fill(page,row*160+84,row*160+90,(byte)10);
         for (int row=121;row<=128;row++) Arrays.fill(page,row*160+71,row*160+87,(byte)10);
-        assertTrue(OmrScoreInterpreter.repeatedDyadInk(page,160,160,80,80,20));
+        assertTrue(WrittenAccidentalSelection.repeatedDyadInk(page,160,160,80,80,20));
         byte[] beam=page.clone();
         for (int row=106;row<=115;row++) Arrays.fill(beam,row*160+82,row*160+120,(byte)10);
-        assertFalse(OmrScoreInterpreter.repeatedDyadInk(beam,160,160,80,80,20));
+        assertFalse(WrittenAccidentalSelection.repeatedDyadInk(beam,160,160,80,80,20));
         for (int row=58;row<=75;row++) Arrays.fill(page,row*160+46,row*160+65,(byte)10);
-        assertFalse(OmrScoreInterpreter.repeatedDyadInk(page,160,160,80,80,20));
+        assertFalse(WrittenAccidentalSelection.repeatedDyadInk(page,160,160,80,80,20));
     }
 }

@@ -87,7 +87,7 @@ public class MultimeasureRestCountTest {
         sc.setAccessible(true);
         var staff = sc.newInstance(100f, 180f, 20f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OrnamentHeadExclusions.class.getDeclaredMethod(
                         "isHeavyRestCount", byte[].class, int.class, int.class, ht, st);
         m.setAccessible(true);
         byte[] before = pixels.clone();

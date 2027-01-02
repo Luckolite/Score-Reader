@@ -59,12 +59,12 @@ public final class InlineLongNaturalInkTest {
     }
 
     private static boolean throughRule(byte[] gray, byte[] source) {
-        return OmrScoreInterpreter.provesLongNaturalInk(gray, source, WIDTH, HEIGHT,
+        return NaturalSignEvidence.provesLongNaturalInk(gray, source, WIDTH, HEIGHT,
                 48, 61, 69, 130, Y, 20, true);
     }
 
     private static boolean proved(byte[] gray, byte[] source) {
-        return OmrScoreInterpreter.provesLongNaturalInk(gray, source, WIDTH, HEIGHT,
+        return NaturalSignEvidence.provesLongNaturalInk(gray, source, WIDTH, HEIGHT,
                 48, 61, 69, 130, Y, 20);
     }
 

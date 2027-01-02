@@ -50,7 +50,7 @@ public final class ReframedCommonTimeOwnershipTest {
         var staff = Class.forName(host.getName() + "$Staff");
         var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
         frame.setAccessible(true);
-        var method = host.getDeclaredMethod(name, byte[].class, byte[].class,
+        var method = HeaderMeterInk.class.getDeclaredMethod(name, byte[].class, byte[].class,
                 int.class, int.class, int.class, staff);
         method.setAccessible(true);
         return method.invoke(null, p.gray, original, p.w, p.h, 380,
@@ -69,7 +69,7 @@ public final class ReframedCommonTimeOwnershipTest {
         var marker = sign.getDeclaredConstructor(staff, int.class, int.class);
         marker.setAccessible(true);
         var lowerSign = marker.newInstance(lower, page.left - 8, page.right);
-        var prove = OmrScoreInterpreter.class.getDeclaredMethod("openingCommonTimeAlongside",
+        var prove = HeaderMeterInk.class.getDeclaredMethod("openingCommonTimeAlongside",
                 byte[].class, byte[].class, int.class, int.class, staff, sign);
         prove.setAccessible(true);
         return prove.invoke(null, page.gray, original, page.w, page.h, upper, lowerSign);

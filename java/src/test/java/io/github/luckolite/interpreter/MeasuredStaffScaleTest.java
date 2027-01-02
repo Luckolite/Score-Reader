@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
 public class MeasuredStaffScaleTest {
     private static final int W = 360, H = 210;
     private static Object call(String name, Object... args) throws Exception {
-        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var method = Arrays.stream(RegionalPitchFrames.class.getDeclaredMethods())
                 .filter(m -> m.getName().equals(name) && m.getParameterCount() == args.length)
                 .findFirst().orElseThrow();
         method.setAccessible(true);

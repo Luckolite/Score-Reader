@@ -83,7 +83,7 @@ public class PairedDenseFlatHeaderTest {
                         (byte) 3));
         var unavailable = budget.getDeclaredMethod("unavailable");
         unavailable.setAccessible(true);
-        var read = OmrScoreInterpreter.class.getDeclaredMethod("detectKeyChangesWithHeaders",
+        var read = KeySignatureChanges.class.getDeclaredMethod("detectKeyChangesWithHeaders",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class,
                 List.class, List.class, List.class, List.class, budget);
         read.setAccessible(true);
@@ -119,7 +119,7 @@ public class PairedDenseFlatHeaderTest {
         var accidental = candidate.getDeclaredConstructor(component, byte.class);
         var index = staff.getDeclaredField("index");
         var count = staff.getDeclaredField("count");
-        var scan = OmrScoreInterpreter.class.getDeclaredMethod("denseOpeningFlatMembers", byte[].class,
+        var scan = ClefFrameEvidence.class.getDeclaredMethod("denseOpeningFlatMembers", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, staff, float.class,
                 List.class, List.class, int.class, List.class);
         for (var item : List.of(staffFactory, glyph, accidental, index, count, scan)) item.setAccessible(true);
@@ -166,9 +166,9 @@ public class PairedDenseFlatHeaderTest {
         flat(90, 148, true);
         flat(105, 124, true);
         flat(120, 156, true);
-        assertEquals(3, OmrScoreInterpreter.bassFlatSpines(gray, source, W, H, frame, 64, 144).length);
-        assertEquals(null, OmrScoreInterpreter.bassFlatSpines(gray, source, W, H, frame, 64, 165));
+        assertEquals(3, KeySignatureChanges.bassFlatSpines(gray, source, W, H, frame, 64, 144).length);
+        assertEquals(null, KeySignatureChanges.bassFlatSpines(gray, source, W, H, frame, 64, 165));
         for (int y = 90; y < 134; y++) Arrays.fill(source, y * W + 105, y * W + 108, (byte) 255);
-        assertEquals(null, OmrScoreInterpreter.bassFlatSpines(gray, source, W, H, frame, 64, 144));
+        assertEquals(null, KeySignatureChanges.bassFlatSpines(gray, source, W, H, frame, 64, 144));
     }
 }

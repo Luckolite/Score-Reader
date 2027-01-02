@@ -99,7 +99,7 @@ public class ConfirmedCurvedPitchTest {
     }
 
     private static boolean hasLedger(byte[] source, byte[] prepared) {
-        return OmrScoreInterpreter.confirmedSlopedLedger(prepared, source, WIDTH, HEIGHT,
+        return RegionalPitchFrames.confirmedSlopedLedger(prepared, source, WIDTH, HEIGHT,
                 HEAD_X, HEAD_X - 7, HEAD_X + 7, BOTTOM - 5 * GAP, GAP, -.156f);
     }
 

@@ -35,7 +35,7 @@ public final class TripleFlagWholePocketTest {
         byte[] original = prepared.clone();
         var chord = component(36, 59, 54, 65, 47, 61, 170);
         var pocket = component(46, 60, 32, 42, 53, 35);
-        var guard = OmrScoreInterpreter.class.getDeclaredMethod("doubleFlagChordPocket",
+        var guard = LedgerSpaceOwnership.class.getDeclaredMethod("doubleFlagChordPocket",
                 byte[].class, byte[].class, int.class, int.class, componentType(), List.class, float.class);
         guard.setAccessible(true);
         assertTrue((boolean) guard.invoke(null, prepared, original, WIDTH, HEIGHT, pocket, List.of(chord), GAP));
@@ -89,7 +89,7 @@ public final class TripleFlagWholePocketTest {
 
     private static boolean isFlagPocket(byte[] prepared, byte[] original, Object pocket, List<?> heads)
             throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("tripleFlagWholePocket",
+        var method = LedgerSpaceOwnership.class.getDeclaredMethod("tripleFlagWholePocket",
                 byte[].class, byte[].class, int.class, int.class, componentType(), List.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, prepared, original, WIDTH, HEIGHT, pocket, heads, GAP);

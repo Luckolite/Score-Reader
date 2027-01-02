@@ -83,13 +83,13 @@ public final class NarrowPairedBeamTest {
     }
 
     @Test public void splitDownBeamsAllowInkBridgingTheMiddle() {
-        assertTrue(OmrScoreInterpreter.splitDownBeamInk(fusedDownBeams(true, false), W, H,
+        assertTrue(BeamJunctionOwnership.splitDownBeamInk(fusedDownBeams(true, false), W, H,
                 new int[] {80, 120, 1}, new int[] {120, 107, 1}, G));
     }
 
     @Test public void splitDownBeamRequiresBothRailsAndOpenSeamAtBothEnds() {
         int[] start = {80, 120, 1}, end = {120, 107, 1};
-        assertFalse(OmrScoreInterpreter.splitDownBeamInk(fusedDownBeams(false, false), W, H, start, end, G));
-        assertFalse(OmrScoreInterpreter.splitDownBeamInk(fusedDownBeams(true, true), W, H, start, end, G));
+        assertFalse(BeamJunctionOwnership.splitDownBeamInk(fusedDownBeams(false, false), W, H, start, end, G));
+        assertFalse(BeamJunctionOwnership.splitDownBeamInk(fusedDownBeams(true, true), W, H, start, end, G));
     }
 }

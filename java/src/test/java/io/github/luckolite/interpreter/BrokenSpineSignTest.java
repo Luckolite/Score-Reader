@@ -17,7 +17,7 @@ public class BrokenSpineSignTest {
     }
 
     private int sign(int width) {
-        return OmrScoreInterpreter.brokenSpineSign(labels,ink,40,5,5,width,45,15,110,155);
+        return WrittenAccidentalSelection.brokenSpineSign(labels,ink,40,5,5,width,45,15,110,155);
     }
 
     @Test public void interruptedSharpNeedsTwoSeparateBarsAndOpposingTips() {

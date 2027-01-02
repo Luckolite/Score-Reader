@@ -26,7 +26,7 @@ public class QuarterGapTiltTest {
                     }
         }
         var find =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         find.setAccessible(true);
         for (Object s : (List<?>) find.invoke(null, labels, gray, w, h, regions)) {

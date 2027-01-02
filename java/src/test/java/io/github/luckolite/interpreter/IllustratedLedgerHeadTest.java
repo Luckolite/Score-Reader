@@ -20,7 +20,7 @@ public class IllustratedLedgerHeadTest {
         var patch = constructor.newInstance(148, 80, 95, 28, 38, 87f, 33f);
         var note = constructor.newInstance(162, 134, 149, 86, 98, 141f, 92f);
         var staff = new OmrScoreInterpreter.Staff(65f, 129f, 16f);
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("unownedArtworkHead", byte[].class,
+        var check = FadedBeamEvidence.class.getDeclaredMethod("unownedArtworkHead", byte[].class,
                 int.class, int.class, type, OmrScoreInterpreter.Staff.class, List.class, boolean.class);
         check.setAccessible(true);
         var heads = List.of(patch, note);

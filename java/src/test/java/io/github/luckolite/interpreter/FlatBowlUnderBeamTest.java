@@ -37,7 +37,7 @@ public class FlatBowlUnderBeamTest {
         Object glyph = make("AccidentalCandidate", seed, (byte) 3);
         Object head = make("Component", 120, 91, 110, 93, 107, 100f, 100f);
         var method =
-                Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                Arrays.stream(ChordAccidentalEvidence.class.getDeclaredMethods())
                         .filter(m -> m.getName().equals("flatBowlWithCrossingInk"))
                         .findFirst()
                         .orElseThrow();

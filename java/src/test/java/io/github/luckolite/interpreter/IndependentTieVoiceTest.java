@@ -61,7 +61,7 @@ public class IndependentTieVoiceTest {
         notes.add(note(0, 220, 2, .7f, opposite, print, false));
         notes.add(note(1, 300, 0, .1f, false, true, false));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch",
                         List.class,
                         int.class,
@@ -101,7 +101,7 @@ public class IndependentTieVoiceTest {
                         shortNote(220, 2, opposing),
                         shortNote(300, 0, false));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch",
                         List.class,
                         int.class,
@@ -163,7 +163,7 @@ public class IndependentTieVoiceTest {
             gray[y * W + x] = 0;
             gray[(y + 1) * W + x] = 0;
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("tiedSustainBeforeOpposedRepeat",
+        var method = TieContinuationAnalysis.class.getDeclaredMethod("tiedSustainBeforeOpposedRepeat",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, int.class);
         method.setAccessible(true);
         return (int) method.invoke(null, labels, gray, rawArc ? gray.clone() : withoutArc,
@@ -196,7 +196,7 @@ public class IndependentTieVoiceTest {
         Object last = note(0, 166, 0, .5f, false, false, true);
         var track = StaffPitchTrack.fromVerifiedSamples(
                 List.of(new float[] {0, 156, 14}, new float[] {W - 1, 156, 14}));
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("highDetachedChordBow",
+        var proof = TieContinuationAnalysis.class.getDeclaredMethod("highDetachedChordBow",
                 byte[].class, int.class, int.class, StaffPitchTrack.class,
                 first.getClass(), last.getClass(), float.class);
         proof.setAccessible(true);
@@ -256,15 +256,15 @@ public class IndependentTieVoiceTest {
                 int y=Math.round(82+12*t+side*14*(.69f+5.2f*t*(1-t)));
                 gray[y*W+x]=gray[(y+1)*W+x]=40;
             }
-            assertTrue(OmrScoreInterpreter.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,side));
+            assertTrue(TieContinuationAnalysis.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,side));
             byte[] broken=gray.clone();
             for (int y=0; y<H; y++) Arrays.fill(broken, y*W+120, y*W+167, (byte)235);
-            assertFalse(OmrScoreInterpreter.inclinedReturn(gray,broken,W,H,100,82,310,94,14,side));
-            assertFalse(OmrScoreInterpreter.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,-side));
+            assertFalse(TieContinuationAnalysis.inclinedReturn(gray,broken,W,H,100,82,310,94,14,side));
+            assertFalse(TieContinuationAnalysis.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,-side));
         }
         Arrays.fill(gray, (byte)235);
         for (int x=100; x<=310; x++)
             for (int line=0; line<5; line++) gray[(68+line*14+Math.round((x-100)*.06f))*W+x]=32;
-        assertFalse(OmrScoreInterpreter.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,1));
+        assertFalse(TieContinuationAnalysis.inclinedReturn(gray,gray.clone(),W,H,100,82,310,94,14,1));
     }
 }

@@ -21,7 +21,7 @@ public final class HighGraceLedgerTest {
     }
 
     private boolean proves(int row) {
-        return OmrScoreInterpreter.highGraceLedger(ink, 260, 260, 130, 200, 20, row, 15);
+        return GraceNoteOwnership.highGraceLedger(ink, 260, 260, 130, 200, 20, row, 15);
     }
 
     @Test public void fourthLineAgreesWithTheStaff() { assertTrue(proves(40)); }

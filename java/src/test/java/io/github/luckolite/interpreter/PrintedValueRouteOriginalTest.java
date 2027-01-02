@@ -17,10 +17,10 @@ public final class PrintedValueRouteOriginalTest {
         return ctor.newInstance(area, 40, 54, 42, 50, 47f, 46f);
     }
 
-    private static OmrScoreInterpreter.PrintedValueDecision decision(
+    private static PrintedNoteValues.PrintedValueDecision decision(
             byte[] l, byte[] g, Object head, int beams) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedNoteValues.class.getDeclaredMethod(
                         "detectPrintedValue",
                         byte[].class,
                         byte[].class,
@@ -32,7 +32,7 @@ public final class PrintedValueRouteOriginalTest {
                         List.class,
                         byte[].class);
         m.setAccessible(true);
-        return (OmrScoreInterpreter.PrintedValueDecision)
+        return (PrintedNoteValues.PrintedValueDecision)
                 m.invoke(null, l, g, W, H, head, 10f, beams, List.of(head), g);
     }
 
@@ -63,14 +63,14 @@ public final class PrintedValueRouteOriginalTest {
             assertFalse(d.reachedOpaqueDefaultQuarter());
             assertEquals(
                     stem
-                            ? OmrScoreInterpreter.PrintedValueExit.OPEN_WITH_STEM_HALF
-                            : OmrScoreInterpreter.PrintedValueExit.OPEN_WITHOUT_STEM_WHOLE,
+                            ? PrintedNoteValues.PrintedValueExit.OPEN_WITH_STEM_HALF
+                            : PrintedNoteValues.PrintedValueExit.OPEN_WITHOUT_STEM_WHOLE,
                     d.exit());
             assertEquals(stem ? 2f : 4f, d.value(), 0f);
             assertTrue(d.observations().contains("SEMANTIC_FILL_ONLY_NO_VALID_RAW_PLANE"));
         }
         var d = decision(new byte[W * H], null, component(135), 2);
-        assertEquals(OmrScoreInterpreter.PrintedValueExit.BEAMED_INPUT, d.exit());
+        assertEquals(PrintedNoteValues.PrintedValueExit.BEAMED_INPUT, d.exit());
         assertFalse(d.reachedOpaqueDefaultQuarter());
         assertEquals(2, d.inputBeamCount());
     }
@@ -79,7 +79,7 @@ public final class PrintedValueRouteOriginalTest {
     public void onlyRealDetectorMintsImmutableReceipt() throws Exception {
         assertTrue(
                 Arrays.stream(
-                                OmrScoreInterpreter.PrintedValueDecision.class
+                                PrintedNoteValues.PrintedValueDecision.class
                                         .getDeclaredConstructors())
                         .allMatch(c -> Modifier.isPrivate(c.getModifiers())));
         var d = decision(new byte[W * H], null, component(135), 0);

@@ -132,7 +132,7 @@ public class OctaveSystemOwnershipTest {
                 gray[(y + 7) * W + x] = gray[(y + 8) * W + x] = gray[(y + 9) * W + x] = 0;
             }
         }
-        if (sharpInk) assertTrue(OmrScoreInterpreter.printedSharpBeforeDyad(gray,W,H,78,105f,260f,12));
+        if (sharpInk) assertTrue(DoubleSharpEvidence.printedSharpBeforeDyad(gray,W,H,78,105f,260f,12));
         return OctaveMarkDetector.apply(List.of(), staffs, regions, notes, gray, W, H)
                 .stream().map(ScoreNoteEvent::octaveShift).toList();
     }

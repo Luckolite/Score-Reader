@@ -105,8 +105,8 @@ public class PairedShaftRulesTest {
         var lower=pitch(-5,122);
         var next=pitch(2,92);
         var bass=pitch(-7,134);
-        assertTrue(OmrScoreInterpreter.parallelOctaveStep(upper,lower,next,bass,pitch(0,92),200,12));
-        assertFalse(OmrScoreInterpreter.parallelOctaveStep(upper,lower,next,bass,pitch(0,99),200,12));
-        assertFalse(OmrScoreInterpreter.parallelOctaveStep(upper,lower,upper,bass,pitch(0,80),200,12));
+        assertTrue(PairedPulseEvidence.parallelOctaveStep(upper,lower,next,bass,pitch(0,92),200,12));
+        assertFalse(PairedPulseEvidence.parallelOctaveStep(upper,lower,next,bass,pitch(0,99),200,12));
+        assertFalse(PairedPulseEvidence.parallelOctaveStep(upper,lower,upper,bass,pitch(0,80),200,12));
     }
 }

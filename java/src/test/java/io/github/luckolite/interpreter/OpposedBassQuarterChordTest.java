@@ -65,7 +65,7 @@ public class OpposedBassQuarterChordTest {
                 new MeasureRegion(270f / WIDTH, 435f / WIDTH, .08f, .9f));
         var rests = List.of(new ScoreRestEvent(0, .85f, .33f, .135f, 0, 2, 1),
                 new ScoreRestEvent(0, .85f, .77f, .135f, 1, 2, 1));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("restoreOpposedBassQuarterChords",
+        var method = BassVoiceRecovery.class.getDeclaredMethod("restoreOpposedBassQuarterChords",
                 List.class, List.class, List.class, List.class, List.class, byte[].class, byte[].class,
                 int.class, int.class);
         method.setAccessible(true);

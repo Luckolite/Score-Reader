@@ -40,7 +40,7 @@ public class BrokenRuleDotTest {
         var source = Class.forName(owner.getName() + "$DotAccidentalSource").getDeclaredConstructors()[0];
         source.setAccessible(true);
         Object original = source.newInstance(labels, raw, List.of());
-        var method = Arrays.stream(owner.getDeclaredMethods())
+        var method = Arrays.stream(ScoreMethodLookup.in(AugmentationDotCount.class, DetachedDotEvidence.class, LedgerHeadRecovery.class).getDeclaredMethods())
                 .filter(m -> m.getName().equals("countAugmentationDots") && m.getParameterCount() == 15)
                 .findFirst().orElseThrow();
         method.setAccessible(true);
@@ -66,7 +66,7 @@ public class BrokenRuleDotTest {
 
     private static boolean joined(byte[] gray, byte[] raw, int y, boolean dot) throws Exception {
         var component = IncomingTieGridScenes.make("Component", 18, 107, 111, y - 2, y + 2, 109f, (float) y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("joinedRuleFleck", byte[].class,
+        var method = LedgerHeadRecovery.class.getDeclaredMethod("joinedRuleFleck", byte[].class,
                 byte[].class, int.class, int.class, component.getClass(), float.class, boolean.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, raw, W, H, component, 16f, dot);
@@ -90,7 +90,7 @@ public class BrokenRuleDotTest {
         var mark = IncomingTieGridScenes.make("Component", 118, 103, 114, 65, 76, 109f, 70f);
         var peer = IncomingTieGridScenes.make("Component", 74, 105, 113, 82, 90, 109f, 86f);
         var staff = new OmrScoreInterpreter.Staff(38, 102, 16);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("unsupportedCompactLowerHead",
+        var method = LedgerHeadRecovery.class.getDeclaredMethod("unsupportedCompactLowerHead",
                 byte[].class, byte[].class, int.class, int.class, mark.getClass(), staff.getClass(), List.class);
         method.setAccessible(true);
         byte[] ink = page(0, 70, 20, false);
@@ -106,7 +106,7 @@ public class BrokenRuleDotTest {
         var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var box = component.getDeclaredConstructors()[0];
         box.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dotOnPrintedRuleEnd",
+        var method = DetachedDotEvidence.class.getDeclaredMethod("dotOnPrintedRuleEnd",
                 byte[].class, int.class, int.class, component, float.class, List.class);
         method.setAccessible(true);
         for (int y : new int[]{55, 65, 75}) {

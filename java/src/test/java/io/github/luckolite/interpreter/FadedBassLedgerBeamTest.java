@@ -72,7 +72,7 @@ public class FadedBassLedgerBeamTest {
         }
         var treble = staff(8f, 88f, 0);
         var bass = staff(132f, 212f, 1);
-        var rule = OmrScoreInterpreter.class.getDeclaredMethod("fadedBassBeamStarts",
+        var rule = CrossedChordRecovery.class.getDeclaredMethod("fadedBassBeamStarts",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, head.getClass(),
                 head.getClass(), bass.getClass(), bass.getClass(), List.class, List.class,
                 MeasureRegion.class);
@@ -103,7 +103,7 @@ public class FadedBassLedgerBeamTest {
         if (innerLedger) ledger(110);
         var treble = staff(8f, 88f, 0);
         var bass = staff(132f, 212f, 1);
-        var rule = OmrScoreInterpreter.class.getDeclaredMethod("fadedBassLedgerBeam",
+        var rule = CrossedChordRecovery.class.getDeclaredMethod("fadedBassLedgerBeam",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, head.getClass(),
                 bass.getClass(), bass.getClass(), List.class, List.class);
         rule.setAccessible(true);

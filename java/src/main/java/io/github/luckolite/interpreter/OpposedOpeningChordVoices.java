@@ -266,7 +266,7 @@ final class OpposedOpeningChordVoices {
             var terminal = sharedChordShaft(f.tail(), notes, bar, ink, width, height, gap);
             if (opening == null || reply == null || terminal == null
                     || !rail(ink, width, height, opening, reply, gap, 1, 1)
-                    || !OmrScoreInterpreter.printedUpFlag(ink, width, height, terminal, gap)
+                    || !FloatingTremoloPairs.printedUpFlag(ink, width, height, terminal, gap)
                     || !closingDotGap(ink, width, height, low, terminal, firstDot, lastDot, gap)
                     || !pairedDescenders(ink, width, height, bar, f.openingAlias(), gap)) return false;
             PairedTremoloInk.Stem previous = null;

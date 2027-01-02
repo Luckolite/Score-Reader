@@ -80,7 +80,7 @@ public final class DeepSlurFragmentTest {
         boolean rejected(boolean raw) throws Exception {
             Object head = component();
             Method method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    BassRailContinuity.class.getDeclaredMethod(
                             "flatStemlessFragment",
                             byte[].class,
                             int.class,
@@ -193,7 +193,7 @@ public final class DeepSlurFragmentTest {
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         Object head = constructor.newInstance(95, 104, 124, 139, 156, 114f, 148f);
-        var prove = OmrScoreInterpreter.class.getDeclaredMethod("rawNestedCurves",
+        var prove = BassRailContinuity.class.getDeclaredMethod("rawNestedCurves",
                 byte[].class, int.class, int.class, headType, float.class, boolean.class);
         prove.setAccessible(true);
         assertTrue((boolean) prove.invoke(null, drawing.gray, W, H, head, GAP, true));

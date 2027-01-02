@@ -19,7 +19,7 @@ public class LeadingBassRailCapTest {
         var ctor=type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head=ctor.newInstance(98,87,101,104,113,93f,109f);
-        var cap=OmrScoreInterpreter.class.getDeclaredMethod("leadingBassRailCap",
+        var cap=BassRailContinuity.class.getDeclaredMethod("leadingBassRailCap",
                 byte[].class,byte[].class,int.class,int.class,type,float.class);
         cap.setAccessible(true);
         byte[] original=beam(229,101), prepared=beam(247,66);
@@ -41,7 +41,7 @@ public class LeadingBassRailCapTest {
         Class<?> type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var owns = OmrScoreInterpreter.class.getDeclaredMethod("railHasBassDyadOwners",
+        var owns = BassRailContinuity.class.getDeclaredMethod("railHasBassDyadOwners",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, type, List.class, float.class,
                 boolean.class);
         owns.setAccessible(true);

@@ -96,7 +96,7 @@ public class MildStaffTiltTest {
         Object head =
                 hc.newInstance(100, 1793, 1807, Math.round(cy) - 5, Math.round(cy) + 5, 1800f, cy);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

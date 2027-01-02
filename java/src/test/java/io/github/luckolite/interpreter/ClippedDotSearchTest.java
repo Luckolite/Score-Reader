@@ -30,7 +30,7 @@ public class ClippedDotSearchTest {
 
     int count(Object head, float gap, byte[] pixels, boolean hollow) throws Exception {
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         head.getClass(),

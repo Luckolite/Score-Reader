@@ -17,7 +17,7 @@ public class PairedPulseValuesTest {
             notes.add(new ScoreNoteEvent(0,(float)x/W,5,1,2,.7f,false,0,2).withBeamAndStem(2,1,0));
     }
     private List<ScoreNoteEvent> decode(byte[] original) {
-        return OmrScoreInterpreter.pulseValues(notes,List.of(),List.of(new MeasureRegion(0,1,0,1,0)),
+        return PairedPulseEvidence.pulseValues(notes,List.of(),List.of(new MeasureRegion(0,1,0,1,0)),
                 List.of(top,new SixteenthRestDetector.Staff(205,269,16,1,2)),labels,ink,original,W,H).notes();
     }
     @Test public void aMissingDotNeedsBothPlanesAndAnIndependentRegularVoice() {
@@ -36,20 +36,20 @@ public class PairedPulseValuesTest {
     @Test public void horizontalRuleCannotSubstituteForHalfRestPlate() {
         Arrays.fill(ink,W*72+260,W*72+360,(byte)0);
         Arrays.fill(labels,W*72+260,W*72+360,OmrMeasurePostProcessor.SYMBOL);
-        assertNull(OmrScoreInterpreter.sittingPulseRest(labels,ink,ink,W,H,top,0,300,0,W));
+        assertNull(PairedPulseEvidence.sittingPulseRest(labels,ink,ink,W,H,top,0,300,0,W));
         for (int y=65;y<72;y++) {
             Arrays.fill(ink,y*W+290,y*W+311,(byte)0);
             Arrays.fill(labels,y*W+290,y*W+311,OmrMeasurePostProcessor.SYMBOL);
         }
-        var result=OmrScoreInterpreter.sittingPulseRest(labels,ink,ink,W,H,top,0,300,0,W);
+        var result=PairedPulseEvidence.sittingPulseRest(labels,ink,ink,W,H,top,0,300,0,W);
         assertEquals(2,result.durationBeats(),0);
     }
     @Test public void solidHeadAndOneSidedBodiesDoNotEstablishAWholeChord() {
         for (int y=66;y<79;y++) Arrays.fill(ink,y*W+286,y*W+315,(byte)0);
-        assertFalse(OmrScoreInterpreter.wideOpenRim(ink,W,H,300,72,16));
+        assertFalse(PairedPulseEvidence.wideOpenRim(ink,W,H,300,72,16));
         for (int y=68;y<75;y++) Arrays.fill(ink,y*W+295,y*W+306,(byte)255);
-        assertTrue(OmrScoreInterpreter.wideOpenRim(ink,W,H,300,72,16));
+        assertTrue(PairedPulseEvidence.wideOpenRim(ink,W,H,300,72,16));
         for (int y=66;y<79;y++) Arrays.fill(ink,y*W+305,y*W+315,(byte)255);
-        assertFalse(OmrScoreInterpreter.wideOpenRim(ink,W,H,300,72,16));
+        assertFalse(PairedPulseEvidence.wideOpenRim(ink,W,H,300,72,16));
     }
 }

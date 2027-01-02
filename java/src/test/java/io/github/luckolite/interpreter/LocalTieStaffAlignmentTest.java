@@ -102,10 +102,10 @@ public class LocalTieStaffAlignmentTest {
                                 first, ch.newInstance(160, 242, 258, 169, 179, 250f, 174f), 16f),
                         cd.newInstance(
                                 last, ch.newInstance(160, 442, 458, 177, 187, 450f, 182f), 16f));
-        var flat = root.getDeclaredMethod("previousSamePitch", List.class, int.class, int.class);
+        var flat = SystemTieEvidence.class.getDeclaredMethod("previousSamePitch", List.class, int.class, int.class);
         flat.setAccessible(true);
         var local =
-                root.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch",
                         List.class,
                         int.class,

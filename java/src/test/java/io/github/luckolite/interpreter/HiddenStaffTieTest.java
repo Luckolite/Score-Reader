@@ -53,7 +53,7 @@ public class HiddenStaffTieTest {
                                 186),
                         detected(event(1, newCount, 0, step, clef, false), 180, 396));
         var mark =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

@@ -51,7 +51,7 @@ public class RoundedMeterGlyphTest {
             Object staff = make("Staff", 80f, 144f, 16f);
             Object glyph = make("Component", 900, 40, 75, 50, 170, 57f, 110f);
             var method =
-                    Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                    Arrays.stream(HeaderMeterInk.class.getDeclaredMethods())
                             .filter(m -> m.getName().equals("isRoundedHeaderMeter"))
                             .findFirst()
                             .orElseThrow();

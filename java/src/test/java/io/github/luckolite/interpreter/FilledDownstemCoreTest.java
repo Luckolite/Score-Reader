@@ -26,7 +26,7 @@ public class FilledDownstemCoreTest {
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object seed = ctor.newInstance(80, 43, 57, 37, 43, 50f, 40f);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("filledDownstemCore", byte[].class,
+        var m = LedgerSpaceOwnership.class.getDeclaredMethod("filledDownstemCore", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, type, float.class);
         m.setAccessible(true);
         return seed != m.invoke(null, labels, gray, raw, W, H, seed, 16f);

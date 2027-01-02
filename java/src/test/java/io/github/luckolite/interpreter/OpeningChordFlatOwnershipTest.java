@@ -72,7 +72,7 @@ public final class OpeningChordFlatOwnershipTest {
         var middleHead = head(component, 100, 128);
         var lowerHead = head(component, staggered ? 114 : 100, 160);
         var owners = new IdentityHashMap<>();
-        var method = root.getDeclaredMethod("openingChordOwnsFlatPair",
+        var method = EnsembleKeySignatures.class.getDeclaredMethod("openingChordOwnsFlatPair",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class,
                 List.class, staff, float.class, List.class, Map.class, Map.class);
         method.setAccessible(true);
@@ -242,7 +242,7 @@ public final class OpeningChordFlatOwnershipTest {
                 for (int line = y - 6; line <= y + 6; line++)
                     Arrays.fill(source, line * WIDTH + 100, line * WIDTH + 120, (byte) 255);
         }
-        var read = root.getDeclaredMethod("localFlatColumn", byte[].class, byte[].class, byte[].class,
+        var read = EnsembleKeySignatures.class.getDeclaredMethod("localFlatColumn", byte[].class, byte[].class, byte[].class,
                 int.class, List.class, staff, float.class, List.class, Map.class, boolean.class);
         read.setAccessible(true);
         return read.invoke(null, labels, prepared, source, WIDTH, heads, row, 100f, run, recognized, afterRest);
@@ -330,12 +330,12 @@ public final class OpeningChordFlatOwnershipTest {
         }
         var members = new ExactComponentMembers.Collector(source, labels, WIDTH, HEIGHT,
                 new ExactComponentMembers.Budget(1000000, 1000000), new ExactComponentMembers.Budget(1000000, 1000000));
-        var scan = root.getDeclaredMethod("findComponents", byte[].class, int.class, int.class, byte.class,
+        var scan = ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class, int.class, int.class, byte.class,
                 byte[].class, IdentityHashMap.class, ExactComponentMembers.Collector.class);
         scan.setAccessible(true);
         var signs = scan.invoke(null, labels, WIDTH, HEIGHT, GLYPH, source, null, members);
         assertTrue(members.seal(new ExactComponentMembers.Budget(1000000, 1000000)));
-        var method = root.getDeclaredMethod("addOpeningDyadSigns", List.class, List.class,
+        var method = StackedAccidentalEvidence.class.getDeclaredMethod("addOpeningDyadSigns", List.class, List.class,
                 ExactComponentMembers.Collector.class, List.class, List.class, Map.class, byte[].class, byte[].class,
                 byte[].class, int.class, int.class, Map.class, Map.class);
         method.setAccessible(true);
@@ -416,7 +416,7 @@ public final class OpeningChordFlatOwnershipTest {
         }
         if (erased) Arrays.fill(source, 84 * WIDTH, 106 * WIDTH, (byte) 255);
         var rest = new ScoreRestEvent(0, x/WIDTH, 124f/HEIGHT, 46f/HEIGHT, 1, 2, duration);
-        var read = root.getDeclaredMethod("chordFlatsOwnRest", ScoreRestEvent.class, List.class,
+        var read = InlineSharpEvidence.class.getDeclaredMethod("chordFlatsOwnRest", ScoreRestEvent.class, List.class,
                 List.class, Map.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         read.setAccessible(true);
         return (Boolean) read.invoke(null, rest, List.of(new MeasureRegion(0, 1, 0, 1)),

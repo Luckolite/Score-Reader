@@ -69,7 +69,7 @@ public class UpperLedgerRoundingBoundaryTest {
 
     private static boolean joinedSpace(byte[] normalized, byte[] source) throws Exception {
         var component = headClass();
-        var read = OmrScoreInterpreter.class.getDeclaredMethod("sharpJoinedUpperLedgerSpace", byte[].class,
+        var read = PrintedPitchSteps.class.getDeclaredMethod("sharpJoinedUpperLedgerSpace", byte[].class,
                 byte[].class, int.class, int.class, component, float.class, float.class, int.class);
         read.setAccessible(true);
         return (boolean) read.invoke(null, normalized, source, W, H, head(component), 206.75f, GAP, 16);
@@ -82,7 +82,7 @@ public class UpperLedgerRoundingBoundaryTest {
     private static int step(byte[] image, float bottom, int overlap) throws Exception {
         var component = headClass();
         var read =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedPitchSteps.class.getDeclaredMethod(
                         "printedPitchStep",
                         byte[].class,
                         int.class,
@@ -97,7 +97,7 @@ public class UpperLedgerRoundingBoundaryTest {
     private static boolean proved(byte[] image) throws Exception {
         var component = headClass();
         var read =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedPitchSteps.class.getDeclaredMethod(
                         "upperSpaceAtLedgerBoundary",
                         byte[].class,
                         int.class,
@@ -161,11 +161,11 @@ public class UpperLedgerRoundingBoundaryTest {
         java.util.Arrays.fill(ink, (byte)215);
         for (int y : new int[]{42,43,60,61})
             java.util.Arrays.fill(ink, y*100+40, y*100+65, (byte)45);
-        org.junit.Assert.assertFalse(OmrScoreInterpreter.stretchedLedgerPair(ink,100,100,50,70,16));
+        org.junit.Assert.assertFalse(PrintedPitchSteps.stretchedLedgerPair(ink,100,100,50,70,16));
         for (int y=24; y<70; y++) ink[100*y+58] = 55;
-        org.junit.Assert.assertTrue(OmrScoreInterpreter.stretchedLedgerPair(ink,100,100,50,70,16));
+        org.junit.Assert.assertTrue(PrintedPitchSteps.stretchedLedgerPair(ink,100,100,50,70,16));
         java.util.Arrays.fill(ink, 7040, 7065, (byte)45);
-        org.junit.Assert.assertFalse(OmrScoreInterpreter.stretchedLedgerPair(ink,100,100,50,70,16));
-        org.junit.Assert.assertFalse(OmrScoreInterpreter.stretchedLedgerPair(ink,100,100,4,70,16));
+        org.junit.Assert.assertFalse(PrintedPitchSteps.stretchedLedgerPair(ink,100,100,50,70,16));
+        org.junit.Assert.assertFalse(PrintedPitchSteps.stretchedLedgerPair(ink,100,100,4,70,16));
     }
 }

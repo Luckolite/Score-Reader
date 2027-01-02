@@ -45,7 +45,7 @@ public final class PrintedStaffTrackDisagreementTest {
         headConstructor.setAccessible(true);
         Object head = headConstructor.newInstance(70, X - 6, X + 6, BOTTOM - 27, BOTTOM - 21,
                 (float) X, BOTTOM - 1.5f * GAP);
-        var pitch = type.getDeclaredMethod("localStaffPitch",
+        var pitch = RegionalPitchFrames.class.getDeclaredMethod("localStaffPitch",
                 byte[].class, byte[].class, int.class, int.class, staffType, headType);
         pitch.setAccessible(true);
         return ((float[]) pitch.invoke(null, labels, gray, WIDTH, HEIGHT, staff, head))[0];

@@ -17,7 +17,7 @@ public class ClosingTrebleDyadQuarterTest {
         var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var owns = OmrScoreInterpreter.class.getDeclaredMethod("bareTerminalDyadShaft",
+        var owns = DotRestOwnership.class.getDeclaredMethod("bareTerminalDyadShaft",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, type, type, float.class);
         owns.setAccessible(true);
         var upper = ctor.newInstance(320, 190, 210, 70, 90, 200f, 80f);

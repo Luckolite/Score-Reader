@@ -45,7 +45,7 @@ public class InterruptedRuleMassTest {
         c.setAccessible(true);
         var staff = c.newInstance((float) TOP, (float) (TOP + 4 * G), (float) G);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,

@@ -28,7 +28,7 @@ public final class HeaderInkOwnershipTest {
         rect(gray, width, 126, 102, 5, 5);
         var staff = construct("Staff", 80f, 144f, 16f);
         var flat = construct("Component", 210, 100, 118, 82, 129, 105f, 110f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = KeySignatureChanges.class.getDeclaredMethod(
                 "inlineBassClefOwnsFlat", byte[].class, int.class, int.class, flat.getClass(),
                 float.class, float.class, staff.getClass());
         method.setAccessible(true);
@@ -62,7 +62,7 @@ public final class HeaderInkOwnershipTest {
                 construct("Component", 23, 135, 141, 276, 282, 138f, 279f),
                 construct("Component", 80, 211, 226, 113, 120, 219f, 116f));
         var bars = List.of(new MeasureRegion(107f / width, .9f, 65f / height, 332f / height));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("alignedCommonTimeHeads",
+        var method = HeaderMeterInk.class.getDeclaredMethod("alignedCommonTimeHeads",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, List.class);
         method.setAccessible(true);
         return (List<?>) method.invoke(null, gray, gray, width, height, heads, List.of(first, second), bars);
@@ -105,7 +105,7 @@ public final class HeaderInkOwnershipTest {
             }
         }
         var bars = List.of(new MeasureRegion(110f / width, .9f, 30f / height, 315f / height));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("alignedCommonTimeHeads",
+        var method = HeaderMeterInk.class.getDeclaredMethod("alignedCommonTimeHeads",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, List.class);
         method.setAccessible(true);
         var rejected = (List<?>) method.invoke(null, gray, gray.clone(), width, height, heads,

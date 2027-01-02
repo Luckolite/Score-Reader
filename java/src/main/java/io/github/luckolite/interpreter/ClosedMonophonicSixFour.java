@@ -138,7 +138,7 @@ final class ClosedMonophonicSixFour {
                 ink.raw(), ink.width(), ink.height(), bar);
         if (staff == null || !staff.verifiedAt((left + right) * .5f)) return false;
         var rules = staff.at((left + right) * .5f);
-        return OmrScoreInterpreter.provesNaturalMeterInk(
+        return AccidentalPitchCenters.provesNaturalMeterInk(
                 ink.raw(), ink.width(), ink.height(), left, right, next.y(),
                 rules[1], Math.round(rules[0] - 4 * rules[1]));
     }

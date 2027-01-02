@@ -299,7 +299,7 @@ public final class BeamStripEvidenceTest {
         assigned.measuredTailFrame = frame;
         var adjacent = new OmrScoreInterpreter.Staff(ordinary - 48, ordinary, 12);
         var head = IncomingTieGridScenes.make("Component", area, x - 7, x + 7, y - 6, y + 6, (float) x, (float) y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("admissionPitch", byte[].class,
+        var method = RegionalPitchFrames.class.getDeclaredMethod("admissionPitch", byte[].class,
                 byte[].class, int.class, int.class, assigned.getClass(), assigned.getClass(),
                 head.getClass(), byte[].class);
         method.setAccessible(true);

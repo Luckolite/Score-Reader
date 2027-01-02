@@ -32,7 +32,7 @@ public class ClippedPaleRuleWitnessTest {
         var constructor = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamBandEvidence.class.getDeclaredMethod(
                         "finiteBeamOverRule",
                         byte[].class,
                         int.class,

@@ -23,7 +23,7 @@ public final class NarrowSignSeamTest {
     }
 
     private static Object call(String name, Object... args) throws Exception {
-        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var method = Arrays.stream(ScoreMethodLookup.in(ChordAccidentalEvidence.class, ComponentExtraction.class).getDeclaredMethods())
                 .filter(m -> m.getName().equals(name) && m.getParameterCount() == args.length)
                 .findFirst().orElseThrow();
         method.setAccessible(true);

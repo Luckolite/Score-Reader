@@ -63,7 +63,7 @@ public final class AccidentalJoinSourceTest {
             Map<Object, List<Object>> parents) throws Exception {
         Constructor<?> c = CANDIDATE.getDeclaredConstructor(COMPONENT, byte.class);
         c.setAccessible(true);
-        Method sameSource = OmrScoreInterpreter.class.getDeclaredMethod(
+        Method sameSource = AccidentalOwnership.class.getDeclaredMethod(
                 "sameSharpSource", CANDIDATE, CANDIDATE, Map.class);
         sameSource.setAccessible(true);
         return (boolean) sameSource.invoke(null, c.newInstance(first, firstLabel),

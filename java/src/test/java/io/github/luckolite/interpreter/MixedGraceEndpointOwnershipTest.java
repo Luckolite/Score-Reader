@@ -87,7 +87,7 @@ public class MixedGraceEndpointOwnershipTest {
             notes.add(detected.newInstance(event, box, 14f));
         }
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "markPairedGraces",
                         byte[].class,
                         byte[].class,

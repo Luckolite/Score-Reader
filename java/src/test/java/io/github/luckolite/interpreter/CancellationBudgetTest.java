@@ -48,7 +48,7 @@ public final class CancellationBudgetTest {
     static Object raw(Object operation, byte[] gray) throws Exception {
         Object seed = part("Component", 33, 513, 523, 127, 129, 518f, 128f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CourtesyCancellation.class.getDeclaredMethod(
                         "rawCourtesyNaturalBody",
                         byte[].class,
                         int.class,
@@ -179,7 +179,7 @@ public final class CancellationBudgetTest {
                 candidate = part("AccidentalCandidate", seed, (byte) 3),
                 staff = part("Staff", 100f, 164f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CourtesyCancellation.class.getDeclaredMethod(
                         "provedNaturalCourtesyBoundary",
                         byte[].class,
                         byte[].class,

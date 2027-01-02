@@ -63,7 +63,7 @@ public class IntegerNaturalSpineOffsetTest {
         constructor.setAccessible(true);
         var glyph = constructor.newInstance(216, 16, 30, 10, 55, 23f, 34f);
         var head = constructor.newInstance(250, 35, 52, 27, 44, 43f, 36f);
-        var proof = decoder.getDeclaredMethod("naturalBetweenContinuedRules",
+        var proof = NaturalSignEvidence.class.getDeclaredMethod("naturalBetweenContinuedRules",
                 byte[].class, byte[].class, int.class, int.class, component, component, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, raw, SIZE, SIZE, glyph, head, 15.875f);
@@ -96,7 +96,7 @@ public class IntegerNaturalSpineOffsetTest {
         var glyph = constructor.newInstance(216, 16, 30, 10, 55, 23f, 34f);
         var lower = constructor.newInstance(250, 35, 52, 27, 44, 43f, 36f);
         var upper = constructor.newInstance(250, 35, 52, 11, 28, 43f, 20f);
-        var proof = decoder.getDeclaredMethod("lowerNaturalInJoinedSigns", byte[].class,
+        var proof = StackedAccidentalEvidence.class.getDeclaredMethod("lowerNaturalInJoinedSigns", byte[].class,
                 int.class, int.class, component, component, component, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, SIZE, SIZE, glyph, reverse ? upper : lower,
@@ -133,7 +133,7 @@ public class IntegerNaturalSpineOffsetTest {
         constructor.setAccessible(true);
         var glyph = constructor.newInstance(216, 16, 30, 18, 55, 23f, 34f);
         var head = constructor.newInstance(250, 35, 52, 26, 43, 43f, 35f);
-        var proof = decoder.getDeclaredMethod("naturalClippedAboveRule",
+        var proof = NaturalSignEvidence.class.getDeclaredMethod("naturalClippedAboveRule",
                 byte[].class, byte[].class, int.class, int.class, component, component, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, raw, SIZE, SIZE, glyph, head, 15.875f);
@@ -164,11 +164,11 @@ public class IntegerNaturalSpineOffsetTest {
         var candidate = Class.forName(decoder.getName() + "$AccidentalCandidate");
         var constructor = candidate.getDeclaredConstructor(component, byte.class);
         constructor.setAccessible(true);
-        var components = decoder.getDeclaredMethod("findComponents",
+        var components = ComponentExtraction.class.getDeclaredMethod("findComponents",
                 byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var shapes = (java.util.List<?>) components.invoke(null, pixels, SIZE, SIZE, GLYPH);
-        var classify = decoder.getDeclaredMethod("isNaturalGlyph",
+        var classify = AccidentalPitchCenters.class.getDeclaredMethod("isNaturalGlyph",
                 byte[].class, int.class, int.class, candidate, float.class);
         classify.setAccessible(true);
         return (boolean) classify.invoke(null, pixels, SIZE, SIZE,

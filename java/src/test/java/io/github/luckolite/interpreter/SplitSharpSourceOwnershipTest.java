@@ -112,9 +112,9 @@ public class SplitSharpSourceOwnershipTest {
             stripe(37);
             stripe(68);
             if (!stripRemoved) stripe(80);
-            heads = OmrScoreInterpreter.tremoloMemberCollector(gray, labels, WIDTH, HEIGHT);
-            clefs = OmrScoreInterpreter.tremoloMemberCollector(gray, labels, WIDTH, HEIGHT);
-            symbols = OmrScoreInterpreter.tremoloMemberCollector(gray, labels, WIDTH, HEIGHT);
+            heads = RestTailOwnership.tremoloMemberCollector(gray, labels, WIDTH, HEIGHT);
+            clefs = RestTailOwnership.tremoloMemberCollector(gray, labels, WIDTH, HEIGHT);
+            symbols = RestTailOwnership.tremoloMemberCollector(gray, labels, WIDTH, HEIGHT);
             headMembers = components(HEAD, heads);
             glyphs = components(ACCIDENTAL, clefs);
             components(OmrMeasurePostProcessor.SYMBOL, symbols);
@@ -176,7 +176,7 @@ public class SplitSharpSourceOwnershipTest {
 
         List<?> components(byte label, ExactComponentMembers.Collector collector) throws Exception {
             Method detector =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    ComponentExtraction.class.getDeclaredMethod(
                             "findComponents",
                             byte[].class,
                             int.class,

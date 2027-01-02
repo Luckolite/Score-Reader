@@ -34,7 +34,7 @@ public class StablePaleSingleBeamTest {
         st.setAccessible(true);
         Object staff = st.newInstance(96f, 160f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "singleBeamAtPaleEndpoint",
                         byte[].class,
                         byte[].class,

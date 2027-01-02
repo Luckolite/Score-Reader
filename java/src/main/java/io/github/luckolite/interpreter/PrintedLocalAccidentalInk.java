@@ -321,7 +321,7 @@ final class PrintedLocalAccidentalInk {
             float x, float y, float gap, float clearance) {
         int left = Math.round(x - 1.72f * gap), right = Math.round(x - .96f * gap);
         if (raw == gray || left < clearance || y < gap || y + gap >= height
-                || !OmrScoreInterpreter.provesBoundedNaturalInk(raw, width, height, x, y, gap, left, right))
+                || !DoubleSharpEvidence.provesBoundedNaturalInk(raw, width, height, x, y, gap, left, right))
             return false;
         int paired = 0;
         for (int col = left; col <= right; col++) {
@@ -545,11 +545,11 @@ final class PrintedLocalAccidentalInk {
             int left, int right, int sign) {
         return switch (sign) {
             case ScoreNoteEvent.ACCIDENTAL_SHARP ->
-                    OmrScoreInterpreter.provesBoundedSharpInk(gray, width, height, x, y, gap, left, right);
+                    PrintedClefChanges.provesBoundedSharpInk(gray, width, height, x, y, gap, left, right);
             case ScoreNoteEvent.ACCIDENTAL_NATURAL ->
-                    OmrScoreInterpreter.provesBoundedNaturalInk(gray, width, height, x, y, gap, left, right);
+                    DoubleSharpEvidence.provesBoundedNaturalInk(gray, width, height, x, y, gap, left, right);
             case ScoreNoteEvent.ACCIDENTAL_FLAT ->
-                    OmrScoreInterpreter.provesBoundedFlatInk(gray, width, height, y, gap, left, right);
+                    DoubleSharpEvidence.provesBoundedFlatInk(gray, width, height, y, gap, left, right);
             default -> false;
         };
     }

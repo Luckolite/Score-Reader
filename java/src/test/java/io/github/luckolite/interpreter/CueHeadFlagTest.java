@@ -84,7 +84,7 @@ public class CueHeadFlagTest {
         staffConstructor.setAccessible(true);
         Object staff = staffConstructor.newInstance(40f * scale, 104f * scale, 16f * scale);
         var method =
-                core.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

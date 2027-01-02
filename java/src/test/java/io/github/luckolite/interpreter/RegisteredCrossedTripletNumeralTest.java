@@ -48,7 +48,7 @@ public class RegisteredCrossedTripletNumeralTest {
         Object middle = constructor.newInstance(1, 50, 50, 15, 15, 50f, 15f);
         Object left = constructor.newInstance(1, 20, 20, 27, 27, 20f, 27f);
         Object right = constructor.newInstance(1, 74, 74, 26, 26, 74f, 26f);
-        var verify = OmrScoreInterpreter.class.getDeclaredMethod("registeredCrossedTriplet",
+        var verify = CrossedChordRecovery.class.getDeclaredMethod("registeredCrossedTriplet",
                 byte[].class, byte[].class, int.class, int.class, component, component, component, float.class);
         verify.setAccessible(true);
         return (Boolean) verify.invoke(null, prepared, original, WIDTH, HEIGHT, middle, left, right, 18f);

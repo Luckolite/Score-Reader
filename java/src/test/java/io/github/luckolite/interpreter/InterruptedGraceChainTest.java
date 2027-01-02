@@ -79,7 +79,7 @@ public class InterruptedGraceChainTest {
             }
         byte[] before = gray.clone();
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "markGraceHeads",
                         byte[].class,
                         byte[].class,

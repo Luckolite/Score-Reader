@@ -50,7 +50,7 @@ public class SmallHeadFallbackBeamTest {
             Object head = hc.newInstance(168, 82, 95, 94, 105, 88.5f, 99.5f);
             Object frame = sc.newInstance(68f, 132f, GAP);
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    BeamCountEvidence.class.getDeclaredMethod(
                             "detectBeamCount",
                             byte[].class,
                             byte[].class,

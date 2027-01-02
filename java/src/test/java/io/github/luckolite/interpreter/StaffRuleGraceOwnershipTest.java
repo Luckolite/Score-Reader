@@ -56,7 +56,7 @@ public class StaffRuleGraceOwnershipTest {
                     if (mode == 1 || y != 142) l[y * w + x] = 1;
                 }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "markGraceHeads",
                         byte[].class,
                         byte[].class,

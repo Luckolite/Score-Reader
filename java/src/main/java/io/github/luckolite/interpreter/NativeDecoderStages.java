@@ -100,9 +100,9 @@ public final class NativeDecoderStages {
         boolean incompleteStaffs = origins != null && origins.incomplete();
         var raw = systems.measures(labels, origins, onProvisionalMeasure);
         byte[] prepared =
-                OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, width, height, raw);
+                HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, width, height, raw);
         if (prepared != labels) {
-            byte[] textGeometry = OmrScoreInterpreter.normalizeTextGeometry(labels, gray, width, height, raw);
+            byte[] textGeometry = OrnamentHeadExclusions.normalizeTextGeometry(labels, gray, width, height, raw);
             if (textGeometry == labels) {
                 if (origins != null) origins.reframeMeasures(incompleteStaffs);
                 raw = systems.measures(prepared, origins);

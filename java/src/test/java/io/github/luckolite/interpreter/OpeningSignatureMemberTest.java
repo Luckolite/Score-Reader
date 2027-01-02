@@ -16,7 +16,7 @@ public class OpeningSignatureMemberTest {
                 int.class, float.class, float.class);
         var sign = candidate.getDeclaredConstructor(component, byte.class);
         var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
-        var method = root.getDeclaredMethod("openingSignatureMember", component, staff, float.class,
+        var method = ClefFrameEvidence.class.getDeclaredMethod("openingSignatureMember", component, staff, float.class,
                 int.class, List.class, int.class, int.class, List.class, int.class, List.class);
         for (var object : List.of(glyph, sign, frame, method)) object.setAccessible(true);
         var mark = glyph.newInstance(210, 75, 85, 60, 100, 80f, 80f);
@@ -59,7 +59,7 @@ public class OpeningSignatureMemberTest {
         var glyph = component.getDeclaredConstructor(int.class, int.class, int.class, int.class,
                 int.class, float.class, float.class);
         var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
-        var method = root.getDeclaredMethod("firstFlatAfterClef", component, staff, float.class,
+        var method = ClefFrameEvidence.class.getDeclaredMethod("firstFlatAfterClef", component, staff, float.class,
                 int.class, List.class, int.class, List.class, List.class);
         for (var object : List.of(glyph, frame, method)) object.setAccessible(true);
         var clef = glyph.newInstance(460, 20, 68, 18, 140, 44f, 80f);

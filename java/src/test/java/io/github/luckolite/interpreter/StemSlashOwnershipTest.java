@@ -55,7 +55,7 @@ public class StemSlashOwnershipTest {
         constructor.setAccessible(true);
         Object slash = constructor.newInstance(202, 67, 88, 45, 60, 77.45f, 52.64f);
         Object owner = constructor.newInstance(355, 56, 78, 90, 107, 67.15f, 98.55f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",
+        var method = StemSlashEvidence.class.getDeclaredMethod("stemSlashFragments",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class);
         method.setAccessible(true);
         var staff = new OmrScoreInterpreter.Staff(14, 83, GAP);
@@ -75,7 +75,7 @@ public class StemSlashOwnershipTest {
         constructor.setAccessible(true);
         Object possibleSlash = constructor.newInstance(202, 67, 88, 45, 60, 77.45f, 52.64f);
         Object halfNote = constructor.newInstance(317, 56, 78, 90, 107, 67.15f, 98.55f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("broadStemSlash",
+        var proof = StemSlashEvidence.class.getDeclaredMethod("broadStemSlash",
                 byte[].class, byte[].class, int.class, int.class, component, component, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, prepared, original, WIDTH, HEIGHT,
@@ -144,7 +144,7 @@ public class StemSlashOwnershipTest {
         Object slash = constructor.newInstance(130, 60, 72, 36, 54, 66f, 45f);
         Object upper = constructor.newInstance(140, 52, 66, 62, 74, 59f, 68f);
         Object lower = constructor.newInstance(140, 52, 66, 86, 98, 59f, 92f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",
+        var method = StemSlashEvidence.class.getDeclaredMethod("stemSlashFragments",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, java.util.Map.class,
                 byte[].class, java.util.Map.class);
         method.setAccessible(true);
@@ -179,7 +179,7 @@ public class StemSlashOwnershipTest {
                 int.class, int.class, float.class, float.class);
         var make = detected.getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
         var event = detected.getDeclaredMethod("event");
-        var carry = OmrScoreInterpreter.class.getDeclaredMethod("carryUpstemRhythm", List.class,
+        var carry = StemAttachmentEvidence.class.getDeclaredMethod("carryUpstemRhythm", List.class,
                 java.util.Map.class, byte[].class, byte[].class, int.class, int.class);
         box.setAccessible(true);
         make.setAccessible(true);
@@ -215,7 +215,7 @@ public class StemSlashOwnershipTest {
         var box = component.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         var make = detected.getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
-        var recover = OmrScoreInterpreter.class.getDeclaredMethod("rawDyadEntrances", List.class,
+        var recover = StemAttachmentEvidence.class.getDeclaredMethod("rawDyadEntrances", List.class,
                 List.class, java.util.Map.class, List.class, byte[].class, byte[].class, int.class, int.class);
         box.setAccessible(true);
         make.setAccessible(true);
@@ -259,7 +259,7 @@ public class StemSlashOwnershipTest {
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         Object top = constructor.newInstance(124, 52, 66, 62, 74, 59f, 68f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("openFlagInterior",
+        var method = StemAttachmentEvidence.class.getDeclaredMethod("openFlagInterior",
                 byte[].class, int.class, int.class, component, int.class, float.class);
         method.setAccessible(true);
         byte[] plane = new byte[WIDTH * HEIGHT];
@@ -280,7 +280,7 @@ public class StemSlashOwnershipTest {
         constructor.setAccessible(true);
         Object head = constructor.newInstance(235, 89, 107, 32, 48, 98f, 40f);
         Object stroke = constructor.newInstance(207, 81, 99, 64, 84, 90f, 74f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("descendingStemSlashes",
+        var method = StemSlashEvidence.class.getDeclaredMethod("descendingStemSlashes",
                 byte[].class, byte[].class, int.class, int.class, component, component, float.class);
         method.setAccessible(true);
         byte[] ink = new byte[WIDTH * HEIGHT];
@@ -294,7 +294,7 @@ public class StemSlashOwnershipTest {
         byte[] source = ink.clone();
         assertTrue((boolean) method.invoke(null, ink, source, WIDTH, HEIGHT, stroke, head, 16f));
         Object rounded = constructor.newInstance(209, 79, 102, 64, 84, 90f, 74f);
-        var filter = OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",
+        var filter = StemSlashEvidence.class.getDeclaredMethod("stemSlashFragments",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class);
         filter.setAccessible(true);
         var staff = new OmrScoreInterpreter.Staff(20, 83, 15.875f);

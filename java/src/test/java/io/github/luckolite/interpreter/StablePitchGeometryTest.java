@@ -137,7 +137,7 @@ public class StablePitchGeometryTest {
         var ac = candidate.getDeclaredConstructors()[0];
         ac.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isSharpGlyph", byte[].class, int.class, int.class, candidate, float.class);
         method.setAccessible(true);
         return (boolean)

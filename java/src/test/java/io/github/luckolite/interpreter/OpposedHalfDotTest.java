@@ -39,7 +39,7 @@ public final class OpposedHalfDotTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(300, 39, 61, 57, 73, 50f, 65f);
         var next = ctor.newInstance(300, 61, 83, 74, 90, 72f, 82f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("countAugmentationDots",
+        var method = AugmentationDotCount.class.getDeclaredMethod("countAugmentationDots",
                 List.class, component, float.class, byte[].class, int.class, int.class,
                 boolean.class, List.class, List.class);
         method.setAccessible(true);

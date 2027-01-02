@@ -48,7 +48,7 @@ public class HighBassLedgerHeadTest {
         upper.count = lower.count = 2;
         lower.index = 1;
         var h = head(y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("highBassLedger", byte[].class, byte[].class,
+        var method = BassLedgerEvidence.class.getDeclaredMethod("highBassLedger", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, h.getClass(), upper.getClass(),
                 java.util.List.class, java.util.List.class);
         method.setAccessible(true);
@@ -240,7 +240,7 @@ public class HighBassLedgerHeadTest {
         staff.index = 1;
         staff.count = 2;
         Object head = heads.get(0);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("paleUpstemHighBass",
+        var method = BassLedgerEvidence.class.getDeclaredMethod("paleUpstemHighBass",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 head.getClass(), OmrScoreInterpreter.Staff.class, java.util.List.class);
         method.setAccessible(true);
@@ -264,7 +264,7 @@ public class HighBassLedgerHeadTest {
 
     private static int pitch(byte[] gray, byte[] original, int centerY) throws Exception {
         Object head = head(centerY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("highBassLedgerStep", byte[].class,
+        var method = BassLedgerEvidence.class.getDeclaredMethod("highBassLedgerStep", byte[].class,
                 byte[].class, int.class, int.class, head.getClass(), float.class, float.class);
         method.setAccessible(true);
         return (int) method.invoke(null, gray, original, WIDTH, HEIGHT, head, (float) TOP, (float) GAP);

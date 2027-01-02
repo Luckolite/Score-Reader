@@ -54,7 +54,7 @@ public class ShadedCompactTieRidgeTest {
     private static boolean integrated(String mode, int side, boolean staff) throws Exception {
         Raster r = raster(mode, side, staff);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasPrintedTieArc",
                         byte[].class,
                         byte[].class,

@@ -34,7 +34,7 @@ public class StaffClosedSlurPocketTest {
 
     boolean independent(Object h) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                HollowChordRecovery.class.getDeclaredMethod(
                         "independentHollowContours",
                         byte[].class,
                         int.class,
@@ -47,7 +47,7 @@ public class StaffClosedSlurPocketTest {
 
     boolean oldPocket(Object h) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                HollowChordRecovery.class.getDeclaredMethod(
                         "enclosedHollowInk", byte[].class, int.class, h.getClass(), boolean.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, gray, W, h, true);

@@ -184,7 +184,7 @@ final class PrintedTremoloEndpointValue {
 
     static WrittenValue issue(
             Premise premise,
-            OmrScoreInterpreter.PrintedValueDecision decision,
+            PrintedNoteValues.PrintedValueDecision decision,
             ScoreNoteEvent event,
             ExactComponentMembers.Collector collector,
             Object identity) {

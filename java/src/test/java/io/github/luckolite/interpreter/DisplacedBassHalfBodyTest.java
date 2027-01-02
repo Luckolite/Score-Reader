@@ -16,7 +16,7 @@ public final class DisplacedBassHalfBodyTest {
     public void bothPlanesIdentifyTheHollowOnTheLeftOfTheCommonShaft() {
         var gray = page(255, true, true);
         var raw = page(239, true, true);
-        var body = OmrScoreInterpreter.displacedHalfSpaceBody(gray, raw, W, H, SHAFT, Y, GAP);
+        var body = HollowChordRecovery.displacedHalfSpaceBody(gray, raw, W, H, SHAFT, Y, GAP);
         assertNotNull(body);
         assertEquals(X, body[0], 2);
         assertEquals(Y, body[1], 2);
@@ -26,8 +26,8 @@ public final class DisplacedBassHalfBodyTest {
     public void filledOrMissingCounterInOnePlaneCannotSupplyTheNote() {
         var gray = page(255, true, true);
         var raw = page(239, true, true);
-        assertNull(OmrScoreInterpreter.displacedHalfSpaceBody(gray, page(239, true, false), W, H, SHAFT, Y, GAP));
-        assertNull(OmrScoreInterpreter.displacedHalfSpaceBody(page(255, false, true), raw, W, H, SHAFT, Y, GAP));
+        assertNull(HollowChordRecovery.displacedHalfSpaceBody(gray, page(239, true, false), W, H, SHAFT, Y, GAP));
+        assertNull(HollowChordRecovery.displacedHalfSpaceBody(page(255, false, true), raw, W, H, SHAFT, Y, GAP));
     }
 
     private static byte[] page(int paper, boolean head, boolean hollow) {

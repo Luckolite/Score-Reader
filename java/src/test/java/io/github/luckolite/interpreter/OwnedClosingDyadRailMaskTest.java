@@ -73,7 +73,7 @@ public class OwnedClosingDyadRailMaskTest {
     private List<?> rejected() throws Exception {
         var interpreter = OmrScoreInterpreter.class;
         var comp =
-                interpreter.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         comp.setAccessible(true);
         var heads = comp.invoke(null, labels, WIDTH, HEIGHT, OmrMeasurePostProcessor.NOTEHEAD);
@@ -81,7 +81,7 @@ public class OwnedClosingDyadRailMaskTest {
         var constructor = frame.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var filter =
-                interpreter.getDeclaredMethod(
+                BeamMaskEvidence.class.getDeclaredMethod(
                         "ownedDyadRailMasks",
                         byte[].class,
                         int.class,

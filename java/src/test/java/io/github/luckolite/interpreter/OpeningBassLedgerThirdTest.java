@@ -94,7 +94,7 @@ public class OpeningBassLedgerThirdTest {
         make.setAccessible(true);
         var parent = make.newInstance(670, X - 12, X + 12, 248, 280, (float) X, 264f);
         var base = make.newInstance(335, X - 12, X + 12, 320, 336, (float) X, 328f);
-        var split = type.getDeclaredMethod("ledgerThirdOnBareShaft", byte[].class, byte[].class,
+        var split = MergedHeadGroups.class.getDeclaredMethod("ledgerThirdOnBareShaft", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, component, owner.getClass(), List.class,
                 ExactComponentMembers.Collector.class, java.util.IdentityHashMap.class);
         split.setAccessible(true);

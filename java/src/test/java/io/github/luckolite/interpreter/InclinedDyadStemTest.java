@@ -26,7 +26,7 @@ public final class InclinedDyadStemTest {
     }
 
     private static boolean joined(byte[] raw, byte[] gray) {
-        return OmrScoreInterpreter.sharedSlopingStem(raw, gray, W, H, 64, 80, 67, 104, 12);
+        return StemAttachmentEvidence.sharedSlopingStem(raw, gray, W, H, 64, 80, 67, 104, 12);
     }
 
     @Test public void twoIndependentExposuresFollowTheSameShaft() {
@@ -50,9 +50,9 @@ public final class InclinedDyadStemTest {
             for (int x = 53; x <= 69; x++)
                 if (Math.hypot((x - 61) / 8f, (row - 58) / 6f) < 1) frame[row * W + x] = 20;
         var source = frame.clone();
-        assertTrue(OmrScoreInterpreter.slopingStackStem(frame, source, W, H, 61, 58, 64, 80, 67, 104, 12));
-        assertFalse(OmrScoreInterpreter.slopingStackStem(frame, source, W, H, 61, 58, 60, 80, 67, 104, 12));
-        assertFalse(OmrScoreInterpreter.slopingStackStem(frame, draw(false, true), W, H, 61, 58, 64, 80, 67, 104, 12));
-        assertFalse(OmrScoreInterpreter.slopingStackStem(frame, draw(true, false), W, H, 61, 58, 64, 80, 67, 104, 12));
+        assertTrue(StemAttachmentEvidence.slopingStackStem(frame, source, W, H, 61, 58, 64, 80, 67, 104, 12));
+        assertFalse(StemAttachmentEvidence.slopingStackStem(frame, source, W, H, 61, 58, 60, 80, 67, 104, 12));
+        assertFalse(StemAttachmentEvidence.slopingStackStem(frame, draw(false, true), W, H, 61, 58, 64, 80, 67, 104, 12));
+        assertFalse(StemAttachmentEvidence.slopingStackStem(frame, draw(true, false), W, H, 61, 58, 64, 80, 67, 104, 12));
     }
 }

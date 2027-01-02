@@ -63,7 +63,7 @@ public class MixedMaskLowerThirdTest {
                         gray[(cy + dy) * WIDTH + X + dx] = 0;
             heads.add(ctor.newInstance(260, X - 10, X + 10, cy - 9, cy + 9, (float) X, (float) cy));
         }
-        var test = OmrScoreInterpreter.class.getDeclaredMethod("bareClosingOctave", type, type,
+        var test = DotRestOwnership.class.getDeclaredMethod("bareClosingOctave", type, type,
                 byte[].class, byte[].class, byte[].class, int.class, int.class, float.class);
         test.setAccessible(true);
         var raw = gray.clone();
@@ -104,7 +104,7 @@ public class MixedMaskLowerThirdTest {
         var staff = new OmrScoreInterpreter.Staff(30, 102, GAP);
         staff.count = 2;
         var filled = new ArrayList<>();
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverMixedMaskLowerThirds",
+        var method = BassDyadRecovery.class.getDeclaredMethod("recoverMixedMaskLowerThirds",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, List.class);
         method.setAccessible(true);

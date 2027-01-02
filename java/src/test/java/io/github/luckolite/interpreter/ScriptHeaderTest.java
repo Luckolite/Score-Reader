@@ -88,12 +88,12 @@ public class ScriptHeaderTest {
             int row = 125 - (i - 74) / 3;
             block(i, row - 4, i, row + 4);
         }
-        assertFalse(OmrScoreInterpreter.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
+        assertFalse(NarrowStackRecovery.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
         block(124, 60, 125, 108);
-        assertTrue(OmrScoreInterpreter.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
+        assertTrue(NarrowStackRecovery.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
         Arrays.fill(ink, (byte) 255);
         block(124, 60, 125, 108);
         block(74, 103, 125, 110);
-        assertFalse(OmrScoreInterpreter.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
+        assertFalse(NarrowStackRecovery.risingPairInk(ink, 1440, 200, 130, 60, 80, 100, 20));
     }
 }

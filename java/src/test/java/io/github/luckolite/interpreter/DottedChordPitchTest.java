@@ -22,7 +22,7 @@ public final class DottedChordPitchTest {
 
     @Test
     public void crossCannotProveAChangingLowerChordUnderASlur() throws Exception {
-        var lookup = OmrScoreInterpreter.class.getDeclaredMethod(
+        var lookup = TieContinuationAnalysis.class.getDeclaredMethod(
                 "dottedLowerChordPitch", List.class, int.class, float.class);
         lookup.setAccessible(true);
         var head = new ScoreNoteEvent(0, .4f, 6, 0, 1, .2f, false, 1, 1);

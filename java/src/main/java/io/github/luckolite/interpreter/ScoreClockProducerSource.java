@@ -200,7 +200,7 @@ final class ScoreClockProducerSource {
             int notes,
             ExactComponentMembers.Budget budget,
             Map<?, ObservedFiniteRasterRoles.ComponentProof> proofs,
-            Map<?, OmrScoreInterpreter.PrintedValueDecision> decisions,
+            Map<?, PrintedNoteValues.PrintedValueDecision> decisions,
             Map<?, List<String>> admissions,
             List<ScoreNoteEvent> finalEvents) {
         return capture(
@@ -223,7 +223,7 @@ final class ScoreClockProducerSource {
             int notes,
             ExactComponentMembers.Budget budget,
             Map<?, ObservedFiniteRasterRoles.ComponentProof> proofs,
-            Map<?, OmrScoreInterpreter.PrintedValueDecision> decisions,
+            Map<?, PrintedNoteValues.PrintedValueDecision> decisions,
             Map<?, List<String>> admissions,
             List<ScoreNoteEvent> finalEvents,
             Map<?, PrintedTremoloEndpointValue.Premise> printedEndpointPremises) {

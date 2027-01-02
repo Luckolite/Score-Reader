@@ -113,7 +113,7 @@ final class InnerSixteenthRecovery {
         for (int i = cx; i <= cx + 1; i++)
             if (DoubleSharpGlyph.matchesRaw(ink, width, height, i - r, cy - r, i + r, cy + r, gap))
                 return ScoreNoteEvent.ACCIDENTAL_DOUBLE_SHARP;
-        return OmrScoreInterpreter.provesBoundedSharpInk(ink, width, height, x, y, gap,
+        return PrintedClefChanges.provesBoundedSharpInk(ink, width, height, x, y, gap,
                 Math.round(x - 1.66f * gap), Math.round(x - .62f * gap)) ? ScoreNoteEvent.ACCIDENTAL_SHARP : 0;
     }
 }

@@ -94,7 +94,7 @@ public class CorroboratedFaintBeamTest {
         sc.setAccessible(true);
         Object staff = sc.newInstance(95f, 151f, GAP);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                FadedBeamEvidence.class.getDeclaredMethod(
                         "paleStemEndpoint", byte[].class, byte[].class, int.class, int.class, c, s);
         m.setAccessible(true);
         return (int[]) m.invoke(null, p.l, p.g, W, H, h, staff);

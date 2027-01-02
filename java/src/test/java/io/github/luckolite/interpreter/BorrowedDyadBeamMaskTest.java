@@ -79,7 +79,7 @@ public class BorrowedDyadBeamMaskTest {
         var interpreter = OmrScoreInterpreter.class;
         var component = Class.forName(interpreter.getName() + "$Component");
         Method components =
-                interpreter.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var heads =
@@ -90,7 +90,7 @@ public class BorrowedDyadBeamMaskTest {
         var staffConstructor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         staffConstructor.setAccessible(true);
         Method owns =
-                interpreter.getDeclaredMethod(
+                ChordBeamSupport.class.getDeclaredMethod(
                         "wideMergedBeamShaftHeads",
                         byte[].class,
                         byte[].class,
@@ -126,7 +126,7 @@ public class BorrowedDyadBeamMaskTest {
     private boolean owned() throws Exception {
         var interpreter = OmrScoreInterpreter.class;
         var component = Class.forName(interpreter.getName() + "$Component");
-        Method components = interpreter.getDeclaredMethod(
+        Method components = ComponentExtraction.class.getDeclaredMethod(
                 "findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var heads = (List<?>) components.invoke(null, labels, WIDTH, HEIGHT, OmrMeasurePostProcessor.NOTEHEAD);
@@ -135,7 +135,7 @@ public class BorrowedDyadBeamMaskTest {
         Object fragment = null;
         for (Object head : heads)
             if ((float) centerY.invoke(head) > 150) fragment = head;
-        Method owns = interpreter.getDeclaredMethod("borrowedDenseDyadBeamMask", byte[].class,
+        Method owns = ChordBeamSupport.class.getDeclaredMethod("borrowedDenseDyadBeamMask", byte[].class,
                 byte[].class, int.class, int.class, component, List.class, float.class, int[].class,
                 boolean.class);
         owns.setAccessible(true);

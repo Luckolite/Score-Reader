@@ -57,7 +57,7 @@ public final class HollowSecondChordTest {
 
     List<?> split() throws Exception {
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StackedHeadSplitting.class.getDeclaredMethod(
                         "splitStackedHeads",
                         byte[].class,
                         byte[].class,
@@ -110,7 +110,7 @@ public final class HollowSecondChordTest {
     int dotRight() throws Exception {
         Object a = component(115, 141, 126, 144), b = component(137, 163, 117, 135);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OpposedStemTips.class.getDeclaredMethod(
                         "halfChordDotAnchor",
                         byte[].class,
                         byte[].class,
@@ -146,7 +146,7 @@ public final class HollowSecondChordTest {
         ctor.setAccessible(true);
         Object note = ctor.newInstance(event, head, 18f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DotRestOwnership.class.getDeclaredMethod(
                         "dotsOutsideRests",
                         List.class,
                         type,
@@ -186,7 +186,7 @@ public final class HollowSecondChordTest {
         if (!darkInk) Arrays.fill(gray, (byte) 255);
         var parent = component(110, 159, 127, 163);
         var frame = staff();
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = StackedHeadSplitting.class.getDeclaredMethod(
                 "splitCompactSecondTriad", byte[].class, byte[].class, int.class, int.class,
                 parent.getClass(), frame.getClass(), ExactComponentMembers.Collector.class);
         method.setAccessible(true);
@@ -231,7 +231,7 @@ public final class HollowSecondChordTest {
         }
         var head = component(130, 156, 124, 142);
         var bow = component(left, right, 130, 138);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("compactChordDotBows",
+        var method = DotRestOwnership.class.getDeclaredMethod("compactChordDotBows",
                 List.class, byte[].class, byte[].class, int.class, head.getClass(), float.class);
         method.setAccessible(true);
         assertEquals(List.of(bow), method.invoke(null, List.of(bow), labels, gray, W, head, 18f));
@@ -281,7 +281,7 @@ public final class HollowSecondChordTest {
         owners.put(to.get(0), from.get(0));
         if (bothOuterTies) owners.put(to.get(2), from.get(2));
         var bows = Map.of(from.get(1), List.of(component(142, bowEnd, 148, 153)));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("retainCompactMiddleTies",
+        var method = StackedHeadSplitting.class.getDeclaredMethod("retainCompactMiddleTies",
                 List.class, Map.class, Map.class, Map.class);
         method.setAccessible(true);
         method.invoke(null, notes, headOwners, bows, owners);

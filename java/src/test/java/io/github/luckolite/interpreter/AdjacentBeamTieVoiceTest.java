@@ -47,7 +47,7 @@ public class AdjacentBeamTieVoiceTest {
             for (int y = 138; y <= 148; y++)
                 for (int x = 176; x <= 180; x++) gray[y * W + x] = (byte) 255;
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch",
                         List.class,
                         int.class,
@@ -92,7 +92,7 @@ public class AdjacentBeamTieVoiceTest {
                         note(160, 1, .40f, false),
                         note(210, 0, .65f, false));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch", List.class, int.class, int.class);
         m.setAccessible(true);
         assertEquals(0, (int) m.invoke(null, notes, 2, W));

@@ -30,7 +30,7 @@ public final class ShiftedBeamBoundsTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(25, 38, 42, 30, 34, 40f, 32f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "shortParallelBeam",
                         byte[].class,
                         int.class,

@@ -36,7 +36,7 @@ public class RuleTouchingBassClefTest {
         var ctor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var frame = ctor.newInstance((float) TOP, TOP + 4 * GAP, GAP);
-        var method = cls.getDeclaredMethod("ruleTouchingBassEnd", byte[].class, byte[].class,
+        var method = ClefFrameEvidence.class.getDeclaredMethod("ruleTouchingBassEnd", byte[].class, byte[].class,
                 int.class, int.class, int.class, int.class, staff);
         method.setAccessible(true);
         return (int) method.invoke(null, gray, source, WIDTH, HEIGHT, LEFT, RIGHT, frame);

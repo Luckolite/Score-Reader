@@ -59,7 +59,7 @@ public class SlopedStaffBeamTest {
                 field.set(s, track);
             }
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    SingleShaftChords.class.getDeclaredMethod(
                             "thickNonHeadBands",
                             byte[].class,
                             byte[].class,

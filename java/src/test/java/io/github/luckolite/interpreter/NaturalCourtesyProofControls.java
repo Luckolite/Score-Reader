@@ -84,7 +84,7 @@ public final class NaturalCourtesyProofControls {
         bc.setAccessible(true);
         Object operation = bc.newInstance(64_000_000L, 16L * 1024 * 1024);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CourtesyCancellation.class.getDeclaredMethod(
                         "provedNaturalCourtesyBoundary",
                         byte[].class,
                         byte[].class,

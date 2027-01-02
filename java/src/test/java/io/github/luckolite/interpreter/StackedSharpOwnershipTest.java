@@ -118,13 +118,13 @@ public class StackedSharpOwnershipTest {
         var interpreter = OmrScoreInterpreter.class;
         var component = Class.forName(interpreter.getName() + "$Component");
         Method components =
-                interpreter.getDeclaredMethod("findComponents", byte[].class, int.class, int.class, byte.class);
+                ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var heads = (List<?>) components.invoke(null, mask, W, H, OmrMeasurePostProcessor.NOTEHEAD);
         var members = new ExactComponentMembers.Collector(normalized, mask, W, H,
                 new ExactComponentMembers.Budget(8L * mask.length, 262_144),
                 new ExactComponentMembers.Budget(8L * mask.length, 262_144));
-        Method glyphComponents = interpreter.getDeclaredMethod("findComponents", byte[].class, int.class,
+        Method glyphComponents = ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class, int.class,
                 int.class, byte.class, byte[].class, java.util.IdentityHashMap.class,
                 ExactComponentMembers.Collector.class);
         glyphComponents.setAccessible(true);
@@ -134,7 +134,7 @@ public class StackedSharpOwnershipTest {
         Method center = component.getDeclaredMethod("centerY");
         center.setAccessible(true);
         var sorted = heads.stream().sorted(Comparator.comparingDouble(n -> y(n, center))).toList();
-        Method ownership = interpreter.getDeclaredMethod(
+        Method ownership = StackedAccidentalEvidence.class.getDeclaredMethod(
                 "ownedStackedAccidentalsOnBeamedSixth", byte[].class, byte[].class, int.class, int.class,
                 List.class, component, List.class, float.class, ExactComponentMembers.Collector.class, List.class);
         ownership.setAccessible(true);
@@ -198,7 +198,7 @@ public class StackedSharpOwnershipTest {
         var interpreter = OmrScoreInterpreter.class;
         var component = Class.forName(interpreter.getName() + "$Component");
         Method components =
-                interpreter.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var heads =
@@ -210,7 +210,7 @@ public class StackedSharpOwnershipTest {
         center.setAccessible(true);
         var sorted = heads.stream().sorted(Comparator.comparingDouble(n -> y(n, center))).toList();
         Method ownership =
-                interpreter.getDeclaredMethod(
+                StackedAccidentalEvidence.class.getDeclaredMethod(
                         "stackedAccidentalForWideDyad",
                         byte[].class,
                         byte[].class,

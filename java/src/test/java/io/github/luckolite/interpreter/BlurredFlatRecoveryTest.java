@@ -44,7 +44,7 @@ public class BlurredFlatRecoveryTest {
         var glyph = make("AccidentalCandidate", seed, (byte) 3);
         var head = make("Component", 120, 53, 69, 49, 61, 61f, 55f);
         var m =
-                Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                Arrays.stream(ChordAccidentalEvidence.class.getDeclaredMethods())
                         .filter(x -> x.getName().equals("rawFlatFromBowl"))
                         .findFirst()
                         .orElseThrow();
@@ -125,7 +125,7 @@ public class BlurredFlatRecoveryTest {
         var seed = make("Component",105,30,42,39,64,35f,51f);
         var head = make("Component",160,48,64,45,59,55f,52f);
         var signs = List.of(make("AccidentalCandidate",seed,(byte)3));
-        var m = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var m = Arrays.stream(ChordAccidentalEvidence.class.getDeclaredMethods())
                 .filter(x -> x.getName().equals("flatBowlWithCrossingInk")).findFirst().orElseThrow();
         m.setAccessible(true);
         assertTrue((boolean)m.invoke(null,labels,gray,gray.clone(),W,H,signs,head,16f));

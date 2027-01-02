@@ -148,21 +148,21 @@ public final class OpeningRuleOwnershipTest {
             Arrays.fill(page, y*400 + 100, y*400 + 103, (byte) 30);
             if (y>=112 && y<=128) Arrays.fill(page, y*400+112, y*400+115, (byte) 35);
         }
-        assertFalse(OmrScoreInterpreter.openingHook(page,400,240,101,101,90,146,16));
+        assertFalse(ChordAccidentalEvidence.openingHook(page,400,240,101,101,90,146,16));
         for (int y=102; y<=108; y++) Arrays.fill(page, y*400+101, y*400+109, (byte) 35);
-        assertTrue(OmrScoreInterpreter.openingHook(page,400,240,101,101,90,146,16));
+        assertTrue(ChordAccidentalEvidence.openingHook(page,400,240,101,101,90,146,16));
         for (int y=112; y<=128; y++) Arrays.fill(page, y*400+101, y*400+115, (byte) 35);
-        assertFalse(OmrScoreInterpreter.openingHook(page,400,240,101,101,90,146,16));
+        assertFalse(ChordAccidentalEvidence.openingHook(page,400,240,101,101,90,146,16));
     }
 
     @Test public void lowerChordRailNeedsExactlyOneBroadBand() {
         byte[] page = new byte[400*240];
         Arrays.fill(page, (byte)255);
         for (int y=153; y<=160; y++) Arrays.fill(page,y*400+101,y*400+144,(byte)10);
-        assertEquals(40.5f,OmrScoreInterpreter.oneRail(page,400,102,142,116,116,16,true),.01f);
-        assertEquals(0,OmrScoreInterpreter.oneRail(page,400,102,142,116,116,16,false),0);
+        assertEquals(40.5f,StemAttachmentEvidence.oneRail(page,400,102,142,116,116,16,true),.01f);
+        assertEquals(0,StemAttachmentEvidence.oneRail(page,400,102,142,116,116,16,false),0);
         for (int y=138; y<=144; y++) Arrays.fill(page,y*400+101,y*400+144,(byte)10);
-        assertEquals(0,OmrScoreInterpreter.oneRail(page,400,102,142,116,116,16,true),0);
+        assertEquals(0,StemAttachmentEvidence.oneRail(page,400,102,142,116,116,16,true),0);
     }
 
 

@@ -49,7 +49,7 @@ public final class SignChoiceTest {
         Object glyph = component.newInstance(area, left, right, 20, 64, 47f, 42f);
         Object target = component.newInstance(170, right + 3, right + 21, 35, 49, right + 12f, 42f);
         var candidate = constructor("AccidentalCandidate").newInstance(glyph, (byte) 3);
-        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var method = Arrays.stream(AccidentalOwnership.class.getDeclaredMethods())
                 .filter(m -> m.getName().equals("chooseWrittenAccidental") && m.getParameterCount() == 10)
                 .findFirst().orElseThrow();
         method.setAccessible(true);

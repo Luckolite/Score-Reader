@@ -50,7 +50,7 @@ public class DetachedUnisonShaftTest {
         Object head =
                 ctor.newInstance(area, 146, 174, 112, 128, sx / (float) area, sy / (float) area);
         var m =
-                root.getDeclaredMethod(
+                MergedHeadGroups.class.getDeclaredMethod(
                         "sideBySideUnison",
                         byte[].class,
                         byte[].class,

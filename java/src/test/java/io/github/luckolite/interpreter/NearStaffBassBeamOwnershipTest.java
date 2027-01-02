@@ -20,12 +20,12 @@ public class NearStaffBassBeamOwnershipTest {
             ellipse(labels, x, 132, 2);
         }
         box(labels, 42, 60, 195, 205, 2);
-        var components = OmrScoreInterpreter.class.getDeclaredMethod("findComponents",
+        var components = ComponentExtraction.class.getDeclaredMethod("findComponents",
                 byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var heads = (List<?>) components.invoke(null, labels, W, H, (byte) 2);
         Object probe = heads.get(heads.size() - 1);
-        var ownership = OmrScoreInterpreter.class.getDeclaredMethod("railHasBassDyadOwners",
+        var ownership = BassRailContinuity.class.getDeclaredMethod("railHasBassDyadOwners",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 probe.getClass(), List.class, float.class, boolean.class);
         ownership.setAccessible(true);

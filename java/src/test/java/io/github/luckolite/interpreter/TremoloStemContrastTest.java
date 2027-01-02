@@ -33,7 +33,7 @@ public class TremoloStemContrastTest {
         ctor.setAccessible(true);
         Object h = ctor.newInstance(220, 189, 210, 83, 97, 200f, 90f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TremoloStrokeEvidence.class.getDeclaredMethod(
                         "tremoloStrokeCounts",
                         byte[].class,
                         int.class,

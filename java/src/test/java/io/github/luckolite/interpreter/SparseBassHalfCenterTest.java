@@ -41,7 +41,7 @@ public class SparseBassHalfCenterTest {
         var ctor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         Object lower = ctor.newInstance((float) (BOTTOM - 4 * GAP), (float) (BOTTOM + 3), (float) GAP);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recenteredBassHalf",
+        var method = HollowHeadEvidence.class.getDeclaredMethod("recenteredBassHalf",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, staff, List.class, List.class,
                 SymbolStemHeadRecovery.Head.class);
         method.setAccessible(true);

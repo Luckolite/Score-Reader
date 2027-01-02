@@ -35,7 +35,7 @@ public class NestedCurveHeadTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(80, 155, 171, 144, 158, 163f, 151f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassRailContinuity.class.getDeclaredMethod(
                         "flatStemlessFragment", byte[].class, int.class, int.class, c, float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, g, W, H, head, 16f);

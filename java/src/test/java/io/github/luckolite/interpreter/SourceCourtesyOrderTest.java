@@ -47,7 +47,7 @@ public final class SourceCourtesyOrderTest {
             next.producedRegions = new IdentityHashMap<>();
             next.producedRegions.put(opening,true);
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("courtesyEndings",List.class,List.class,int.class);
+        var method = KeySignatureChanges.class.getDeclaredMethod("courtesyEndings",List.class,List.class,int.class);
         method.setAccessible(true);
         return ((List<?>)method.invoke(null,List.of(closing,opening),List.of(ending,next),HEIGHT)).size();
     }

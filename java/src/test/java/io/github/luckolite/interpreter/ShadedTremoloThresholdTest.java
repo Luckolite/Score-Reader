@@ -38,7 +38,7 @@ public final class ShadedTremoloThresholdTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(210, 90, 110, 125, 135, 100f, 130f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TremoloStrokeEvidence.class.getDeclaredMethod(
                         "tremoloStrokeCounts",
                         byte[].class,
                         int.class,

@@ -13,7 +13,7 @@ public class AttachedBassShaftContinuityTest {
 
     @Test
     public void clippedEdgeColumnsCanBelongToAnAttachedShaft() throws Exception {
-        var continuity = OmrScoreInterpreter.class.getDeclaredMethod("continuousBassBeamStrip",
+        var continuity = BassRailContinuity.class.getDeclaredMethod("continuousBassBeamStrip",
                 byte[].class,byte[].class,int.class,int.class,int.class,int.class,int.class,float.class,boolean.class);
         continuity.setAccessible(true);
         byte[] original=engraving(228,100), prepared=engraving(246,66);

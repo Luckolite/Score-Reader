@@ -27,10 +27,10 @@ public final class BeamedStaccatoOwnershipTest {
             Arrays.fill(gray, row * WIDTH + x - 9, row * WIDTH + x + 10, (byte) 0);
         for (int row = 106; row <= 110; row++)
             Arrays.fill(gray, row * WIDTH + x - 2, row * WIDTH + x + 3, (byte) 0);
-        assertTrue(OmrScoreInterpreter.ownsAbovePortato(gray, WIDTH, HEIGHT, x, y, GAP));
+        assertTrue(AugmentationDotCount.ownsAbovePortato(gray, WIDTH, HEIGHT, x, y, GAP));
         for (int row = 94; row <= 99; row++)
             Arrays.fill(gray, row * WIDTH + x - 9, row * WIDTH + x + 10, (byte) 255);
-        assertFalse(OmrScoreInterpreter.ownsAbovePortato(gray, WIDTH, HEIGHT, x, y, GAP));
+        assertFalse(AugmentationDotCount.ownsAbovePortato(gray, WIDTH, HEIGHT, x, y, GAP));
     }
 
     @Test
@@ -275,7 +275,7 @@ public final class BeamedStaccatoOwnershipTest {
     }
 
     private static Method newMethod(String name, Class<?>... args) throws Exception {
-        var method = OWNER.getDeclaredMethod(name, args);
+        var method = ScoreMethodLookup.in(AugmentationDotCount.class, DetachedDotEvidence.class).getDeclaredMethod(name, args);
         method.setAccessible(true);
         return method;
     }
@@ -313,7 +313,7 @@ public final class BeamedStaccatoOwnershipTest {
         constructor.setAccessible(true);
         Object source = constructor.newInstance(new byte[page.length], raw, List.of());
         // Adapters differ in the optional context between neighbors and dot sources.
-        for (Method count : OWNER.getDeclaredMethods()) {
+        for (Method count : ScoreMethodLookup.in(AugmentationDotCount.class, DetachedDotEvidence.class).getDeclaredMethods()) {
             if (!count.getName().equals("countAugmentationDots")) continue;
             Class<?>[] types = count.getParameterTypes();
             int slot = types.length - 2;

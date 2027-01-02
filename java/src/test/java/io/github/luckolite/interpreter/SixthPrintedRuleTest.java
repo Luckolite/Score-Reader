@@ -41,7 +41,7 @@ public class SixthPrintedRuleTest {
         hc.setAccessible(true);
         Object head = hc.newInstance(220, 200, 220, 118, 130, 210f, 124f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

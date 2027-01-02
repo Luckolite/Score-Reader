@@ -23,7 +23,7 @@ public class SharedStemFringeTest extends IndependentTieVoiceTest {
             gray[p] = (byte) edge;
             gray[p + direction] = (byte) core;
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = DisplacedChordAlignment.class.getDeclaredMethod(
                 "alignDisplacedSeconds", List.class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var rows = (List<?>) method.invoke(null, pair, gray, W, H);

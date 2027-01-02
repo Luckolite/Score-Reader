@@ -50,7 +50,7 @@ public class HeadBeamOcclusionTest {
         s.setAccessible(true);
         Object staff = mirrored ? s.newInstance(135f, 199f, 16f) : s.newInstance(80f, 144f, 16f);
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

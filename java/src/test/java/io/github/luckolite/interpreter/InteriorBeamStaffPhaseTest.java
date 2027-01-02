@@ -52,7 +52,7 @@ public class InteriorBeamStaffPhaseTest {
         headConstructor.setAccessible(true);
         var head = headConstructor.newInstance(200, LEFT, RIGHT, 61, 71, X, 66f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

@@ -34,7 +34,7 @@ public class DisplacedHalfPairTest {
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         Object joined = ctor.newInstance(736, 36, 84, 50, 80, 60f, 65f);
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("printedSecondPair",
+        var check = HollowHeadEvidence.class.getDeclaredMethod("printedSecondPair",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, component, float.class);
         check.setAccessible(true);
         byte[] hollow = draw(false), filled = draw(true);
@@ -52,7 +52,7 @@ public class DisplacedHalfPairTest {
         Object a = ctor.newInstance(368, 36, 59, 60, 80, 48f, 70f);
         Object b = ctor.newInstance(368, 60, 84, 50, 70, 72f, 60f);
         var pair = java.util.List.of(a, b);
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("sharedHalfShaft",
+        var check = BassDyadRecovery.class.getDeclaredMethod("sharedHalfShaft",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, java.util.List.class, float.class);
         check.setAccessible(true);
         byte[] hollow = draw(false), filled = draw(true);

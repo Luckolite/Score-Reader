@@ -21,7 +21,7 @@ public class SignatureBoundarySpacingTest {
         var c = type.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SignatureCancellationInk.class.getDeclaredMethod(
                         "hasDoubleBar",
                         byte[].class,
                         byte[].class,

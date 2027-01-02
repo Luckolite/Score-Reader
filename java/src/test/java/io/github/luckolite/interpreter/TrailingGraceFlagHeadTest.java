@@ -30,7 +30,7 @@ public class TrailingGraceFlagHeadTest {
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(292f, 366f, 18.5f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "trailingGraceFlagHeads", List.class, List.class);
         method.setAccessible(true);
         return (List<?>) method.invoke(null, heads, List.of(staff));

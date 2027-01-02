@@ -52,7 +52,7 @@ public final class SmallHollowSecondTest {
         }
 
         boolean recovered() throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverSmallHollowSeconds",
+            var method = HollowChordRecovery.class.getDeclaredMethod("recoverSmallHollowSeconds",
                     byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, List.class,
                     List.class, Map.class);
             method.setAccessible(true);

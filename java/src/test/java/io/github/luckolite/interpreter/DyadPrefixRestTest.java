@@ -263,7 +263,7 @@ public final class DyadPrefixRestTest {
                 head(.44f, 1, beams, 0), head(.44f, -4, 2, 0),
                 head(.78f, 3, 2, 0), head(.78f, -2, 2, 0),
                 head(.98f, 3, 2, 0), head(.98f, -2, 2, 0));
-        return OmrScoreInterpreter.mixedDyadRests(existing,
+        return FlaggedDyadRests.mixedDyadRests(existing,
                 notes.stream().map(n -> n.withBeamAndStem(n.beamCount(), 1)).toList(),
                 bars, labels, ink, raw, W, H);
     }
@@ -307,10 +307,10 @@ public final class DyadPrefixRestTest {
     }
 
     @Test public void pooledSlopeNeedsParallelEdgesAndTheSameOverallLimit() {
-        assertTrue(OmrScoreInterpreter.parallelDyadRise(4.7f,5.04f,35));
-        assertTrue(OmrScoreInterpreter.parallelDyadRise(-5.04f,-4.7f,35));
-        assertFalse(OmrScoreInterpreter.parallelDyadRise(4.2f,5.04f,35));
-        assertFalse(OmrScoreInterpreter.parallelDyadRise(5.0f,5.04f,35));
+        assertTrue(FlaggedDyadRests.parallelDyadRise(4.7f,5.04f,35));
+        assertTrue(FlaggedDyadRests.parallelDyadRise(-5.04f,-4.7f,35));
+        assertFalse(FlaggedDyadRests.parallelDyadRise(4.2f,5.04f,35));
+        assertFalse(FlaggedDyadRests.parallelDyadRise(5.0f,5.04f,35));
     }
 
     @Test public void aSeparatedSharpCanShareItsMaskWithBothRestBulbs() {

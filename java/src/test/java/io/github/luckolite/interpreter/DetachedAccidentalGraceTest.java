@@ -24,7 +24,7 @@ public class DetachedAccidentalGraceTest {
         constructor.setAccessible(true);
         var detected = List.of(constructor.newInstance(first, head, 16f),
                 constructor.newInstance(next, ink.head(132, 112, 10, 9, size), 16f));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("markSlashedGracePrefixes",
+        var method = GraceNoteOwnership.class.getDeclaredMethod("markSlashedGracePrefixes",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, byte[].class);
         method.setAccessible(true);
         method.invoke(null, ink.labels, ink.gray, 300, 240, detected, events, original);

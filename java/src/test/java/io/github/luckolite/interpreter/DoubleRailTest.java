@@ -17,11 +17,11 @@ public class DoubleRailTest {
         stroke(73, 44, 14, 13);
         stroke(54, 84, 31, 8);
         stroke(54, 101, 31, 8);
-        assertFalse(OmrScoreInterpreter.doubleRailEnd(ink, 150, 150, 80, 50, 20, 54));
+        assertFalse(NarrowStackRecovery.doubleRailEnd(ink, 150, 150, 80, 50, 20, 54));
         stroke(82, 51, 3, 54);
-        assertTrue(OmrScoreInterpreter.doubleRailEnd(ink, 150, 150, 80, 50, 20, 54));
+        assertTrue(NarrowStackRecovery.doubleRailEnd(ink, 150, 150, 80, 50, 20, 54));
         stroke(54, 92, 31, 9);
-        assertFalse(OmrScoreInterpreter.doubleRailEnd(ink, 150, 150, 80, 50, 20, 54));
+        assertFalse(NarrowStackRecovery.doubleRailEnd(ink, 150, 150, 80, 50, 20, 54));
     }
 
     @Test public void singleBeamAndBorderRejected() {
@@ -29,7 +29,7 @@ public class DoubleRailTest {
         stroke(73, 44, 14, 13);
         stroke(82, 51, 3, 54);
         stroke(54, 101, 31, 8);
-        assertFalse(OmrScoreInterpreter.doubleRailEnd(ink, 150, 150, 80, 50, 20, 54));
-        assertFalse(OmrScoreInterpreter.doubleRailEnd(ink, 150, 150, 70, 140, 20, 44));
+        assertFalse(NarrowStackRecovery.doubleRailEnd(ink, 150, 150, 80, 50, 20, 54));
+        assertFalse(NarrowStackRecovery.doubleRailEnd(ink, 150, 150, 70, 140, 20, 44));
     }
 }

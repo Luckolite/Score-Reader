@@ -57,7 +57,7 @@ public class FragmentedHalfHeadTest {
                 comp.newInstance(140, 181, 203, 316, 327, 191f, 322f)));
         List<Object> recovered = new ArrayList<>();
         Map<Object, Integer> shafts = new IdentityHashMap<>();
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverHalfHeadFragments",
+        var method = HollowHeadEvidence.class.getDeclaredMethod("recoverHalfHeadFragments",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, List.class, List.class, Map.class);
         method.setAccessible(true);

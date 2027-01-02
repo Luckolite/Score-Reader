@@ -33,7 +33,7 @@ public class SteppedAttackInkTest {
 
     @Test public void touchingNotesNeedSeparateShaftsAndASecondGroup() throws Exception {
         Arrays.fill(gray, (byte) 240);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("repeatedStepGroups", List.class,
+        var method = CompactLedgerSteps.class.getDeclaredMethod("repeatedStepGroups", List.class,
                 OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var staff = new OmrScoreInterpreter.Staff(50, 130, 20);
@@ -51,7 +51,7 @@ public class SteppedAttackInkTest {
                 for (int v = y - 5; v <= y + 5; v++) gray[v * W + x] = 35;
             }
         Object island = component(128, 124, 136, 114, 126);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("tripleBeamIsland", island.getClass(),
+        var method = ChordBeamSupport.class.getDeclaredMethod("tripleBeamIsland", island.getClass(),
                 float.class, List.class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var heads = owners ? List.of(component(330, 69, 89, 65, 85), component(330, 128, 148, 40, 60),

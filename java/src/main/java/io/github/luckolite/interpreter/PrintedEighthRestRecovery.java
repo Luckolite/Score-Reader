@@ -1187,7 +1187,7 @@ final class PrintedEighthRestRecovery {
                 || rx - stem.x() < .38f * gap || rx - stem.x() > .98f * gap) return false;
         var ink = new LoopedDownFlags.Ink(image, w, h, gap);
         if (ink.mass(Math.round(x), Math.round(y)) < 70
-                || !OmrScoreInterpreter.printedFlag(image, w, h, stem, gap, direction > 0)) return false;
+                || !FloatingTremoloPairs.printedFlag(image, w, h, stem, gap, direction > 0)) return false;
         int clear = 0;
         for (int v = Math.round(ry - .6f * gap); v <= Math.round(ry + .6f * gap); v++) {
             if (!ink.dark(stem.x(), v, 170)

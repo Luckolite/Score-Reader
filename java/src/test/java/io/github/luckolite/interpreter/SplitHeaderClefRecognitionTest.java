@@ -48,7 +48,7 @@ public class SplitHeaderClefRecognitionTest {
         var make = component.getDeclaredConstructors()[0];
         var model = candidate.getDeclaredConstructors()[0];
         var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
-        var read = o.getDeclaredMethod("openingTrebleWithSplitWaist", List.class, byte[].class,
+        var read = OpeningSignatureRuns.class.getDeclaredMethod("openingTrebleWithSplitWaist", List.class, byte[].class,
                 int.class, int.class, staff, float.class, component);
         for (var m : List.of(make, model, frame, read)) m.setAccessible(true);
         var high = make.newInstance(310, 45, 65, 71, 109, 55f, 90f);
@@ -169,7 +169,7 @@ public class SplitHeaderClefRecognitionTest {
             for (int y = 80; y <= 96; y++) for (int x = 97; x <= 98; x++) gray[y * W + x] = 0;
         byte[] g0 = gray.clone(), l0 = labels.clone();
         var m =
-                root.getDeclaredMethod(
+                PrintedClefChanges.class.getDeclaredMethod(
                         "applyPrintedClefs",
                         List.class,
                         List.class,
@@ -290,7 +290,7 @@ public class SplitHeaderClefRecognitionTest {
         make.setAccessible(true);
         var staff = new OmrScoreInterpreter.Staff(90, 130, 10);
         staff.pitchSlope = -.052f;
-        var method = type.getDeclaredMethod("curvedOpeningTreble", component, component,
+        var method = PrintedClefChanges.class.getDeclaredMethod("curvedOpeningTreble", component, component,
                 staff.getClass(), byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var ink = new byte[W * H];

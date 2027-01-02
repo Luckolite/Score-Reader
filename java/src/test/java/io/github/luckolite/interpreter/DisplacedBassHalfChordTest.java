@@ -48,14 +48,14 @@ public final class DisplacedBassHalfChordTest {
         var held = body.newInstance(177, 136, 155, 142, 158, (float) HELD, (float) TOP);
         var lower = body.newInstance(190, 136, 155, 164, 182, (float) HELD, (float) LOWER);
         if (checkTip) {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("bareQuarterBesideHalfDyad",
+            var method = FilledHeadContours.class.getDeclaredMethod("bareQuarterBesideHalfDyad",
                     byte[].class, byte[].class, byte[].class, int.class, int.class,
                     component, float.class, List.class);
             method.setAccessible(true);
             return (Boolean) method.invoke(null, new byte[WIDTH * HEIGHT], gray, raw, WIDTH, HEIGHT,
                     moving, (float) GAP, List.of(moving, held, lower));
         }
-        var call = OmrScoreInterpreter.class.getDeclaredMethod("ownsDisplacedBassHalfChord",
+        var call = FilledHeadContours.class.getDeclaredMethod("ownsDisplacedBassHalfChord",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, float.class);
         call.setAccessible(true);

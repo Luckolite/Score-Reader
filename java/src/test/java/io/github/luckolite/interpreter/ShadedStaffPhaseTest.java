@@ -29,7 +29,7 @@ public class ShadedStaffPhaseTest {
         var c = hc.getDeclaredConstructors()[0];
         c.setAccessible(true);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

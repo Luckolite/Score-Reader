@@ -21,7 +21,7 @@ public final class ReachingLedgerTest {
 
     private int ledger(int step) {
         int top = y + (step - 8) * gap / 2 + 4;
-        return OmrScoreInterpreter.reachingLedgerInk(plane,w,h,x,y,top,gap);
+        return CrossedChordRecovery.reachingLedgerInk(plane,w,h,x,y,top,gap);
     }
 
     private void setup(int step) {
@@ -56,7 +56,7 @@ public final class ReachingLedgerTest {
     }
 
     private boolean accent() {
-        return OmrScoreInterpreter.shortAccentInk(plane,w,h,x,y,gap);
+        return TremoloStrokeEvidence.shortAccentInk(plane,w,h,x,y,gap);
     }
 
     @Test public void convergingAccentRequiresShaft() {

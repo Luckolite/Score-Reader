@@ -54,7 +54,7 @@ public class CurvedPrintedClefTest {
         byte[] gray = new byte[W * H], labels = new byte[W * H];
         Arrays.fill(gray, (byte) 255);
         var m =
-                root.getDeclaredMethod(
+                PrintedClefChanges.class.getDeclaredMethod(
                         "applyPrintedClefs",
                         List.class,
                         List.class,

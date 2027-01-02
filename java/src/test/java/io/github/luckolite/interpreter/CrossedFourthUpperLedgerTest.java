@@ -34,7 +34,7 @@ public class CrossedFourthUpperLedgerTest {
         byte[] prepared = thirdSpacePage();
         float[] rows = thirdLedgerSpace(prepared, prepared.clone());
         assertNotNull(rows);
-        var ownership = OmrScoreInterpreter.class.getDeclaredMethod("crossedLedgerAtStroke",
+        var ownership = TremoloStrokeEvidence.class.getDeclaredMethod("crossedLedgerAtStroke",
                 float[].class, float.class, float.class, int.class);
         ownership.setAccessible(true);
         assertTrue((boolean) ownership.invoke(null, rows, 87f, GAP, 1));
@@ -76,7 +76,7 @@ public class CrossedFourthUpperLedgerTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(237, X - 10, X + 10, 49, 63, (float) X, 56f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("crossedThirdUpperLedgerSpace",
+        var method = UpperLedgerChains.class.getDeclaredMethod("crossedThirdUpperLedgerSpace",
                 byte[].class, byte[].class, int.class, int.class, type, float.class, float.class,
                 boolean.class);
         method.setAccessible(true);
@@ -116,7 +116,7 @@ public class CrossedFourthUpperLedgerTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(237, X - 10, X + 10, Y - 7, Y + 7, (float) X, (float) Y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("crossedFourthUpperLedger",
+        var method = UpperLedgerChains.class.getDeclaredMethod("crossedFourthUpperLedger",
                 byte[].class, byte[].class, int.class, int.class, type, float.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, prepared, original, WIDTH, HEIGHT, head, (float) BOTTOM, GAP);

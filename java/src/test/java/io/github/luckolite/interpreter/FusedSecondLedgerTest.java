@@ -33,13 +33,13 @@ public final class FusedSecondLedgerTest {
         Arrays.fill(page, (byte) 24);
         Arrays.fill(page, 40 * 140 + 65, 40 * 140 + 70, (byte) 172);
         Arrays.fill(page, 41 * 140 + 65, 41 * 140 + 70, (byte) 172);
-        assertTrue(OmrScoreInterpreter.ledgerAperture(page, page.clone(), 140, 70, 40, 16));
+        assertTrue(LedgerShaftOwnership.ledgerAperture(page, page.clone(), 140, 70, 40, 16));
         byte[] open = page.clone();
         Arrays.fill(open, 40 * 140 + 55, 40 * 140 + 72, (byte) 172);
         Arrays.fill(open, 41 * 140 + 55, 41 * 140 + 72, (byte) 172);
-        assertFalse(OmrScoreInterpreter.ledgerAperture(page, open, 140, 70, 40, 16));
+        assertFalse(LedgerShaftOwnership.ledgerAperture(page, open, 140, 70, 40, 16));
         Arrays.fill(open, (byte) 24);
-        assertFalse(OmrScoreInterpreter.ledgerAperture(page, open, 140, 70, 40, 16));
+        assertFalse(LedgerShaftOwnership.ledgerAperture(page, open, 140, 70, 40, 16));
     }
 
     @Test
@@ -50,7 +50,7 @@ public final class FusedSecondLedgerTest {
                 .getDeclaredConstructors()[0];
         component.setAccessible(true);
         detected.setAccessible(true);
-        var filter = OmrScoreInterpreter.class.getDeclaredMethod("excludeUnstemmedChips",
+        var filter = DisplacedChordAlignment.class.getDeclaredMethod("excludeUnstemmedChips",
                 java.util.List.class, byte[].class, byte[].class, int.class, int.class);
         filter.setAccessible(true);
         byte[] paper = new byte[300 * 240];
@@ -85,15 +85,15 @@ public final class FusedSecondLedgerTest {
     }
 
     private static boolean supported(byte[] page, int shaft) {
-        return OmrScoreInterpreter.fusedSecondLedger(page, 140, 120, 70, 40, 16, shaft);
+        return LedgerShaftOwnership.fusedSecondLedger(page, 140, 120, 70, 40, 16, shaft);
     }
 
     @Test public void crossingMustReachTheSameShaftOnBothPlanes() {
         int[] first = {32, 80}, second = {33, 91};
-        assertTrue(OmrScoreInterpreter.crossedHalfTip(first, second, 34, 78, 16));
-        assertFalse(OmrScoreInterpreter.crossedHalfTip(first, second, 26, 78, 16));
-        assertFalse(OmrScoreInterpreter.crossedHalfTip(first, second, 34, 89, 16));
-        assertFalse(OmrScoreInterpreter.crossedHalfTip(first, new int[]{32, 96}, 34, 78, 16));
+        assertTrue(BassDyadRecovery.crossedHalfTip(first, second, 34, 78, 16));
+        assertFalse(BassDyadRecovery.crossedHalfTip(first, second, 26, 78, 16));
+        assertFalse(BassDyadRecovery.crossedHalfTip(first, second, 34, 89, 16));
+        assertFalse(BassDyadRecovery.crossedHalfTip(first, new int[]{32, 96}, 34, 78, 16));
     }
 
     @Test public void expandedMaskStillNeedsTwoRailsAndAnOpenPocket() throws Exception {
@@ -107,7 +107,7 @@ public final class FusedSecondLedgerTest {
         Arrays.fill(page, 51 * w + 67, 51 * w + 72, (byte) 197);
         Object mark = IncomingTieGridScenes.make("Component", 564, 60, 92, 39, 65, 76.5f, 51f);
         var staff = new OmrScoreInterpreter.Staff(78, 131, 13.25f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("fusedLedgerHalf",
+        var method = LedgerShaftOwnership.class.getDeclaredMethod("fusedLedgerHalf",
                 byte[].class, byte[].class, int.class, int.class, mark.getClass(), staff.getClass());
         method.setAccessible(true);
         assertTrue((boolean) method.invoke(null, page, page.clone(), w, h, mark, staff));

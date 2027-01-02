@@ -322,7 +322,7 @@ final class ChromaticSigns {
     private static boolean displacedSharp(byte[] ink,int w,int h,int x,int y,float g) {
         int hits=0;
         for (float a=1.56f;a<=2.1f;a+=.125f) for (float b=.44f;b<=.84f;b+=.125f)
-            if (OmrScoreInterpreter.provesBoundedSharpInk(ink,w,h,x,y,g,x-Math.round(a*g),x-Math.round(b*g))
+            if (PrintedClefChanges.provesBoundedSharpInk(ink,w,h,x,y,g,x-Math.round(a*g),x-Math.round(b*g))
                     && ++hits>=2) return true;
         return false;
     }
@@ -407,7 +407,7 @@ final class ChromaticSigns {
         if (sharp==0 && natural>=.43f*gap)
             return ScoreNoteEvent.ACCIDENTAL_NATURAL;
         if (sharp>=.18f*gap && natural<=.14f*gap && both>=.17f*gap
-                || OmrScoreInterpreter.provesBoundedSharpInk(ink,w,h,x,y,gap,c-r,c+r))
+                || PrintedClefChanges.provesBoundedSharpInk(ink,w,h,x,y,gap,c-r,c+r))
             return ScoreNoteEvent.ACCIDENTAL_SHARP;
         return KEY;
     }

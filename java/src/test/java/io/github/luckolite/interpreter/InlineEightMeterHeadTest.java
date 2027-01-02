@@ -39,7 +39,7 @@ public class InlineEightMeterHeadTest {
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(40f, 112f, 18f);
         Method method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedTremoloOwnership.class.getDeclaredMethod(
                         "inlineEightMeterFragment",
                         byte[].class,
                         int.class,

@@ -59,7 +59,7 @@ public class CompactStrokeOwnershipTest {
     }
 
     @Test public void displacedSecondSharesTheAttackButSeparatePrefixesDoNot() throws Exception {
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("metricalSecond", List.class, int.class);
+        var check = LedgerSpaceOwnership.class.getDeclaredMethod("metricalSecond", List.class, int.class);
         check.setAccessible(true);
         var first = detected(44, 59, 2, .25f, 38);
         var upper = detected(51, 55, 3, .25f, 20);
@@ -70,7 +70,7 @@ public class CompactStrokeOwnershipTest {
 
     @Test public void offCentreMaskStillNeedsFullInkInBothPlanes() throws Exception {
         var a = detected(46, 54, 3, .25f, 16);
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("printedHeadNearby", a.getClass(),
+        var check = LedgerSpaceOwnership.class.getDeclaredMethod("printedHeadNearby", a.getClass(),
                 byte[].class, byte[].class, int.class, int.class);
         check.setAccessible(true);
         var ink = paper();
@@ -120,7 +120,7 @@ public class CompactStrokeOwnershipTest {
                 }
             }
         }
-        var ties = type.getDeclaredMethod("markTieContinuations", byte[].class, byte[].class,
+        var ties = TieContinuationAnalysis.class.getDeclaredMethod("markTieContinuations", byte[].class, byte[].class,
                 int.class, int.class, List.class);
         ties.setAccessible(true);
         var paired = (List<?>) ties.invoke(null, labels, gray, w, h, notes);

@@ -33,13 +33,12 @@ public class InteriorOpeningRailTest {
     }
 
     private static boolean proves(byte[] labels, byte[] gray, int borrowedShaft) throws Exception {
-        var owner = OmrScoreInterpreter.class;
-        var components = owner.getDeclaredMethod("findComponents", byte[].class, int.class,
+        var components = ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class, int.class,
                 int.class, byte.class);
         components.setAccessible(true);
         var found = (List<?>) components.invoke(null, labels, WIDTH, HEIGHT, (byte) 2);
         var mask = found.get(0);
-        var proof = owner.getDeclaredMethod("maskOnInteriorUpstemRail", byte[].class,
+        var proof = BeamMaskEvidence.class.getDeclaredMethod("maskOnInteriorUpstemRail", byte[].class,
                 byte[].class, int.class, int.class, mask.getClass(), int.class,
                 PrintedBeamShafts.Shaft[].class, float.class);
         proof.setAccessible(true);

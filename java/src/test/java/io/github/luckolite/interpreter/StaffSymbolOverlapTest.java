@@ -12,11 +12,11 @@ public class StaffSymbolOverlapTest {
         Arrays.fill(ink, (byte) 255);
         Arrays.fill(ink, 80 * 160 + 40, 80 * 160 + 120, (byte)0);
         Arrays.fill(labels, 80 * 160 + 40, 80 * 160 + 120, OmrMeasurePostProcessor.STAFF);
-        assertFalse(OmrScoreInterpreter.bottomRuleInk(labels, ink, ink, 160, 160, 80, 80, 16));
+        assertFalse(DoubleBarAccidentals.bottomRuleInk(labels, ink, ink, 160, 160, 80, 80, 16));
         Arrays.fill(labels, 80 * 160 + 40, 80 * 160 + 120, OmrMeasurePostProcessor.SYMBOL);
-        assertTrue(OmrScoreInterpreter.bottomRuleInk(labels, ink, ink, 160, 160, 80, 80, 16));
+        assertTrue(DoubleBarAccidentals.bottomRuleInk(labels, ink, ink, 160, 160, 80, 80, 16));
         for (int y = 48; y <= 95; y++) ink[y * 160 + 72] = 0;
-        assertFalse(OmrScoreInterpreter.bottomRuleInk(labels, ink, ink, 160, 160, 80, 80, 16));
+        assertFalse(DoubleBarAccidentals.bottomRuleInk(labels, ink, ink, 160, 160, 80, 80, 16));
     }
 
     @Test public void requireLabelAndTwoIndependentShaftsForASymbolDyad() {
@@ -25,9 +25,9 @@ public class StaffSymbolOverlapTest {
         for (int y = 80; y <= 106; y++) labels[y*160+72] = OmrMeasurePostProcessor.STEM_OR_REST;
         byte[] raw = ink.clone();
         for (int y = 80; y <= 106; y++) ink[y*160+72] = 0;
-        assertFalse(OmrScoreInterpreter.dyadShaft(labels, ink, raw, 160, 160, 80, 80, 16));
-        assertTrue(OmrScoreInterpreter.dyadShaft(labels, ink, ink.clone(), 160, 160, 80, 80, 16));
-        assertFalse(OmrScoreInterpreter.dyadShaft(new byte[ink.length], ink, ink, 160, 160, 80, 80, 16));
+        assertFalse(FragmentedHeadRecovery.dyadShaft(labels, ink, raw, 160, 160, 80, 80, 16));
+        assertTrue(FragmentedHeadRecovery.dyadShaft(labels, ink, ink.clone(), 160, 160, 80, 80, 16));
+        assertFalse(FragmentedHeadRecovery.dyadShaft(new byte[ink.length], ink, ink, 160, 160, 80, 80, 16));
     }
 
     @Test public void narrowBassMemberNeedsGlyphCoreAndAContinuingLabelledShaftInBothViews() {
@@ -44,17 +44,17 @@ public class StaffSymbolOverlapTest {
             labels[y * w + 78] = OmrMeasurePostProcessor.STEM_OR_REST;
         }
         byte[] raw = ink.clone();
-        assertTrue(OmrScoreInterpreter.stackFootInk(labels, ink, raw, w, w, 80, 80, 14));
-        assertFalse(OmrScoreInterpreter.stackFootInk(labels, ink, noShaft, w, w, 80, 80, 14));
-        assertFalse(OmrScoreInterpreter.stackFootInk(labels, noShaft, ink, w, w, 80, 80, 14));
-        assertFalse(OmrScoreInterpreter.stackFootInk(noLabel, ink, raw, w, w, 80, 80, 14));
-        assertFalse(OmrScoreInterpreter.stackFootInk(labels, ink, ink, w, w, 80, 80, 14));
-        assertFalse(OmrScoreInterpreter.stackFootInk(labels, ink, raw, w, w, 0, 80, 14));
-        assertFalse(OmrScoreInterpreter.stackFootInk(labels, ink, raw, w, w, 80, 145, 14));
+        assertTrue(FragmentedHeadRecovery.stackFootInk(labels, ink, raw, w, w, 80, 80, 14));
+        assertFalse(FragmentedHeadRecovery.stackFootInk(labels, ink, noShaft, w, w, 80, 80, 14));
+        assertFalse(FragmentedHeadRecovery.stackFootInk(labels, noShaft, ink, w, w, 80, 80, 14));
+        assertFalse(FragmentedHeadRecovery.stackFootInk(noLabel, ink, raw, w, w, 80, 80, 14));
+        assertFalse(FragmentedHeadRecovery.stackFootInk(labels, ink, ink, w, w, 80, 80, 14));
+        assertFalse(FragmentedHeadRecovery.stackFootInk(labels, ink, raw, w, w, 0, 80, 14));
+        assertFalse(FragmentedHeadRecovery.stackFootInk(labels, ink, raw, w, w, 80, 145, 14));
         for (int y = 85; y <= 102; y++) Arrays.fill(raw, y * w + 72, y * w + 85, (byte) 30);
-        assertFalse(OmrScoreInterpreter.stackFootInk(labels, ink, raw, w, w, 80, 80, 14));
+        assertFalse(FragmentedHeadRecovery.stackFootInk(labels, ink, raw, w, w, 80, 80, 14));
         Arrays.fill(labels, 0, 85 * w, (byte) 0);
-        assertFalse(OmrScoreInterpreter.stackFootInk(labels, ink, ink.clone(), w, w, 80, 80, 14));
+        assertFalse(FragmentedHeadRecovery.stackFootInk(labels, ink, ink.clone(), w, w, 80, 80, 14));
     }
 
     @Test public void bassStackRecoveryRequiresThreePartnersAndCannotAddTheSameHeadTwice()
@@ -62,7 +62,7 @@ public class StaffSymbolOverlapTest {
         var component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component")
                 .getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         component.setAccessible(true);
-        var recover = OmrScoreInterpreter.class.getDeclaredMethod("recoverSymbolDyads",
+        var recover = FragmentedHeadRecovery.class.getDeclaredMethod("recoverSymbolDyads",
                 java.util.List.class, java.util.List.class, java.util.List.class, byte[].class, byte[].class,
                 byte[].class, int.class, int.class, java.util.List.class);
         recover.setAccessible(true);

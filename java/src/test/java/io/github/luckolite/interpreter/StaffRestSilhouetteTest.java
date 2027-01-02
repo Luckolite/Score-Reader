@@ -151,7 +151,7 @@ public class StaffRestSilhouetteTest {
         var d = Class.forName(OmrScoreInterpreter.class.getName()+"$DetectedNote").getDeclaredConstructors()[0];
         c.setAccessible(true);
         d.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("registeredQuarterColumns", List.class, List.class,
+        var method = StemSlashEvidence.class.getDeclaredMethod("registeredQuarterColumns", List.class, List.class,
                 List.class, List.class, CompactRestArbitration.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         List<Object> heads = new ArrayList<>(), joined = new ArrayList<>();

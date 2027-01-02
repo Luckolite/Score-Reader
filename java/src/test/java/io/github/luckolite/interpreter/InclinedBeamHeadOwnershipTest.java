@@ -52,7 +52,7 @@ public class InclinedBeamHeadOwnershipTest {
         var count = staff.getDeclaredField("count");
         count.setAccessible(true);
         count.setInt(region, 2);
-        var owns = host.getDeclaredMethod("inclinedBeamHeadAlias", byte[].class, byte[].class,
+        var owns = RailJunctionHeads.class.getDeclaredMethod("inclinedBeamHeadAlias", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, component, staff, List.class);
         owns.setAccessible(true);
         return (boolean) owns.invoke(null, labels, gray, gray.clone(), WIDTH, HEIGHT, suspect,

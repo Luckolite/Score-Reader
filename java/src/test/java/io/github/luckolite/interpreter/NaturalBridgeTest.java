@@ -16,7 +16,7 @@ public class NaturalBridgeTest {
     }
 
     private boolean confirmed() {
-        return OmrScoreInterpreter.joinedNaturalCounter(ink, WIDTH, 8, 15, 10, 28, 12);
+        return AccidentalOwnership.joinedNaturalCounter(ink, WIDTH, 8, 15, 10, 28, 12);
     }
 
     @Test public void requiresTwoBridgesAndAnOpenCounter() {
@@ -36,6 +36,6 @@ public class NaturalBridgeTest {
         assertFalse(confirmed());
         band(10, 13);
         assertTrue(confirmed());
-        assertFalse(OmrScoreInterpreter.joinedNaturalCounter(ink, WIDTH, 8, 15, 10, 36, 12));
+        assertFalse(AccidentalOwnership.joinedNaturalCounter(ink, WIDTH, 8, 15, 10, 36, 12));
     }
 }

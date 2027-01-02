@@ -18,7 +18,7 @@ public final class ComponentFrontierStackParityTest {
     static {
         try {
             DETECT =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    ComponentExtraction.class.getDeclaredMethod(
                             "findComponents", byte[].class, int.class, int.class, byte.class);
             DETECT.setAccessible(true);
         } catch (Exception e) {

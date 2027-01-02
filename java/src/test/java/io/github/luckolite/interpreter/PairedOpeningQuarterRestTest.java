@@ -64,7 +64,7 @@ public final class PairedOpeningQuarterRestTest {
             rests = new java.util.ArrayList<>(rests);
             rests.add(new ScoreRestEvent(0, .875f, .275f, .12f, 0, 2, 1));
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = FadedBeamEvidence.class.getDeclaredMethod(
                 "recoverPairedOpeningQuarterRest", byte[].class, int.class, int.class,
                 List.class, List.class, List.class, List.class);
         method.setAccessible(true);

@@ -47,7 +47,7 @@ public class IndependentLedgerCalibrationTest {
                         100f * scale,
                         125.592f * scale);
         var m =
-                root.getDeclaredMethod(
+                PrintedPitchSteps.class.getDeclaredMethod(
                         "printedPitchStep",
                         byte[].class,
                         int.class,

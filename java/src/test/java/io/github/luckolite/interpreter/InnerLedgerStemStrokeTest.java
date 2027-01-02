@@ -65,7 +65,7 @@ public final class InnerLedgerStemStrokeTest {
                 float.class, float.class);
         ctor.setAccessible(true);
         var head = ctor.newInstance(240, X - 10, X + 10, OUTER - 8, OUTER + 8, (float) X, (float) OUTER);
-        var helper = OmrScoreInterpreter.class.getDeclaredMethod("innerLedgerOwnsStemStroke",
+        var helper = TremoloStrokeEvidence.class.getDeclaredMethod("innerLedgerOwnsStemStroke",
                 byte[].class, byte[].class, int.class, int.class, type, float.class, float.class, int.class);
         helper.setAccessible(true);
         return (boolean) helper.invoke(null, prepared, original, W, H, head, (float) BOTTOM, GAP, INNER);

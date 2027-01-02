@@ -23,7 +23,7 @@ public final class ObservedStaffFringeOriginalTest {
             CC.setAccessible(true);
             SC.setAccessible(true);
             M =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    BeamCountEvidence.class.getDeclaredMethod(
                             "detectBeamCount",
                             byte[].class,
                             byte[].class,
@@ -199,7 +199,7 @@ public final class ObservedStaffFringeOriginalTest {
 
         int core() throws Exception {
             Method m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    BeamCountEvidence.class.getDeclaredMethod(
                             "detectBeamCount",
                             byte[].class,
                             byte[].class,

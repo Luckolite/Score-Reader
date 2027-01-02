@@ -29,6 +29,6 @@ public class PartialBeamInkTest {
     }
 
     private static boolean proves(byte[] ink, boolean forward) {
-        return OmrScoreInterpreter.partialBeamInk(ink, 200, 180, 89, 120, 60, 20, forward);
+        return WrittenAccidentalSelection.partialBeamInk(ink, 200, 180, 89, 120, 60, 20, forward);
     }
 }

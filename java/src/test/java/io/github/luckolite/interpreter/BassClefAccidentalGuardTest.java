@@ -32,7 +32,7 @@ public class BassClefAccidentalGuardTest {
                         : new Class<?>[] {
                             body.getClass(), byte[].class, int.class, int.class, staff.getClass()
                         };
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("rawBassClef", types);
+        var method = BassClefHeaders.class.getDeclaredMethod("rawBassClef", types);
         method.setAccessible(true);
         return (boolean)
                 (classified
@@ -127,7 +127,7 @@ public class BassClefAccidentalGuardTest {
 
     @Test public void aClefSpineCannotStandInForANeighboringStem() throws Exception {
         var head = construct("Component", 110, 112, 126, 96, 106, 119f, 101f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("clefSideStem",
+        var proof = PrintedClefChanges.class.getDeclaredMethod("clefSideStem",
                 byte[].class, int.class, int.class, head.getClass(), float.class, int.class);
         proof.setAccessible(true);
         rect(107, 70, 2, 50, 1);

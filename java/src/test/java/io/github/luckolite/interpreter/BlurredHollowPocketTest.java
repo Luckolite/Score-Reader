@@ -33,7 +33,7 @@ public class BlurredHollowPocketTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(270, 80, 101, 81, 98, 90.5f, 89.5f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                HollowHeadEvidence.class.getDeclaredMethod(
                         "hasOpenCenter",
                         byte[].class,
                         byte[].class,

@@ -20,7 +20,7 @@ public class BowedStaffPairTest {
     }
 
     private static Object call(String name, Object... args) throws Exception {
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(LedgerPitchCorrection.class, StaffHeadAssignment.class).getDeclaredMethods())
             if (m.getName().equals(name) && m.getParameterCount() == args.length) {
                 m.setAccessible(true);
                 return m.invoke(null, args);

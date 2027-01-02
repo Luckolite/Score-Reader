@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 public class TieCurvatureRegressionTest {
     private float curvature(float[] profile) throws Exception {
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "arcCurvature", float[].class, int.class, int.class, int.class);
         method.setAccessible(true);
         return (float) method.invoke(null, profile, 0, 0, profile.length - 1);

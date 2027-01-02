@@ -46,7 +46,7 @@ public final class ContinuationQuarterRestContourTest {
                 new float[]{WIDTH - 10, floor + (WIDTH - 10 - center) * slope, gap}));
         var frame = new SelectedMeasureOrigins.PhysicalMember(new Object(), null, gap,
                 10, WIDTH - 10, slope, track);
-        var test = OmrScoreInterpreter.class.getDeclaredMethod("continuationQuarterContour",
+        var test = RestTailOwnership.class.getDeclaredMethod("continuationQuarterContour",
                 byte[].class, int.class, int.class, SelectedMeasureOrigins.PhysicalMember.class,
                 float.class, float.class);
         test.setAccessible(true);

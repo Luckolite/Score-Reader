@@ -38,7 +38,7 @@ public class ProjectedRestFrameTest {
     }
 
     private float[] prove(byte[] raw, float slope, float floor) {
-        return OmrScoreInterpreter.projectedQuarterFrame(labels, gray, raw, W, H, X, floor, G, slope);
+        return FloatingTremoloPairs.projectedQuarterFrame(labels, gray, raw, W, H, X, floor, G, slope);
     }
 
     @Test public void followsBothTiltDirectionsWithSmallPhaseErrors() {

@@ -70,7 +70,7 @@ final class BeamedNaturalRestOwnership {
                 maxY = Math.max(maxY, y);
             }
         }
-        if (maxX < minX || !OmrScoreInterpreter.provesLongNaturalInk(
+        if (maxX < minX || !NaturalSignEvidence.provesLongNaturalInk(
                 gray, source, width, height, minX, maxX, minY, maxY, ay, g)) return false;
         return PrintedTupletBeamOwner.connectedHeads(
                     gray, width, height, left, before.pageY() * height, right, ay, g, 1)

@@ -54,7 +54,7 @@ public class CompactTieShoulderTest {
             }
         }
         var mark =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

@@ -26,10 +26,10 @@ public class AdjacentHeadPocketTest {
             Arrays.fill(labels,y*W+37,y*W+83,OmrMeasurePostProcessor.SYMBOL);
             if (y<60) Arrays.fill(gray,y*W+37,y*W+83,(byte)0);
         }
-        assertFalse(OmrScoreInterpreter.pairedRailFragment(labels,gray,W,H,60,60,12));
+        assertFalse(PackedHeadRecovery.pairedRailFragment(labels,gray,W,H,60,60,12));
         for (int y=64; y<=66; y++) Arrays.fill(gray,y*W+37,y*W+83,(byte)0);
-        assertTrue(OmrScoreInterpreter.pairedRailFragment(labels,gray,W,H,60,60,12));
+        assertTrue(PackedHeadRecovery.pairedRailFragment(labels,gray,W,H,60,60,12));
         for (int y=64; y<=66; y++) Arrays.fill(labels,y*W+37,y*W+62,(byte)0);
-        assertFalse(OmrScoreInterpreter.pairedRailFragment(labels,gray,W,H,60,60,12));
+        assertFalse(PackedHeadRecovery.pairedRailFragment(labels,gray,W,H,60,60,12));
     }
 }

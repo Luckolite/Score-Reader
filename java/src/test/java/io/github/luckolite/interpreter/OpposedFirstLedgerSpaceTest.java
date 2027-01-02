@@ -34,7 +34,7 @@ public final class OpposedFirstLedgerSpaceTest {
         ctor.setAccessible(true);
         var low = ctor.newInstance(250, X - 9, X + 9, 152, 169, (float) X, 161f);
         var high = ctor.newInstance(250, X - 9, X + 8, 131, 149, (float) X, 140f);
-        var proof = owner.getDeclaredMethod("opposedFirstLedgerSpace",
+        var proof = LedgerShaftOwnership.class.getDeclaredMethod("opposedFirstLedgerSpace",
                 byte[].class, byte[].class, int.class, int.class, c, List.class, float.class, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, raw, W, H, low,

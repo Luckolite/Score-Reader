@@ -44,7 +44,7 @@ public class RecenteredFlagRootTest {
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "recenteredFlagRoots",
                         byte[].class,
                         byte[].class,
@@ -79,7 +79,7 @@ public class RecenteredFlagRootTest {
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OpposedStemTips.class.getDeclaredMethod(
                         "adjacentFlagRoots",
                         byte[].class,
                         byte[].class,
@@ -112,7 +112,7 @@ public class RecenteredFlagRootTest {
         var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("displacedSecondDoubleFlag",
+        var method = OpposedStemTips.class.getDeclaredMethod("displacedSecondDoubleFlag",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, hc, sc, boolean.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, labels, gray, raw, W, H,
@@ -146,7 +146,7 @@ public class RecenteredFlagRootTest {
         var sc = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("displacedSecondDoubleFlag",
+        var method = OpposedStemTips.class.getDeclaredMethod("displacedSecondDoubleFlag",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, hc, sc);
         method.setAccessible(true);
         return (boolean) method.invoke(null, labels, gray, raw, W, H,
@@ -246,7 +246,7 @@ public class RecenteredFlagRootTest {
         var staff = Class.forName(type.getName() + "$Staff");
         var frame = staff.getDeclaredConstructor(float.class, float.class, float.class);
         frame.setAccessible(true);
-        var method = type.getDeclaredMethod("detachedFollowingSharp", byte[].class, byte[].class, byte[].class,
+        var method = BeamCountEvidence.class.getDeclaredMethod("detachedFollowingSharp", byte[].class, byte[].class, byte[].class,
                 int.class, int.class, component, staff, java.util.List.class, java.util.List.class);
         method.setAccessible(true);
         var chord = part.newInstance(480, 91, 129, 136, 158, 110f, 150f);

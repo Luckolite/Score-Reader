@@ -117,7 +117,7 @@ public final class RuleContactSingleBeamEvidenceTest {
             sc.setAccessible(true);
             Method m =
                     core
-                            ? OmrScoreInterpreter.class.getDeclaredMethod(
+                            ? BeamCountEvidence.class.getDeclaredMethod(
                                     "detectBeamCount",
                                     byte[].class,
                                     byte[].class,
@@ -125,7 +125,7 @@ public final class RuleContactSingleBeamEvidenceTest {
                                     int.class,
                                     c,
                                     s)
-                            : OmrScoreInterpreter.class.getDeclaredMethod(
+                            : BeamCountEvidence.class.getDeclaredMethod(
                                     "detectBeamCount",
                                     byte[].class,
                                     byte[].class,

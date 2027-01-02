@@ -471,7 +471,7 @@ final class RestCompetingGlyphs {
         int staffTop = Math.round(frame[0] - 4 * frame[1]);
         int minX = Math.round(rx - gap * .65f), maxX = Math.round(right - gap * .65f);
         for (var raster : List.of(gray, source)) {
-            if (!OmrScoreInterpreter.provesNaturalMeterInk(
+            if (!AccidentalPitchCenters.provesNaturalMeterInk(
                     raster, width, height, minX, maxX, ay, frame[1], staffTop)) return false;
             if (!PrintedTupletBeamOwner.connectedHeads(
                     raster, width, height, left, before.pageY() * height, right, ay, frame[1], -1))
@@ -707,7 +707,7 @@ final class RestCompetingGlyphs {
     private static boolean natural(byte[] local,int w,int h,float center,float gap,int staffTop) {
         for(int l=0;l<w;l++)
             for(int r=l+Math.round(gap*.55f);r<Math.min(w,l+Math.round(gap*1.12f));r++)
-                if(OmrScoreInterpreter.provesNaturalMeterInk(local,w,h,l,r,center,gap,staffTop))
+                if(AccidentalPitchCenters.provesNaturalMeterInk(local,w,h,l,r,center,gap,staffTop))
                     return true;
         return false;
     }

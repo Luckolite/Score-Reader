@@ -19,7 +19,7 @@ public final class SmallReversedLedgerStaffOwnershipTest {
             Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
             HEAD = component.getDeclaredConstructors()[0];
             HEAD.setAccessible(true);
-            OWNER = OmrScoreInterpreter.class.getDeclaredMethod("staffForHead", byte[].class,
+            OWNER = StaffHeadAssignment.class.getDeclaredMethod("staffForHead", byte[].class,
                     byte[].class, int.class, int.class, List.class, component);
             OWNER.setAccessible(true);
         } catch (ReflectiveOperationException failure) {

@@ -39,7 +39,7 @@ public class SixteenthDotOwnerTest {
     }
 
     private boolean owns(String name, Object head, Object dot, List<?> heads, byte[] raw) throws Exception {
-        var f = OmrScoreInterpreter.class.getDeclaredMethod(name,
+        var f = AugmentationDotCount.class.getDeclaredMethod(name,
                 byte[].class,byte[].class,int.class,int.class,head.getClass(),dot.getClass(),List.class,float.class);
         f.setAccessible(true);
         return (boolean)f.invoke(null,gray,raw,W,H,head,dot,heads,20f);
@@ -77,7 +77,7 @@ public class SixteenthDotOwnerTest {
     @Test public void naturalSpineNeedsContinuousAccidentalInk() throws Exception {
         var dot=part(84,50,3,3);
         rect(82,47,4,30);
-        var f = OmrScoreInterpreter.class.getDeclaredMethod("naturalStemContinues",
+        var f = AugmentationDotCount.class.getDeclaredMethod("naturalStemContinues",
                 byte[].class,byte[].class,int.class,int.class,dot.getClass(),float.class);
         f.setAccessible(true);
         assertFalse((boolean)f.invoke(null,gray,labels,W,H,dot,20f));

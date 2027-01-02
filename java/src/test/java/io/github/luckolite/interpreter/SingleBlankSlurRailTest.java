@@ -64,7 +64,7 @@ public class SingleBlankSlurRailTest {
                         ? staffConstructor.newInstance(55f, 119f, 16f)
                         : staffConstructor.newInstance(160f, 224f, 16f);
         var method =
-                type.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "fadedDoubleBeamJunction",
                         byte[].class,
                         byte[].class,

@@ -48,23 +48,23 @@ public final class RegisteredBendTest {
 
     @Test public void lowerLedgerUsesOnlyAnAlignedAnchorInTheBottomSpace() {
         for (float lowerY : new float[]{140, 145}) {
-            var pitch = OmrScoreInterpreter.anchoredLedgerPitch(100, 120, 101, lowerY, 125, 12);
+            var pitch = RegionalPitchFrames.anchoredLedgerPitch(100, 120, 101, lowerY, 125, 12);
             assertNotNull(pitch);
             assertEquals(lowerY == 140 ? -2 : -3, Math.round(2 * (pitch[0]-lowerY) / pitch[1]));
         }
-        assertNull(OmrScoreInterpreter.anchoredLedgerPitch(100, 120, 105, 140, 125, 12));
-        assertNull(OmrScoreInterpreter.anchoredLedgerPitch(100, 120, 101, 140, 130, 12));
-        assertNull(OmrScoreInterpreter.anchoredLedgerPitch(100, 120, 101, 141, 125, 12));
-        assertNull(OmrScoreInterpreter.anchoredLedgerPitch(100, 120, 101, 150, 125, 12));
+        assertNull(RegionalPitchFrames.anchoredLedgerPitch(100, 120, 105, 140, 125, 12));
+        assertNull(RegionalPitchFrames.anchoredLedgerPitch(100, 120, 101, 140, 130, 12));
+        assertNull(RegionalPitchFrames.anchoredLedgerPitch(100, 120, 101, 141, 125, 12));
+        assertNull(RegionalPitchFrames.anchoredLedgerPitch(100, 120, 101, 150, 125, 12));
     }
 
     @Test public void ledgerBeyondTheStaffStillNeedsTheCorrectRegisteredSpan() {
         var phase = track.at(510);
         assertNotNull(phase);
-        var pair = OmrScoreInterpreter.anchoredLedgerPitch(510, 136, 509, 161, phase[0], phase[1]);
+        var pair = RegionalPitchFrames.anchoredLedgerPitch(510, 136, 509, 161, phase[0], phase[1]);
         assertNotNull(pair);
         assertEquals(-3, Math.round(2 * (pair[0] - 161) / pair[1]));
-        assertNull(OmrScoreInterpreter.anchoredLedgerPitch(510, 136, 509, 161, 180, 12));
-        assertNull(OmrScoreInterpreter.anchoredLedgerPitch(510, 136, 509, 157, phase[0], phase[1]));
+        assertNull(RegionalPitchFrames.anchoredLedgerPitch(510, 136, 509, 161, 180, 12));
+        assertNull(RegionalPitchFrames.anchoredLedgerPitch(510, 136, 509, 157, phase[0], phase[1]));
     }
 }

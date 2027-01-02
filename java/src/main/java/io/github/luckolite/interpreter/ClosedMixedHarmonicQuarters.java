@@ -198,8 +198,8 @@ final class ClosedMixedHarmonicQuarters {
                 || DetachedHarmonicZero.below(gray, w, h, x1, a.tip, gap) == null
                 || DetachedHarmonicZero.above(gray, w, h, x2, y2Upper, gap, true) == null
                 || DetachedHarmonicZero.below(gray, w, h, x2, b.tip, gap) != null) return null;
-        if (!OmrScoreInterpreter.printedTerminalDyadSharp(gray, w, h, x2, y2Upper, gap, false)
-                || !OmrScoreInterpreter.provesNaturalMeterInk(gray, w, h,
+        if (!DoubleSharpEvidence.printedTerminalDyadSharp(gray, w, h, x2, y2Upper, gap, false)
+                || !AccidentalPitchCenters.provesNaturalMeterInk(gray, w, h,
                         Math.round(x2 - gap * 2.27f), Math.round(x2 - gap * .98f), y, gap,
                         Math.round(staff.top()))) return null;
         int inherited = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;

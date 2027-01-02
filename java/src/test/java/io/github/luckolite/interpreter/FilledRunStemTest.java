@@ -27,7 +27,7 @@ public class FilledRunStemTest {
     }
 
     private boolean accepts() {
-        return OmrScoreInterpreter.filledRunStem(labels, gray, W, W, MID, MID, 16);
+        return BassVoiceRecovery.filledRunStem(labels, gray, W, W, MID, MID, 16);
     }
 
     @Test public void requiresOneSupportedStem() {
@@ -50,6 +50,6 @@ public class FilledRunStemTest {
         stem(1);
         Arrays.fill(gray, (MID + 6) * W, gray.length, (byte) 255);
         assertFalse(accepts());
-        assertFalse(OmrScoreInterpreter.filledRunStem(labels, gray, W, W, 2, MID, 16));
+        assertFalse(BassVoiceRecovery.filledRunStem(labels, gray, W, W, 2, MID, 16));
     }
 }

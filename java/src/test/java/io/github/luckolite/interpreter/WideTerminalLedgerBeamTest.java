@@ -69,7 +69,7 @@ public final class WideTerminalLedgerBeamTest {
                 (float) LOW_X, (float) LOW_Y);
         var high = constructor.newInstance(249, HIGH_X - 10, HIGH_X + 10, HIGH_Y - 8, HIGH_Y + 8,
                 (float) HIGH_X, (float) HIGH_Y);
-        var method = decoder.getDeclaredMethod("inclinedLedgerSingleBeam", byte[].class, byte[].class,
+        var method = OpposedBeamEvidence.class.getDeclaredMethod("inclinedLedgerSingleBeam", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, headClass, staffClass, staffClass,
                 List.class, List.class, MeasureRegion.class);
         method.setAccessible(true);

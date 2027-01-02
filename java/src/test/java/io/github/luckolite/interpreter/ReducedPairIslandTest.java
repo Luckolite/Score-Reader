@@ -49,7 +49,7 @@ public class ReducedPairIslandTest {
         sc.setAccessible(true);
         Object staff = sc.newInstance(90f, 170f, 20f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "reducedPairBeamIslands",
                         byte[].class,
                         int.class,

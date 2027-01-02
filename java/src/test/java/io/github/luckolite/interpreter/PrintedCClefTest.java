@@ -59,7 +59,7 @@ public class PrintedCClefTest {
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withClef(ScoreNoteEvent.CLEF_BASS);
         var following = new ScoreNoteEvent(1, .3f, 0, 0, 1, .5f, false, 0, 0,
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1).withClef(ScoreNoteEvent.CLEF_TENOR);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("inlineCueClefOwnsClosingRest",
+        var method = HeaderMeterInk.class.getDeclaredMethod("inlineCueClefOwnsClosingRest",
                 ScoreRestEvent.class, java.util.List.class, java.util.List.class, java.util.List.class,
                 byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
@@ -167,7 +167,7 @@ public class PrintedCClefTest {
         makeCandidate.setAccessible(true);
         makeStaff.setAccessible(true);
         Object staff = makeStaff.newInstance(clef.staffBottom - 4 * gap, clef.staffBottom, gap);
-        var detect = OmrScoreInterpreter.class.getDeclaredMethod("openingHeaderFlats",
+        var detect = OpeningSignatureRuns.class.getDeclaredMethod("openingHeaderFlats",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 java.util.List.class, java.util.List.class, staffType, float.class);
         detect.setAccessible(true);
@@ -249,7 +249,7 @@ public class PrintedCClefTest {
         var noteFactory = notes.getDeclaredConstructors()[0];
         noteFactory.setAccessible(true);
         var note = noteFactory.newInstance(new ScoreNoteEvent(0, .6f, 4, 0, 1, 115f / H, false), head, gap);
-        var apply = OmrScoreInterpreter.class.getDeclaredMethod("applyPrintedClefs",
+        var apply = PrintedClefChanges.class.getDeclaredMethod("applyPrintedClefs",
                 java.util.List.class, java.util.List.class, java.util.List.class,
                 byte[].class, byte[].class, int.class, int.class);
         apply.setAccessible(true);

@@ -43,7 +43,7 @@ public final class SharedBassHalfValueTest {
     }
 
     private static List<ScoreNoteEvent> recover(byte[] gray, byte[] raw) {
-        return OmrScoreInterpreter.restoreSharedBassHalfValue(NOTES, BARS, gray, raw, W, H);
+        return BassVoiceRecovery.restoreSharedBassHalfValue(NOTES, BARS, gray, raw, W, H);
     }
 
     private static ScoreNoteEvent note(int x, int y, int step, int beats, int stem) {

@@ -42,7 +42,7 @@ public class OwnHeadFlatContourTest {
                         sy / (float) area);
         Object candidate = make("AccidentalCandidate", glyph, (byte) 5);
         Object head = make("Component", 100, 272, 288, 118, 130, 280f, 124f);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ChordAccidentalEvidence.class.getDeclaredMethods())
             if (m.getName().equals("detectWrittenAccidental") && m.getParameterCount() == 6) {
                 m.setAccessible(true);
                 return (int) m.invoke(null, labels, 420, 260, List.of(candidate), head, 16f);

@@ -40,7 +40,7 @@ public class AdjacentBeamVoicePreservationTest {
 
     int previous(List<Object> ns) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch",
                         List.class,
                         int.class,
@@ -77,7 +77,7 @@ public class AdjacentBeamVoicePreservationTest {
     public void independentTieVoiceProofRemainsAvailable() throws Exception {
         var ns = List.of(note(100, 0, .15f, 1), note(160, 1, .4f, -1), note(210, 0, .65f, 1));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "independentTieVoice",
                         List.class,
                         int.class,

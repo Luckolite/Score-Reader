@@ -62,7 +62,7 @@ public final class SplitFlatPoleTest {
         var copy = candidate.newInstance(part, (byte) 3);
         var source = new IdentityHashMap<Object, List<Object>>();
         if (lineage) source.put(whole, List.of(part));
-        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var method = Arrays.stream(AccidentalOwnership.class.getDeclaredMethods())
                 .filter(m -> m.getName().equals("chooseWrittenAccidental") && m.getParameterCount() == 10)
                 .findFirst().orElseThrow();
         method.setAccessible(true);

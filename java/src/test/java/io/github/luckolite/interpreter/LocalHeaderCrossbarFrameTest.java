@@ -46,14 +46,14 @@ public class LocalHeaderCrossbarFrameTest {
                                     new float[] {200, 164 + Math.round(slope * (94 - 300)), 16},
                                     new float[] {599, 164, 16})));
             var components =
-                    root.getDeclaredMethod(
+                    ComponentExtraction.class.getDeclaredMethod(
                             "findComponents", byte[].class, int.class, int.class, byte.class);
             components.setAccessible(true);
             var heads = (java.util.List<?>) components.invoke(null, p.labels, 600, 280, (byte) 2);
             var clefs = (java.util.List<?>) components.invoke(null, p.labels, 600, 280, (byte) 3);
             var symbols = (java.util.List<?>) components.invoke(null, p.labels, 600, 280, (byte) 5);
             var method =
-                    root.getDeclaredMethod(
+                    DoubleBarAccidentals.class.getDeclaredMethod(
                             "isOwnedHeaderCrossbar",
                             byte[].class,
                             byte[].class,

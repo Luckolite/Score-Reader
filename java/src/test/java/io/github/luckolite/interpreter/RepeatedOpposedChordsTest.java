@@ -78,10 +78,10 @@ public class RepeatedOpposedChordsTest {
         rect(91, 95, 14, 10, 0);
         rect(94, 102, 18, 6, 0);
         for (int y = 111; y < 129; y++) rect(110 - Math.round(.46f * (y - 100)), y, 5, 1, 0);
-        assertFalse(OmrScoreInterpreter.dottedRestInk(ink, W, H, 100, 100, 20));
+        assertFalse(LedgerPitchCorrection.dottedRestInk(ink, W, H, 100, 100, 20));
         rect(128, 98, 7, 7, 0);
-        assertTrue(OmrScoreInterpreter.dottedRestInk(ink, W, H, 100, 100, 20));
+        assertTrue(LedgerPitchCorrection.dottedRestInk(ink, W, H, 100, 100, 20));
         rect(90, 111, 26, 19, 255);
-        assertFalse(OmrScoreInterpreter.dottedRestInk(ink, W, H, 100, 100, 20));
+        assertFalse(LedgerPitchCorrection.dottedRestInk(ink, W, H, 100, 100, 20));
     }
 }

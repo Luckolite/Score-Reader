@@ -18,11 +18,11 @@ public final class ThinThirdRailTest {
             Arrays.fill(ink, y * SIZE + 118, y * SIZE + 121, (byte)0);
         for (int y = 73; y <= 87; y++)
             Arrays.fill(ink, y * SIZE + 111, y * SIZE + 121, (byte)0);
-        assertFalse(OmrScoreInterpreter.solidClosingRule(ink,SIZE,SIZE,111,121,30,90,15));
+        assertFalse(BeamMaskEvidence.solidClosingRule(ink,SIZE,SIZE,111,121,30,90,15));
         for (int y = 30; y <= 90; y++)
             Arrays.fill(ink, y * SIZE + 111, y * SIZE + 121, (byte)0);
-        assertTrue(OmrScoreInterpreter.solidClosingRule(ink,SIZE,SIZE,111,121,30,90,15));
-        assertFalse(OmrScoreInterpreter.solidClosingRule(ink,SIZE,SIZE,111,125,30,90,15));
+        assertTrue(BeamMaskEvidence.solidClosingRule(ink,SIZE,SIZE,111,121,30,90,15));
+        assertFalse(BeamMaskEvidence.solidClosingRule(ink,SIZE,SIZE,111,125,30,90,15));
     }
 
     @Test public void slantedTerminalMaskNeedsTwoRulesAndClearMargin() {
@@ -30,15 +30,15 @@ public final class ThinThirdRailTest {
         Arrays.fill(ink, (byte) 255);
         for (int y = 30; y <= 90; y++)
             Arrays.fill(ink, y * SIZE + 110, y * SIZE + 119, (byte) 0);
-        assertFalse(OmrScoreInterpreter.closingPair(ink, SIZE, SIZE, 110, 60, 15));
+        assertFalse(BeamMaskEvidence.closingPair(ink, SIZE, SIZE, 110, 60, 15));
         for (int y = 30; y <= 90; y++) {
             int x = y * SIZE + 103 + (y - 30) / 20;
             Arrays.fill(ink, x, x + 4, (byte) 0);
         }
-        assertTrue(OmrScoreInterpreter.closingPair(ink, SIZE, SIZE, 110, 60, 15));
+        assertTrue(BeamMaskEvidence.closingPair(ink, SIZE, SIZE, 110, 60, 15));
         for (int y = 50; y <= 64; y++)
             Arrays.fill(ink, y * SIZE + 119, y * SIZE + 126, (byte) 0);
-        assertFalse(OmrScoreInterpreter.closingPair(ink, SIZE, SIZE, 110, 60, 15));
+        assertFalse(BeamMaskEvidence.closingPair(ink, SIZE, SIZE, 110, 60, 15));
     }
 
     @Test public void thinStrokeBesideDoubleRailsCannotOwnAThirdBeam() throws Exception {
@@ -71,7 +71,7 @@ public final class ThinThirdRailTest {
     }
 
     private static boolean bottomRuleBeam(byte[] prepared, byte[] raw) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("bottomRuleBeamBody",
+        var method = OpposedBeamEvidence.class.getDeclaredMethod("bottomRuleBeamBody",
                 byte[].class, byte[].class, int.class, int.class, int[].class, int[].class,
                 float.class, float.class);
         method.setAccessible(true);
@@ -91,11 +91,11 @@ public final class ThinThirdRailTest {
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(280, 60, 80, 117, 133, 70f, 125f);
-        var narrow = OmrScoreInterpreter.class.getDeclaredMethod("directionalVoiceShaft",
+        var narrow = SingleShaftChords.class.getDeclaredMethod("directionalVoiceShaft",
                 byte[].class, int.class, int.class, component, float.class, int.class);
         narrow.setAccessible(true);
         assertTrue(narrow.invoke(null, prepared, SIZE, SIZE, head, 17f, -1) == null);
-        var proved = OmrScoreInterpreter.class.getDeclaredMethod("thinRailShaft",
+        var proved = StaffHeadAssignment.class.getDeclaredMethod("thinRailShaft",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, int.class);
         proved.setAccessible(true);
         assertTrue(Arrays.equals(new int[]{79, 69, -1},
@@ -119,7 +119,7 @@ public final class ThinThirdRailTest {
         rail(gray, 65, first);
         rail(gray, 77, second);
         rail(gray, 91, third);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("thinBesideTwoFullRails",
+        var method = StaffHeadAssignment.class.getDeclaredMethod("thinBesideTwoFullRails",
                 byte[].class, int.class, int.class, int[].class, int[].class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, SIZE, SIZE,

@@ -75,7 +75,7 @@ public class ShadedSlurFragmentTest {
                 constructor.newInstance(
                         area, minX, maxX, minY, maxY, sx / (float) area, sy / (float) area);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassRailContinuity.class.getDeclaredMethod(
                         "flatStemlessFragment",
                         byte[].class,
                         int.class,

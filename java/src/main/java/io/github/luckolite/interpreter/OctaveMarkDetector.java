@@ -1699,7 +1699,7 @@ final class OctaveMarkDetector {
                     || inline.measureIndex() != first.measureIndex()
                     || separation > gap * 3.55f
                     || second.writtenAccidental() != ScoreNoteEvent.ACCIDENTAL_SHARP
-                    || !OmrScoreInterpreter.printedSharpBeforeDyad(
+                    || !DoubleSharpEvidence.printedSharpBeforeDyad(
                             gray, width, height, Math.round(secondX - gap * 2.25f), secondX,
                             second.pageY() * height, gap)) return null;
         }

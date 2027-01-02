@@ -22,11 +22,11 @@ public final class InteriorBeamProfileTest {
             stroke(b,50,69,y,y+7);
             assertFalse(proved(b));
         }
-        assertFalse(OmrScoreInterpreter.interiorPairProfile(a,100,100,5,30,15));
+        assertFalse(DetachedDotEvidence.interiorPairProfile(a,100,100,5,30,15));
     }
 
     private boolean proved(byte[] a) {
-        return OmrScoreInterpreter.interiorPairProfile(a,100,100,50,30,15);
+        return DetachedDotEvidence.interiorPairProfile(a,100,100,50,30,15);
     }
 
     private void stroke(byte[] a,int l,int r,int top,int bottom) {

@@ -95,7 +95,7 @@ public final class PrintedDotOwnershipTest {
             throws Exception {
         Class<?> component = origin.getClass();
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         component,

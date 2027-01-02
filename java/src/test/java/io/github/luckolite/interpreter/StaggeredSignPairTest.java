@@ -9,7 +9,7 @@ import static org.junit.Assert.*;
 /** Synthetic label and raster pairs for staggered signs joined by staff ink. */
 public class StaggeredSignPairTest {
     private static Object call(String name, Object... args) throws Exception {
-        for (var method : OmrScoreInterpreter.class.getDeclaredMethods()) {
+        for (var method : ScoreMethodLookup.in(ChordAccidentalEvidence.class, ComponentExtraction.class, FragmentedHeadRecovery.class).getDeclaredMethods()) {
             if (method.getName().equals(name) && method.getParameterCount() == args.length) {
                 method.setAccessible(true);
                 return method.invoke(null, args);

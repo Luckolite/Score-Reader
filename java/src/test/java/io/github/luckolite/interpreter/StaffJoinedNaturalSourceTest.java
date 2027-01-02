@@ -109,7 +109,7 @@ public final class StaffJoinedNaturalSourceTest {
         var joined = shape.newInstance(coreArea + 19, 25, 46, 18, 58, 32f, 39f);
         var owner = shape.newInstance(150, 45, 59, 34, 43, 52f, 38.5f);
         var source =
-                omr.getDeclaredMethod(
+                NaturalSignEvidence.class.getDeclaredMethod(
                         "joinsNaturalToHeadAndStaff",
                         byte[].class,
                         byte[].class,
@@ -155,7 +155,7 @@ public final class StaffJoinedNaturalSourceTest {
         var originalRole = role.newInstance(glyph, OmrMeasurePostProcessor.CLEF_OR_KEY);
         var joinedRole = role.newInstance(joined, OmrMeasurePostProcessor.CLEF_OR_KEY);
         var source =
-                omr.getDeclaredMethod(
+                AccidentalOwnership.class.getDeclaredMethod(
                         "naturalBeforeSameBoundsStaffFragment",
                         byte[].class,
                         byte[].class,
@@ -201,7 +201,7 @@ public final class StaffJoinedNaturalSourceTest {
         var joined = role.newInstance(joinedInk, (byte) 0);
         var owner = shape.newInstance(100, 43, 60, headY - 6, headY + 6, 51f, (float) headY);
         var source =
-                omr.getDeclaredMethod(
+                AccidentalOwnership.class.getDeclaredMethod(
                         "originalNaturalBeforeStaffFragment",
                         byte[].class,
                         byte[].class,

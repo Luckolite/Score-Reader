@@ -64,7 +64,7 @@ public class RuledHalfDyadTest {
         var heads = new ArrayList<>(List.of(top, bottom, peer));
         List<Object> recovered = new ArrayList<>();
         Map<Object, Integer> shafts = new IdentityHashMap<>();
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverRuledHalfDyads",
+        var method = HollowHeadEvidence.class.getDeclaredMethod("recoverRuledHalfDyads",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, List.class, List.class, List.class, Map.class);
         method.setAccessible(true);

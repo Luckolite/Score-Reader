@@ -71,7 +71,7 @@ public class ClippedHollowDownstemTest {
         constructor.setAccessible(true);
         Object fragment = lower ? constructor.newInstance(151, 74, 93, 77, 90, 82f, 84f)
                 : constructor.newInstance(60, 74, 83, 73, 87, (float) CENTER_X, (float) CENTER_Y);
-        Method method = OmrScoreInterpreter.class.getDeclaredMethod("clippedHollowDownstem", byte[].class,
+        Method method = HollowHeadEvidence.class.getDeclaredMethod("clippedHollowDownstem", byte[].class,
                 byte[].class, int.class, int.class, componentType, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, raw, WIDTH, HEIGHT, fragment, GAP);

@@ -56,7 +56,7 @@ public final class FollowingDoubleSharpDotTest {
         var seed = component(221, 31, 53, 30, 47, 43, 39);
         var glyph = create("AccidentalCandidate", seed, OmrMeasurePostProcessor.SYMBOL);
         var context = create("DotAccidentalSource", new byte[gray.length], original, List.of(glyph));
-        var call = interpreter.getDeclaredMethod("followingDoubleSharpOwnsDot",
+        var call = AugmentationDotCount.class.getDeclaredMethod("followingDoubleSharpOwnsDot",
                 context.getClass(), byte[].class, int.class, int.class, dot.getClass(), float.class, List.class);
         call.setAccessible(true);
         return (boolean) call.invoke(null, context, gray, WIDTH, HEIGHT, dot, 16f, List.of(head));

@@ -379,7 +379,7 @@ final class PrintedSlurFrames {
                         local = provedTerminalHeadFrame(gray, width, height, head.x(), last, local);
                         if (local == null) continue;
                     }
-                    if (!OmrScoreInterpreter.compressedLedgerBeamPhase(gray, width, height,
+                    if (!LedgerLineEvidence.compressedLedgerBeamPhase(gray, width, height,
                             head.x(), head.y(), local[0], local[1], note.staffStep())) continue;
                 }
                 if (owner >= 0) {

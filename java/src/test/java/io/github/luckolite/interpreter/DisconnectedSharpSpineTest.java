@@ -46,7 +46,7 @@ public class DisconnectedSharpSpineTest {
         ca.setAccessible(true);
         var candidate = ca.newInstance(component, (byte) 3);
         var method =
-                root.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isSharpGlyph", byte[].class, int.class, int.class, ac, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, ink, W, H, candidate, 17.25f);

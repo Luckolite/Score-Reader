@@ -36,7 +36,7 @@ public class TallLedgerCancellationTest {
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(330, 60, 80, y - 10, y + 10, 70f, (float) y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("tallLedgerCancellation",
+        var method = NaturalSignEvidence.class.getDeclaredMethod("tallLedgerCancellation",
                 byte[].class, byte[].class, int.class, int.class, List.class, component, float.class);
         method.setAccessible(true);
         return method.invoke(null, ink, raw, 120, 110, List.of(glyph), head, 20f);

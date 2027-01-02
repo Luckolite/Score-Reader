@@ -34,7 +34,7 @@ public class DoubleHookLeadTest {
                 note(.13f, 0, 0, present ? .5f : 0),
                 note(.20f, 0, 0, 0), note(.27f, 0, 0, 0), note(attack, 1, 0, 0).withBeamAndStem(stem == 0 ? 2 : 1, 1),
                 note(.34f, 0, 0, 0), note(.34f, 1, 0, 0).withBeamAndStem(1, stem));
-        return OmrScoreInterpreter.recoverDoubleHookLead(notes,
+        return EnsembleRestRecovery.recoverDoubleHookLead(notes,
                 present ? List.of(new ScoreRestEvent(0, .06f, .32f, .2f, 0, 2, .5)) : List.of(),
                 List.of(new MeasureRegion(0, 1, 0, 1)),
                 List.of(new SixteenthRestDetector.Staff(24, 88, 16, 0, 2)),
@@ -87,7 +87,7 @@ public class DoubleHookLeadTest {
                 notes.add(col == 0 ? n.withFollowingRest(.5f) : n);
             }
         }
-        return OmrScoreInterpreter.recoverOctaveHookRests(notes,
+        return EnsembleRestRecovery.recoverOctaveHookRests(notes,
                 List.of(new ScoreRestEvent(0, .06f, .16f, .10f, 0, 2, .5),
                         new ScoreRestEvent(0, .20f, .66f, .10f, 1, 2, .5)),
                 List.of(new MeasureRegion(0, 1, 0, 1)),
@@ -122,15 +122,15 @@ public class DoubleHookLeadTest {
                 bassPairNote(.28f, 1, 11, -1, 0), bassPairNote(.39f, 1, 3, -1, 0),
                 bassPairNote(.05f, 0, 3, 1, 0), bassPairNote(.16f, 0, 2, 1, 0),
                 bassPairNote(.28f, 0, 4, -1, 0), bassPairNote(.39f, 0, 6, -1, 0)));
-        var repaired = OmrScoreInterpreter.closeDottedBassOctaves(notes, java.util.List.of());
+        var repaired = EnsembleRestRecovery.closeDottedBassOctaves(notes, java.util.List.of());
         assertEquals(2, repaired.get(2).beamCount());
         assertEquals(1, notes.get(2).beamCount());
-        assertSame(repaired, OmrScoreInterpreter.closeDottedBassOctaves(repaired, java.util.List.of()));
+        assertSame(repaired, EnsembleRestRecovery.closeDottedBassOctaves(repaired, java.util.List.of()));
         notes.set(8, bassPairNote(.34f, 0, 4, -1, 0));
-        assertSame(notes, OmrScoreInterpreter.closeDottedBassOctaves(notes, java.util.List.of()));
+        assertSame(notes, EnsembleRestRecovery.closeDottedBassOctaves(notes, java.util.List.of()));
         notes.set(8, bassPairNote(.28f, 0, 4, -1, 0));
         notes.set(7, bassPairNote(.16f, 0, 2, 1, 1));
-        assertSame(notes, OmrScoreInterpreter.closeDottedBassOctaves(notes, java.util.List.of()));
+        assertSame(notes, EnsembleRestRecovery.closeDottedBassOctaves(notes, java.util.List.of()));
     }
 
     @Test public void tiedLowerOctaveClosesDottedPairOnlyAtAlignedNextAttack() {
@@ -143,7 +143,7 @@ public class DoubleHookLeadTest {
                 notes.add(bassPairNote(anchor, 1, step, 1, 0).withBeamAndStem(0, 1, 1)
                         .withIncomingTie(ScoreNoteEvent.ACCIDENTAL_FROM_KEY));
             }
-            OmrScoreInterpreter.closeDottedOctaveBeforeTie(notes, List.of(0, 4, 1, 5, 2, 6, 3, 7), .34f, .07f);
+            EnsembleRestRecovery.closeDottedOctaveBeforeTie(notes, List.of(0, 4, 1, 5, 2, 6, 3, 7), .34f, .07f);
             for (int i : new int[]{1, 5}) assertEquals(anchor == .55f ? 2 : 1, notes.get(i).beamCount());
         }
     }
@@ -153,12 +153,12 @@ public class DoubleHookLeadTest {
         byte[] ink = new byte[w * h];
         Arrays.fill(ink, (byte) 240);
         for (int y = 44; y <= 50; y++) Arrays.fill(ink, y * w + 25, y * w + 106, (byte) 30);
-        assertFalse(OmrScoreInterpreter.pairedOctaveSecondary(ink, ink.clone(), w, h, 25, 101, 16, 40));
+        assertFalse(EnsembleRestRecovery.pairedOctaveSecondary(ink, ink.clone(), w, h, 25, 101, 16, 40));
         for (int y = 56; y <= 62; y++) Arrays.fill(ink, y * w + 25, y * w + 66, (byte) 30);
-        assertTrue(OmrScoreInterpreter.pairedOctaveSecondary(ink, ink.clone(), w, h, 25, 101, 16, 40));
+        assertTrue(EnsembleRestRecovery.pairedOctaveSecondary(ink, ink.clone(), w, h, 25, 101, 16, 40));
         byte[] raw = ink.clone();
         for (int y = 56; y <= 62; y++) Arrays.fill(raw, y * w + 65, y * w + 106, (byte) 30);
-        assertFalse(OmrScoreInterpreter.pairedOctaveSecondary(ink, raw, w, h, 25, 101, 16, 40));
+        assertFalse(EnsembleRestRecovery.pairedOctaveSecondary(ink, raw, w, h, 25, 101, 16, 40));
     }
 
     @Test public void upperFigureAndFollowingChordBoundFourBassSixteenths() {
@@ -168,13 +168,13 @@ public class DoubleHookLeadTest {
             notes.add(note(x, 1, 0, 0).withBeamAndStem(i == 4 ? 1 : i == 2 ? 3 : 2, i == 4 ? -1 : 1));
             if (i != 3) notes.add(note(x, 0, 0, 0).withBeamAndStem(i == 2 ? 1 : 2, -1));
         }
-        assertSame(notes, OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of()));
+        assertSame(notes, EnsembleRestRecovery.closeIsolatedBassSubdivision(notes, List.of()));
         notes.add(note(.56f, 1, 0, 0).withStaffStep(8).withBeamAndStem(1, -1));
-        var repaired = OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of());
+        var repaired = EnsembleRestRecovery.closeIsolatedBassSubdivision(notes, List.of());
         assertEquals(2, repaired.get(4).beamCount());
         assertEquals(3, notes.get(4).beamCount());
         notes.set(6, notes.get(6).withBeamCount(3));
-        assertSame(notes, OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of()));
+        assertSame(notes, EnsembleRestRecovery.closeIsolatedBassSubdivision(notes, List.of()));
     }
 
     @Test public void mislabeledSpaceRequiresFilledInkAndAnAttachedStem() {
@@ -186,15 +186,15 @@ public class DoubleHookLeadTest {
                 ink[y * w + x] = 45;
                 labels[y * w + x] = OmrMeasurePostProcessor.SYMBOL;
             }
-        assertFalse(OmrScoreInterpreter.maskedSpaceInk(labels, ink, ink.clone(), w, w, 40, 40, 16));
+        assertFalse(BassClefHeaders.maskedSpaceInk(labels, ink, ink.clone(), w, w, 40, 40, 16));
         for (int y = 41; y <= 62; y++) {
             ink[y * w + 31] = 45;
             labels[y * w + 31] = OmrMeasurePostProcessor.STEM_OR_REST;
         }
-        assertTrue(OmrScoreInterpreter.maskedSpaceInk(labels, ink, ink.clone(), w, w, 40, 40, 16));
+        assertTrue(BassClefHeaders.maskedSpaceInk(labels, ink, ink.clone(), w, w, 40, 40, 16));
         byte[] raw = ink.clone();
         raw[40 * w + 40] = (byte) 235;
-        assertFalse(OmrScoreInterpreter.maskedSpaceInk(labels, ink, raw, w, w, 40, 40, 16));
+        assertFalse(BassClefHeaders.maskedSpaceInk(labels, ink, raw, w, w, 40, 40, 16));
     }
 
     @Test public void requireARepeatedUpperFigureBeforeLengtheningTheHeldNote() {
@@ -204,11 +204,11 @@ public class DoubleHookLeadTest {
         for (int i : new int[]{0, 1, 2, 4, 5, 6})
             notes.add(note(.40f + i * .06f, 0, 0, 0).withStaffStep(6 - i % 4)
                     .withBeamAndStem(i == 6 ? 1 : 2, -1));
-        var fixed = OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of());
+        var fixed = EnsembleRestRecovery.closeIsolatedBassSubdivision(notes, List.of());
         assertEquals(1, fixed.get(8).beamCount());
         assertEquals(2, notes.get(8).beamCount());
         notes.set(11, notes.get(11).withStaffStep(7));
-        assertSame(notes, OmrScoreInterpreter.closeIsolatedBassSubdivision(notes, List.of()));
+        assertSame(notes, EnsembleRestRecovery.closeIsolatedBassSubdivision(notes, List.of()));
     }
 
     @Test public void separateHookRequiresSupportedBulbAndNarrowTailOnBothPlanes() {
@@ -221,14 +221,14 @@ public class DoubleHookLeadTest {
                 labels[y*w+x] = OmrMeasurePostProcessor.STEM_OR_REST;
                 ink[y*w+x] = 40;
             }
-        assertFalse(OmrScoreInterpreter.singleHookInk(labels, ink, ink.clone(), w, w, 40, 30, 16));
+        assertFalse(EnsembleRestRecovery.singleHookInk(labels, ink, ink.clone(), w, w, 40, 30, 16));
         for (int y = 30; y <= 52; y++) {
             int x = 45 - Math.round(.44f * (y - 30));
             Arrays.fill(ink, y*w+x-1, y*w+x+2, (byte) 40);
         }
-        assertTrue(OmrScoreInterpreter.singleHookInk(labels, ink, ink.clone(), w, w, 40, 30, 16));
+        assertTrue(EnsembleRestRecovery.singleHookInk(labels, ink, ink.clone(), w, w, 40, 30, 16));
         var raw = ink.clone();
         Arrays.fill(raw, 46*w, 47*w, (byte) 240);
-        assertFalse(OmrScoreInterpreter.singleHookInk(labels, ink, raw, w, w, 40, 30, 16));
+        assertFalse(EnsembleRestRecovery.singleHookInk(labels, ink, raw, w, w, 40, 30, 16));
     }
 }

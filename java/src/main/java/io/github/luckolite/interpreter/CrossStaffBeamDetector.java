@@ -402,7 +402,7 @@ final class CrossStaffBeamDetector {
                 var left = heads.get(attacks.get(k - 1).get(2));
                 var low = heads.get(group.get(3));
                 float gap = low.gap;
-                if (!OmrScoreInterpreter.fallingBassRail(gray, raw, width, height, left.x - .5f * gap,
+                if (!BassLedgerEvidence.fallingBassRail(gray, raw, width, height, left.x - .5f * gap,
                         low.x - .5f * gap, left.y, gap)) return false;
                 int step = notes.get(group.get(3)).staffStep();
                 if (step == -4 && (notes.get(group.get(2)).staffStep() != -1

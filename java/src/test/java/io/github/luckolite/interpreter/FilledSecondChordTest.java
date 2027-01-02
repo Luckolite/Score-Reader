@@ -11,7 +11,7 @@ public class FilledSecondChordTest {
     List<?> split(HollowSecondChordTest p) throws Exception {
         Object head = p.component(115, 163, 81, 144), staff = p.staff();
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StackedHeadSplitting.class.getDeclaredMethod(
                         "splitFilledSecondChord",
                         byte[].class,
                         byte[].class,

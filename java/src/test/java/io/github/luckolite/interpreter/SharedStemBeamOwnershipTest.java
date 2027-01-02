@@ -265,7 +265,7 @@ public class SharedStemBeamOwnershipTest {
         staffCtor.setAccessible(true);
         Object localFrame = staffCtor.newInstance(cy - G * 4, cy, (float) G);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

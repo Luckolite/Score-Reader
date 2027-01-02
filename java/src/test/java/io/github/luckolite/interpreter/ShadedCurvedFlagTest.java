@@ -28,7 +28,7 @@ public final class ShadedCurvedFlagTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(100, 99, 119, 49, 61, 110f, 55f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CurvedFlagEvidence.class.getDeclaredMethod(
                         "hasCurvedFlag",
                         byte[].class,
                         byte[].class,

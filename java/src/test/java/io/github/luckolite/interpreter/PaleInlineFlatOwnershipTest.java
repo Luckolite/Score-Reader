@@ -42,10 +42,10 @@ public class PaleInlineFlatOwnershipTest {
         draw(ink, 83, 92, 86, 93, 76);
         draw(ink, 91, 95, 83, 91, 91);
         var source = ink.clone();
-        assertTrue(OmrScoreInterpreter.shadedHeaderFlat(ink, source, WIDTH, HEIGHT, 86, 90, GAP));
-        assertFalse(OmrScoreInterpreter.shadedHeaderFlat(ink, ink, WIDTH, HEIGHT, 86, 90, GAP));
+        assertTrue(InlineSharpEvidence.shadedHeaderFlat(ink, source, WIDTH, HEIGHT, 86, 90, GAP));
+        assertFalse(InlineSharpEvidence.shadedHeaderFlat(ink, ink, WIDTH, HEIGHT, 86, 90, GAP));
         draw(source, 51, 80, 77, 80, 232);
-        assertFalse(OmrScoreInterpreter.shadedHeaderFlat(ink, source, WIDTH, HEIGHT, 86, 90, GAP));
+        assertFalse(InlineSharpEvidence.shadedHeaderFlat(ink, source, WIDTH, HEIGHT, 86, 90, GAP));
     }
 
     @Test
@@ -105,7 +105,7 @@ public class PaleInlineFlatOwnershipTest {
         var labels = new byte[WIDTH * HEIGHT];
         draw(labels, 50, 76, 77, 79, OmrMeasurePostProcessor.CLEF_OR_KEY);
         draw(labels, 80, 100, 77, 89, OmrMeasurePostProcessor.CLEF_OR_KEY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverInlineSplitFlatBowls",
+        var method = AccidentalPitchEvidence.class.getDeclaredMethod("recoverInlineSplitFlatBowls",
                 List.class, List.class, Map.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var owners = (Map<?, ?>) method.invoke(null, notes, List.of(accidental), Map.of(),
@@ -154,7 +154,7 @@ public class PaleInlineFlatOwnershipTest {
             notes.add(ctor.newInstance(event, glyph(component, 225, 109, 130, y - 8, y + 8, 120f, (float) y), GAP));
         }
         var joined = glyph(component, 330, 77, 100, 27, 87, 88f, 58f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverInlineSplitFlatBowls",
+        var method = AccidentalPitchEvidence.class.getDeclaredMethod("recoverInlineSplitFlatBowls",
                 List.class, List.class, Map.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var result = (Map<?, ?>) method.invoke(null, notes, List.of(joined), Map.of(),
@@ -183,7 +183,7 @@ public class PaleInlineFlatOwnershipTest {
 
     private record Recognition(List<?> notes, Map<?, ?> owners, ScoreNoteEvent event) {
         boolean owns(ScoreRestEvent rest) throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("inlineSplitFlatOwnsEighthRest",
+            var method = AccidentalPitchEvidence.class.getDeclaredMethod("inlineSplitFlatOwnsEighthRest",
                     ScoreRestEvent.class, List.class, List.class, Map.class, int.class, int.class);
             method.setAccessible(true);
             return (boolean) method.invoke(null, rest, List.of(new MeasureRegion(0, 1, 0, 1)),

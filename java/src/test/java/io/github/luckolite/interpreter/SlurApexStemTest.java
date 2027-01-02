@@ -43,20 +43,20 @@ public final class SlurApexStemTest {
             pixels(raster, TIP_X + dx, crossing + Math.round(Math.abs(dx) * slope));
         }
         for (int y = TIP_Y; y < TIP_Y + 44; y++) raster[y * WIDTH + TIP_X] = 0;
-        assertTrue(OmrScoreInterpreter.risingSlurCrossing(raster, WIDTH, TIP_X, TIP_Y, crossing, GAP, 160, 17));
+        assertTrue(BassLedgerEvidence.risingSlurCrossing(raster, WIDTH, TIP_X, TIP_Y, crossing, GAP, 160, 17));
 
         byte[] flag = raster.clone();
         for (int dx = 2; dx < 10; dx++) pixels(flag, TIP_X + dx, TIP_Y + dx / 2);
-        assertFalse(OmrScoreInterpreter.risingSlurCrossing(flag, WIDTH, TIP_X, TIP_Y, crossing, GAP, 160, 17));
+        assertFalse(BassLedgerEvidence.risingSlurCrossing(flag, WIDTH, TIP_X, TIP_Y, crossing, GAP, 160, 17));
 
         byte[] detached = raster.clone();
         for (int y = crossing; y < crossing + 17; y++)
             Arrays.fill(detached, y * WIDTH + TIP_X - 10, y * WIDTH + TIP_X - 2, (byte) 255);
-        assertFalse(OmrScoreInterpreter.risingSlurCrossing(detached, WIDTH, TIP_X, TIP_Y, crossing, GAP, 160, 17));
+        assertFalse(BassLedgerEvidence.risingSlurCrossing(detached, WIDTH, TIP_X, TIP_Y, crossing, GAP, 160, 17));
     }
 
     private static boolean proves(byte[] raster, boolean up) {
-        return OmrScoreInterpreter.slurApexAtStem(raster, WIDTH, HEIGHT, TIP_X, TIP_Y, up, GAP);
+        return BeamCountEvidence.slurApexAtStem(raster, WIDTH, HEIGHT, TIP_X, TIP_Y, up, GAP);
     }
 
     private static byte[] arc(boolean up, boolean singleArm) {

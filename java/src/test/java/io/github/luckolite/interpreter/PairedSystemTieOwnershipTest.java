@@ -225,7 +225,7 @@ public class PairedSystemTieOwnershipTest {
                                 wrongPitch ? r.printedStep + 1 : r.printedStep,
                                 r.headRadius);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "verifiedSystemTieContinuation",
                         byte[].class,
                         byte[].class,
@@ -255,7 +255,7 @@ public class PairedSystemTieOwnershipTest {
         Object before = note(0, AX, pitch(r.first, AX, r.printedStep), r.printedStep, r.headRadius),
                 after = note(1, BX, pitch(r.last, BX, r.printedStep), r.printedStep, r.headRadius);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

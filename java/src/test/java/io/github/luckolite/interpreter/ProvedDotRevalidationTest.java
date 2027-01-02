@@ -43,7 +43,7 @@ public class ProvedDotRevalidationTest {
                         92f);
         try {
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    DotRestOwnership.class.getDeclaredMethod(
                             "dotsOutsideRests",
                             List.class,
                             note.getClass(),
@@ -73,7 +73,7 @@ public class ProvedDotRevalidationTest {
                             gap);
         } catch (NoSuchMethodException baseline) {
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    DotRestOwnership.class.getDeclaredMethod(
                             "dotsOutsideRests",
                             List.class,
                             note.getClass(),
@@ -133,7 +133,7 @@ public class ProvedDotRevalidationTest {
         var head = make("Component",220,79,101,92,108,90f,100f);
         var event = new ScoreNoteEvent(0,.4f,4,0,1,100f/H,false).withBeamDotsAndStem(0,1,1,1);
         var note = make("DetectedNote",event,head,16f);
-        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var method = Arrays.stream(DotRestOwnership.class.getDeclaredMethods())
                 .filter(m -> m.getName().equals("dotsOutsideRests") && m.getParameterCount()==14)
                 .findFirst().orElseThrow();
         method.setAccessible(true);

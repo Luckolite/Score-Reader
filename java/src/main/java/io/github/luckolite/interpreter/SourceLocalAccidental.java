@@ -841,8 +841,8 @@ final class SourceLocalAccidental {
             if (note.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP && naturals.contains(pitch)) {
                 if (knownMark != null || note.beamCount() == 1 && note.stemDirection() != 0
                         && !note.tiedFromPrevious() && x - preceding >= gap * 2f
-                        && OmrScoreInterpreter.printedStoppedHarmonicSharp(source, width, height, x, y, gap)
-                        && OmrScoreInterpreter.printedStoppedHarmonicSharp(
+                        && DoubleSharpEvidence.printedStoppedHarmonicSharp(source, width, height, x, y, gap)
+                        && DoubleSharpEvidence.printedStoppedHarmonicSharp(
                                 normalized, width, height, x, y, gap)) {
                     marks.putIfAbsent(i, new PrintedMark(i, ScoreNoteEvent.ACCIDENTAL_SHARP));
                     naturals.remove(pitch);
@@ -973,8 +973,8 @@ final class SourceLocalAccidental {
             if (gap < 12 || gap > 24 || Math.abs(hx - lx) > .20f * gap
                     || Math.abs(ly - hy - 2.5f * gap) > .25f * gap) continue;
             int left = Math.round(hx - 2.06f * gap), right = Math.round(hx - .86f * gap);
-            if (!OmrScoreInterpreter.provesBoundedNaturalInk(raw, width, height, hx, hy, gap, left, right)
-                    || !OmrScoreInterpreter.provesBoundedNaturalInk(gray, width, height, hx, hy, gap, left, right)
+            if (!DoubleSharpEvidence.provesBoundedNaturalInk(raw, width, height, hx, hy, gap, left, right)
+                    || !DoubleSharpEvidence.provesBoundedNaturalInk(gray, width, height, hx, hy, gap, left, right)
                     || !sharedOctaveAccidentalShaft(raw, width, height, hx, hy, lx, ly, gap)
                     || !sharedOctaveAccidentalShaft(gray, width, height, hx, hy, lx, ly, gap)) continue;
             marks.put(upper, new PrintedMark(upper, ScoreNoteEvent.ACCIDENTAL_NATURAL));
@@ -1021,7 +1021,7 @@ final class SourceLocalAccidental {
             }
         for (int a = 0; a <= l - left + Math.round(.375f * gap); a++)
             for (int b = r - left - Math.round(.31f * gap); b < w; b++)
-                if (OmrScoreInterpreter.provesNaturalMeterInk(
+                if (AccidentalPitchCenters.provesNaturalMeterInk(
                         glyph, w, h, a, b, y - top, gap, firstLine - top)) return true;
         return false;
     }

@@ -139,7 +139,7 @@ public class ShadedHollowPocketTest {
         for (byte label : a[0]) if (label == 2) count++;
         var head = ctor.newInstance(count, CX - 10, CX + 10, CY - 7, CY + 7, (float) CX, (float) CY);
         var peer = ctor.newInstance(count, CX - 10, CX + 10, CY + 9, CY + 23, (float) CX, (float) CY + 16);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("detectUnbeamedDuration",
+        var method = PrintedNoteValues.class.getDeclaredMethod("detectUnbeamedDuration",
                 byte[].class, byte[].class, int.class, int.class, type, float.class, int.class, List.class);
         method.setAccessible(true);
         assertEquals(2f, (float) method.invoke(null, a[0], a[1], W, H, head, (float) GAP, 0, List.of(head)), 0);

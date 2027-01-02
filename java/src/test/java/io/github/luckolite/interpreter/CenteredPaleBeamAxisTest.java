@@ -35,7 +35,7 @@ public class CenteredPaleBeamAxisTest {
         Object staff = st.newInstance(40f, 104f, 16f);
         if (endpoint) {
             var m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    ScoreMethodLookup.in(BeamCountEvidence.class, FadedBeamEvidence.class).getDeclaredMethod(
                             method,
                             byte[].class,
                             byte[].class,
@@ -48,7 +48,7 @@ public class CenteredPaleBeamAxisTest {
             return m.invoke(null, labels, gray, W, H, head, staff, false);
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ScoreMethodLookup.in(BeamCountEvidence.class, FadedBeamEvidence.class).getDeclaredMethod(
                         method, byte[].class, byte[].class, int.class, int.class, hc, sc);
         m.setAccessible(true);
         return m.invoke(null, labels, gray, W, H, head, staff);

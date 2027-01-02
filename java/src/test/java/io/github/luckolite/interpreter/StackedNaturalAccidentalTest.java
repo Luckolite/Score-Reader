@@ -29,7 +29,7 @@ public final class StackedNaturalAccidentalTest {
         var lowerHead = component.newInstance(185, 87, 104, 137, 151, 95f, 144f);
         var heads = List.of(upperHead, lowerHead);
         var candidates = List.of(candidate.newInstance(upperGlyph, OmrMeasurePostProcessor.CLEF_OR_KEY));
-        var recover = interpreter.getDeclaredMethod("naturalAtStackedHead", byte[].class,
+        var recover = AccidentalRailEvidence.class.getDeclaredMethod("naturalAtStackedHead", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, componentType, componentType,
                 List.class, List.class, float.class);
         recover.setAccessible(true);

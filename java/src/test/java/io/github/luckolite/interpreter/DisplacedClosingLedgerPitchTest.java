@@ -83,7 +83,7 @@ public final class DisplacedClosingLedgerPitchTest {
         ctor.setAccessible(true);
         int y = noteY(step);
         var head = ctor.newInstance(250, X - 10, X + 10, y - 8, y + 8, (float) X, (float) y);
-        var method = host.getDeclaredMethod("displacedClosingLedgerPhase", byte[].class,
+        var method = RegionalPitchFrames.class.getDeclaredMethod("displacedClosingLedgerPhase", byte[].class,
                 byte[].class, int.class, int.class, headClass, float.class, float[].class);
         method.setAccessible(true);
         return (float[]) method.invoke(null, gray, original, W, H, head, 320f, new float[] {trackedBottom, GAP});

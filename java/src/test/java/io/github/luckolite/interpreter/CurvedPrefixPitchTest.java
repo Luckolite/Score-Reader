@@ -31,7 +31,7 @@ public class CurvedPrefixPitchTest {
     }
 
     private float[] phase(int step, int shift, byte[] source) {
-        return OmrScoreInterpreter.curvedPrefixPitch(row, bar, labels, gray, source, W, H, X,
+        return RegionalPitchFrames.curvedPrefixPitch(row, bar, labels, gray, source, W, H, X,
                 B - step * 6, X - 8, X + 8, new float[]{B + shift, GAP});
     }
 

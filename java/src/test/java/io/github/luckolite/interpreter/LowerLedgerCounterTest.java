@@ -39,11 +39,11 @@ public class LowerLedgerCounterTest {
             var full = image(g, 0);
             for (int omitted = 0; omitted <= 4; omitted++) {
                 var other = image(g, omitted);
-                assertEquals(omitted == 0, OmrScoreInterpreter.lowerLedgerCounter(labels, full, other, W, H, X, Y, g));
-                assertEquals(omitted == 0, OmrScoreInterpreter.lowerLedgerCounter(labels, other, full, W, H, X, Y, g));
+                assertEquals(omitted == 0, HollowChordRecovery.lowerLedgerCounter(labels, full, other, W, H, X, Y, g));
+                assertEquals(omitted == 0, HollowChordRecovery.lowerLedgerCounter(labels, other, full, W, H, X, Y, g));
             }
-            assertFalse(OmrScoreInterpreter.lowerLedgerCounter(labels, full, full.clone(), W, H, 1, Y, g));
-            assertFalse(OmrScoreInterpreter.lowerLedgerCounter(new byte[W * H], full, full.clone(), W, H, X, Y, g));
+            assertFalse(HollowChordRecovery.lowerLedgerCounter(labels, full, full.clone(), W, H, 1, Y, g));
+            assertFalse(HollowChordRecovery.lowerLedgerCounter(new byte[W * H], full, full.clone(), W, H, X, Y, g));
         }
     }
 }

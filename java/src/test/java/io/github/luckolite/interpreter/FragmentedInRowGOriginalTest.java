@@ -64,7 +64,7 @@ public class FragmentedInRowGOriginalTest {
                         new ExactComponentMembers.Budget(2L * n + 4096, 4096),
                         new ExactComponentMembers.Budget(128L * n, 128L * n));
         var find =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents",
                         byte[].class,
                         int.class,
@@ -94,7 +94,7 @@ public class FragmentedInRowGOriginalTest {
         Object[] args;
         try {
             apply =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    PrintedClefChanges.class.getDeclaredMethod(
                             "applyPrintedClefs",
                             List.class,
                             List.class,
@@ -119,7 +119,7 @@ public class FragmentedInRowGOriginalTest {
                     };
         } catch (NoSuchMethodException old) {
             apply =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    PrintedClefChanges.class.getDeclaredMethod(
                             "applyPrintedClefs",
                             List.class,
                             List.class,

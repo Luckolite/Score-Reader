@@ -32,7 +32,7 @@ public class CrossCornerHeadTest {
         sc.setAccessible(true);
         Object s = sc.newInstance(118f, 182f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                LedgerSpaceOwnership.class.getDeclaredMethod(
                         "isUnpitchedCrossHead", byte[].class, int.class, int.class, hc, st);
         m.setAccessible(true);
         return (boolean) m.invoke(null, g, W, H, h, s);

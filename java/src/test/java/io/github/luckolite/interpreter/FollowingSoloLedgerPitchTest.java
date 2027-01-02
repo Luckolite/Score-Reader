@@ -87,7 +87,7 @@ public final class FollowingSoloLedgerPitchTest {
         lineSystem.setAccessible(true);
         var upper = lineSystem.newInstance((float) (UPPER - 4 * GAP), (float) UPPER, (float) GAP);
         var lower = lineSystem.newInstance((float) (LOWER - 4 * GAP), (float) LOWER, (float) GAP);
-        var read = host.getDeclaredMethod("followingSoloLedgerStep", byte[].class, byte[].class,
+        var read = PrintedClefChanges.class.getDeclaredMethod("followingSoloLedgerStep", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, head, staff, staff);
         read.setAccessible(true);
         var note = component.newInstance(250, X - 10, X + 10, y - 8, y + 8, (float) X, (float) y);
@@ -104,7 +104,7 @@ public final class FollowingSoloLedgerPitchTest {
         constructor.setAccessible(true);
         var note = constructor.newInstance(250, X - 10, X + 10, Y - 8, Y + 8, (float) X, (float) Y);
         var staff = OmrScoreInterpreter.Staff.class;
-        var find = OmrScoreInterpreter.class.getDeclaredMethod("followingSoloCandidate",
+        var find = PrintedClefChanges.class.getDeclaredMethod("followingSoloCandidate",
                 java.util.List.class, staff, staff, component);
         find.setAccessible(true);
         assertEquals(upper, find.invoke(null, rows, upper, upper, note));
@@ -113,7 +113,7 @@ public final class FollowingSoloLedgerPitchTest {
         var candidate = find.invoke(null, rows, upper, upper, note);
         assertEquals(lower, candidate);
 
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("followingSoloLedgerStep",
+        var proof = PrintedClefChanges.class.getDeclaredMethod("followingSoloLedgerStep",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, component, staff, staff);
         proof.setAccessible(true);
         var gray = page();

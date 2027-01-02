@@ -43,7 +43,7 @@ public final class LongLedgerSystemTieTest {
                 head.newInstance(120, 1109, 1131, 218, 232, 1120f, 225f), (float) GAP);
         var second = detection.newInstance(note(1, 669, nextStep),
                 head.newInstance(120, 349, 371, 662, 676, 360f, 669f), (float) GAP);
-        var proof = type.getDeclaredMethod("hasTieArc", byte[].class, byte[].class,
+        var proof = TieArcEvidence.class.getDeclaredMethod("hasTieArc", byte[].class, byte[].class,
                 int.class, int.class, noteClass, noteClass);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, labels, gray, W, H, first, second);

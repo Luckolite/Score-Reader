@@ -105,7 +105,7 @@ public class WholeClefSlotOriginalTest {
             }
             byte[] saved = gray.clone(), savedLabels = labels.clone();
             var m =
-                    root.getDeclaredMethod(
+                    PrintedClefChanges.class.getDeclaredMethod(
                             "applyPrintedClefs",
                             java.util.List.class,
                             java.util.List.class,

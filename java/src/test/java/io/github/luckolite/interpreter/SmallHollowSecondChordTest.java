@@ -81,7 +81,7 @@ public final class SmallHollowSecondChordTest {
 
     List<?> split() throws Exception {
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StackedHeadSplitting.class.getDeclaredMethod(
                         "splitStackedHeads",
                         byte[].class,
                         byte[].class,
@@ -134,7 +134,7 @@ public final class SmallHollowSecondChordTest {
     int dotRight() throws Exception {
         Object a = component(115, 141, 126, 144), b = component(137, 163, 117, 135);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OpposedStemTips.class.getDeclaredMethod(
                         "halfChordDotAnchor",
                         byte[].class,
                         byte[].class,
@@ -170,7 +170,7 @@ public final class SmallHollowSecondChordTest {
         ctor.setAccessible(true);
         Object note = ctor.newInstance(event, head, 18f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DotRestOwnership.class.getDeclaredMethod(
                         "dotsOutsideRests",
                         List.class,
                         type,

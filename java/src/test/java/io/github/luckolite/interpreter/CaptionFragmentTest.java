@@ -24,7 +24,7 @@ public class CaptionFragmentTest {
     }
 
     private boolean fragment() {
-        return OmrScoreInterpreter.captionFragment(labels, ink, raw, W, H, 30, 30, 10);
+        return FragmentedHeadRecovery.captionFragment(labels, ink, raw, W, H, 30, 30, 10);
     }
 
     @Test public void letterNeedsCaptionInkAndClearRowsOnBothRasters() {

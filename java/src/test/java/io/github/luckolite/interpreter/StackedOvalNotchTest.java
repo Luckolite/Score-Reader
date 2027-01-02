@@ -14,7 +14,7 @@ public class StackedOvalNotchTest {
         var rows = new int[height];
         Arrays.fill(rows, 28);
         rows[30] = dip;
-        OmrScoreInterpreter.mergeShallowMiddleNotch(centers, rows, 30, 100, 20f);
+        StackedHeadSplitting.mergeShallowMiddleNotch(centers, rows, 30, 100, 20f);
         return centers;
     }
 

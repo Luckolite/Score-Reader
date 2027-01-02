@@ -55,7 +55,7 @@ public class WholeLedgerEndingTest {
         var count = staffClass.getDeclaredField("count");
         count.setAccessible(true);
         count.setInt(staff, 2);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("upperWholeOctaveOnLedger",
+        var proof = LedgerHeadRecovery.class.getDeclaredMethod("upperWholeOctaveOnLedger",
                 byte[].class, byte[].class, int.class, int.class, secret, staffClass, staffClass,
                 List.class, List.class);
         proof.setAccessible(true);

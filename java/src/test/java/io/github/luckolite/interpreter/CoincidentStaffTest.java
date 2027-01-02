@@ -21,7 +21,7 @@ public class CoincidentStaffTest {
         printed.printedPhase = true;
         var lower = staff(190, .01f);
         var rows = new ArrayList<>(List.of(upper, printed, staff(62, .01f), lower));
-        OmrScoreInterpreter.mergeCoincidentStaffs(rows, 1000);
+        PrintedStaffDiscovery.mergeCoincidentStaffs(rows, 1000);
         assertEquals(List.of(printed, lower), rows);
     }
 
@@ -38,13 +38,13 @@ public class CoincidentStaffTest {
                 java.util.Arrays.fill(labels, y * 200 + 30, y * 200 + 46, OmrMeasurePostProcessor.SYMBOL);
         for (int y = 119; y < 125; y++)
             java.util.Arrays.fill(labels, y * 200 + 34, y * 200 + 42, OmrMeasurePostProcessor.NOTEHEAD);
-        assertEquals(true, OmrScoreInterpreter.pairedMeterIsland(labels, 200, 180, bar, pair, 38, 122, 34, 41));
+        assertEquals(true, HeaderSymbolCleanup.pairedMeterIsland(labels, 200, 180, bar, pair, 38, 122, 34, 41));
         for (int y = 108; y < 132; y++)
             java.util.Arrays.fill(labels, y * 200 + 42, y * 200 + 44, OmrMeasurePostProcessor.STEM_OR_REST);
-        assertEquals(false, OmrScoreInterpreter.pairedMeterIsland(labels, 200, 180, bar, pair, 38, 122, 34, 41));
+        assertEquals(false, HeaderSymbolCleanup.pairedMeterIsland(labels, 200, 180, bar, pair, 38, 122, 34, 41));
         java.util.Arrays.fill(labels, 24 * 200, 48 * 200, (byte) 0);
         java.util.Arrays.fill(labels, 108 * 200, 132 * 200, OmrMeasurePostProcessor.SYMBOL);
-        assertEquals(false, OmrScoreInterpreter.pairedMeterIsland(labels, 200, 180, bar, pair, 38, 122, 34, 41));
+        assertEquals(false, HeaderSymbolCleanup.pairedMeterIsland(labels, 200, 180, bar, pair, 38, 122, 34, 41));
     }
 
     @Test public void requireBlankMarginsInBothViews() {
@@ -60,7 +60,7 @@ public class CoincidentStaffTest {
     @Test public void distinctRulesCanCrossOrShareLedgerLines() {
         var original = List.of(staff(60, -.01f), staff(61, .01f), staff(73, .01f));
         var rows = new ArrayList<>(original);
-        OmrScoreInterpreter.mergeCoincidentStaffs(rows, 1000);
+        PrintedStaffDiscovery.mergeCoincidentStaffs(rows, 1000);
         assertEquals(original, rows);
     }
 
@@ -69,7 +69,7 @@ public class CoincidentStaffTest {
         var second = staff(60, 0);
         second.pitchGap = 13;
         var rows = new ArrayList<>(List.of(first, second));
-        OmrScoreInterpreter.mergeCoincidentStaffs(rows, 1000);
+        PrintedStaffDiscovery.mergeCoincidentStaffs(rows, 1000);
         assertEquals(2, rows.size());
     }
 
@@ -80,7 +80,7 @@ public class CoincidentStaffTest {
         second.printedPhase = true;
         var other = staff(177, 0);
         var rows = new ArrayList<>(List.of(first, second, other));
-        OmrScoreInterpreter.mergeCoincidentStaffs(rows, 1000);
+        PrintedStaffDiscovery.mergeCoincidentStaffs(rows, 1000);
         assertEquals(List.of(second, other), rows);
     }
 
@@ -89,7 +89,7 @@ public class CoincidentStaffTest {
         var second = staff(65, 0);
         second.pitchBottom = first.pitchBottom;
         var rows = new ArrayList<>(List.of(first, second));
-        OmrScoreInterpreter.mergeCoincidentStaffs(rows, 1000);
+        PrintedStaffDiscovery.mergeCoincidentStaffs(rows, 1000);
         assertEquals(2, rows.size());
     }
 }

@@ -10,7 +10,7 @@ import static org.junit.Assert.*;
 public class ProvedEntranceFrameTest {
     boolean removed(CurvedEntranceStrokeTest.Page page, boolean proved) throws Exception {
         var find =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         find.setAccessible(true);
         var heads =
@@ -32,7 +32,7 @@ public class ProvedEntranceFrameTest {
         gap.setAccessible(true);
         gap.setFloat(staff, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassRailContinuity.class.getDeclaredMethod(
                         "entranceStrokeFragments",
                         byte[].class,
                         int.class,

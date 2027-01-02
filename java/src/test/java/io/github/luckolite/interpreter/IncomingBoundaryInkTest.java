@@ -14,7 +14,7 @@ public final class IncomingBoundaryInkTest {
         var note = IncomingTieGridScenes.note(0, 180, 247 - step * 7, 0, 2, step);
         var event = note.getClass().getDeclaredMethod("event");
         event.setAccessible(true);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("markBoundaryTieEvidence",
+        var proof = FloatingTremoloPairs.class.getDeclaredMethod("markBoundaryTieEvidence",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, int.class);
         proof.setAccessible(true);
         var result = (List<?>) proof.invoke(null, labels, gray, W, H,
@@ -198,7 +198,7 @@ public final class IncomingBoundaryInkTest {
         }
         var attack = IncomingTieGridScenes.make("Component", 550, 300, 329, 92, 116, 314f, 104f);
         pieces.add(attack);
-        var fn = OmrScoreInterpreter.class.getDeclaredMethod("reserveTallMeterTips", List.class,
+        var fn = KeySignatureChanges.class.getDeclaredMethod("reserveTallMeterTips", List.class,
                 List.class, float.class, byte[].class, byte[].class, int.class, int.class,
                 top.getClass(), bottom.getClass());
         fn.setAccessible(true);

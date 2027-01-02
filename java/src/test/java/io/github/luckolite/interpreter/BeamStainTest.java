@@ -18,11 +18,11 @@ public class BeamStainTest {
         Arrays.fill(page, (byte)255);
         block(54,44,12,12,128,OmrMeasurePostProcessor.NOTEHEAD);
         block(49,64,22,7,54,OmrMeasurePostProcessor.SYMBOL);
-        assertFalse(OmrScoreInterpreter.paleMarkOverBeam(labels,page,120,120,60,50,16));
+        assertFalse(RailJunctionHeads.paleMarkOverBeam(labels,page,120,120,60,50,16));
         block(40,64,40,7,54,OmrMeasurePostProcessor.SYMBOL);
-        assertTrue(OmrScoreInterpreter.paleMarkOverBeam(labels,page,120,120,60,50,16));
+        assertTrue(RailJunctionHeads.paleMarkOverBeam(labels,page,120,120,60,50,16));
         block(54,44,12,12,65,OmrMeasurePostProcessor.NOTEHEAD);
-        assertFalse(OmrScoreInterpreter.paleMarkOverBeam(labels,page,120,120,60,50,16));
-        assertFalse(OmrScoreInterpreter.paleMarkOverBeam(labels,page,120,120,2,2,16));
+        assertFalse(RailJunctionHeads.paleMarkOverBeam(labels,page,120,120,60,50,16));
+        assertFalse(RailJunctionHeads.paleMarkOverBeam(labels,page,120,120,2,2,16));
     }
 }

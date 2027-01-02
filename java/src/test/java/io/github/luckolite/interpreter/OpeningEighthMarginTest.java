@@ -133,7 +133,7 @@ public final class OpeningEighthMarginTest {
         }
         var recovered = new java.util.ArrayList<ScoreRestEvent>();
         var rest = new ScoreRestEvent(0, .85f, 46f / H, 20f / H, 0, 1, .5);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs", List.class, List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("dyadRestPairs", List.class, List.class,
                 List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class, java.util.Map.class);
         method.setAccessible(true);
         method.invoke(null, printed, notes, List.of(new MeasureRegion(40f / W, 158f / W, 0, 1)),
@@ -196,7 +196,7 @@ public final class OpeningEighthMarginTest {
         }
         var recovered = new java.util.ArrayList<ScoreRestEvent>();
         var rest = new ScoreRestEvent(0, !aligned ? .93f : first ? .19f : .60f, 52f / H, 20f / H, 0, 1, .5);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs", List.class, List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("dyadRestPairs", List.class, List.class,
                 List.class, List.class, List.class, byte[].class, byte[].class, byte[].class, int.class, int.class, java.util.Map.class);
         method.setAccessible(true);
         byte[] raw = gray.clone();
@@ -274,7 +274,7 @@ public final class OpeningEighthMarginTest {
                     gray[(start + k) * W + x] = 35;
             }
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("singleBeamCore", byte[].class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("singleBeamCore", byte[].class,
                 int.class, int.class, int.class, int.class, float.class, float.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, W, H, left, right, (float) y, y + 6f, (float) spacing);
@@ -305,7 +305,7 @@ public final class OpeningEighthMarginTest {
                 }
             }
             var dot = IncomingTieGridScenes.make("Component", 6, 59, 61, 78, 80, 60f, 79f);
-            var test = OmrScoreInterpreter.class.getDeclaredMethod("attachedRestFoot", byte[].class,
+            var test = AugmentationDotCount.class.getDeclaredMethod("attachedRestFoot", byte[].class,
                     byte[].class, byte[].class, int.class, int.class, dot.getClass(), float.class);
             test.setAccessible(true);
             byte[] raw = gray.clone();
@@ -358,7 +358,7 @@ public final class OpeningEighthMarginTest {
                 new ScoreRestEvent(0, conflict ? .3f : .6f, .5f, .1f, 0, 1, .5));
         if (empty) rests = List.of();
         var repairs = new java.util.IdentityHashMap<Object, Integer>();
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("splitDyadSlots", List.class, List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("splitDyadSlots", List.class, List.class,
                 MeasureRegion.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class, java.util.Map.class);
         method.setAccessible(true);
         method.invoke(null, printed, notes, new MeasureRegion(0, 1, 0, 1), rests, new java.util.ArrayList<>(),

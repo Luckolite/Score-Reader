@@ -38,7 +38,7 @@ public class OpposingDisplacedSecondOnsetTest extends IndependentTieVoiceTest {
                         eventNote(220, 1, false, true, false, 0),
                         eventNote(220 + distance, 2, opposite, printed, true, staff));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DisplacedChordAlignment.class.getDeclaredMethod(
                         "alignDisplacedSeconds", List.class, byte[].class, int.class, int.class);
         m.setAccessible(true);
         var result = (List<?>) m.invoke(null, notes, gray, W, H);

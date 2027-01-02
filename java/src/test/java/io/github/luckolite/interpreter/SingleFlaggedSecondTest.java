@@ -46,7 +46,7 @@ public final class SingleFlaggedSecondTest {
                     X - 11f, Y + 5f);
             var right = IncomingTieGridScenes.make("Component", 310, X + 1, X + 21, Y - 14, Y + 4,
                     X + 11f, Y - 5f);
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("sharedSecondFlag",
+            var method = MergedHeadGroups.class.getDeclaredMethod("sharedSecondFlag",
                     byte[].class, byte[].class, byte[].class, int.class, int.class,
                     head.getClass(), List.class, float.class);
             method.setAccessible(true);

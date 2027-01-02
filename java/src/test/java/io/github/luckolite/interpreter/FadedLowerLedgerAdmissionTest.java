@@ -80,7 +80,7 @@ public class FadedLowerLedgerAdmissionTest {
                 axes[2] + 8f, (float) heads[2]);
         var d = shape("Component", 230, axes[3], axes[3] + 16, heads[3] - 8, heads[3] + 8,
                 axes[3] + 8f, (float) heads[3]);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("fadedLowerLedgerBeamInk",
+        var method = CrossedChordRecovery.class.getDeclaredMethod("fadedLowerLedgerBeamInk",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, owner.getClass(),
                 a.getClass(), a.getClass(), a.getClass(), a.getClass());
         method.setAccessible(true);
@@ -116,7 +116,7 @@ public class FadedLowerLedgerAdmissionTest {
         count.setInt(owner, 2);
         var note = shape("Component", 253, X - 9, X + 9, centerY - 9, centerY + 9,
                 (float) X, (float) centerY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("fadedSecondLowerLedgerStep",
+        var method = CrossedChordRecovery.class.getDeclaredMethod("fadedSecondLowerLedgerStep",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, note.getClass(),
                 owner.getClass(), owner.getClass());
         method.setAccessible(true);

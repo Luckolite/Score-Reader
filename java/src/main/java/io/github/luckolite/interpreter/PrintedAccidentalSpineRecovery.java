@@ -1700,8 +1700,8 @@ final class PrintedAccidentalSpineRecovery {
                 || Math.abs(y - prior.pageY() * height - .5f * gap) > .2f * gap
                 || Math.abs(y - next.pageY() * height - .5f * gap) > .2f * gap) return false;
         int left = Math.round(x - 2.15f * gap), right = Math.round(x - .84f * gap);
-        return OmrScoreInterpreter.provesBoundedSharpInk(normalized, width, height, x, y, gap, left, right)
-                && OmrScoreInterpreter.provesBoundedSharpInk(raw, width, height, x, y, gap, left, right);
+        return PrintedClefChanges.provesBoundedSharpInk(normalized, width, height, x, y, gap, left, right)
+                && PrintedClefChanges.provesBoundedSharpInk(raw, width, height, x, y, gap, left, right);
     }
 
     private static boolean ledgerHead(ScoreNoteEvent n) {
@@ -1906,8 +1906,8 @@ final class PrintedAccidentalSpineRecovery {
                 float spacing = (note.positionInMeasure() - previous.positionInMeasure()) * span;
                 if (spacing < gap * 2.5f || spacing > gap * 3.9f) continue;
                 float x = left + span * note.positionInMeasure(), y = note.pageY() * height;
-                if (OmrScoreInterpreter.printedStoppedHarmonicSharp(source, width, height, x, y, gap)
-                        && OmrScoreInterpreter.printedStoppedHarmonicSharp(normalized, width, height, x, y, gap))
+                if (DoubleSharpEvidence.printedStoppedHarmonicSharp(source, width, height, x, y, gap)
+                        && DoubleSharpEvidence.printedStoppedHarmonicSharp(normalized, width, height, x, y, gap))
                     marks.put(owner, new SourceLocalAccidental.PrintedMark(owner, ScoreNoteEvent.ACCIDENTAL_SHARP));
             }
         }
@@ -1981,9 +1981,9 @@ final class PrintedAccidentalSpineRecovery {
                 var rules = PrintedDirectionStaff.printedRules(ink, width, height, x, hint, gap);
                 if (rules == null || Math.abs(rules[0] - hint) > .24f * gap || Math.abs(rules[1] - gap) > .14f * gap
                         || !CompactTrebleClef.beforeArpeggio(labels, ink, width, height, x, rules[0], rules[1])
-                        || !OmrScoreInterpreter.provesBoundedSharpInk(ink, width, height, x, y, gap,
+                        || !PrintedClefChanges.provesBoundedSharpInk(ink, width, height, x, y, gap,
                                 Math.round(x - 1.85f * gap), Math.round(x - .6f * gap))
-                        || !OmrScoreInterpreter.provesBoundedSharpInk(ink, width, height, x - gap, lowerY, gap,
+                        || !PrintedClefChanges.provesBoundedSharpInk(ink, width, height, x - gap, lowerY, gap,
                                 Math.round(x - 2.85f * gap), Math.round(x - 1.6f * gap))) {
                     proved = false;
                     break;

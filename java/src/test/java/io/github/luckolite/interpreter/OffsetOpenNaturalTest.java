@@ -10,7 +10,7 @@ public class OffsetOpenNaturalTest {
     private final byte[] labels = new byte[96 * 96], gray = new byte[96 * 96];
 
     private boolean owned(byte[] original) {
-        return OmrScoreInterpreter.maskedChordSeam(labels, gray, original, 96, 96,
+        return AccidentalOwnership.maskedChordSeam(labels, gray, original, 96, 96,
                 46, 49, 20, 44, 16);
     }
 

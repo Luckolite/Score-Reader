@@ -52,7 +52,7 @@ public class TypedMetadataRetentionTest {
     @Test
     public void actualGraceHelperPreservesKindAndAllUnchangedFields() throws Exception {
         Method method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "asEngravedGrace", ScoreNoteEvent.class, int.class);
         method.setAccessible(true);
         for (var kind : ScoreNoteEvent.Kind.values()) {

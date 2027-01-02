@@ -42,7 +42,7 @@ public class HeaderCrossbarOwnershipTest {
     }
 
     byte[] normalized() {
-        return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, M);
+        return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, M);
     }
 
     boolean removed() {
@@ -119,6 +119,6 @@ public class HeaderCrossbarOwnershipTest {
     public void normalizationIsIdempotent() {
         page(true, true, true, 0);
         var once = normalized();
-        assertArrayEquals(once, OmrScoreInterpreter.normalizeHeaderSymbols(once, gray, W, H, M));
+        assertArrayEquals(once, HeaderSymbolCleanup.normalizeHeaderSymbols(once, gray, W, H, M));
     }
 }

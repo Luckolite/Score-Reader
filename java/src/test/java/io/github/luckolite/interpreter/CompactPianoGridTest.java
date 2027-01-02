@@ -66,7 +66,7 @@ public final class CompactPianoGridTest {
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(190, 84, 96, 39, 55, 90f, 48f);
-        var step = OmrScoreInterpreter.class.getDeclaredMethod("compactLedgerStep", c,
+        var step = CompactLedgerSteps.class.getDeclaredMethod("compactLedgerStep", c,
                 OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         step.setAccessible(true);
         byte[] ink = new byte[w*h], labels = new byte[w*h];
@@ -89,7 +89,7 @@ public final class CompactPianoGridTest {
         var small = ctor.newInstance(100, 73, 85, 98, 110, 79f, 104f);
         var second = ctor.newInstance(160, 82, 96, 106, 120, 89f, 113f);
         var chord = ctor.newInstance(160, 82, 96, 65, 79, 89f, 72f);
-        var member = OmrScoreInterpreter.class.getDeclaredMethod("displacedLedgerMember",
+        var member = SplitBeamRecovery.class.getDeclaredMethod("displacedLedgerMember",
                 c, OmrScoreInterpreter.Staff.class, List.class);
         member.setAccessible(true);
         assertEquals(true, member.invoke(null, small, staff, List.of(small, second, chord)));

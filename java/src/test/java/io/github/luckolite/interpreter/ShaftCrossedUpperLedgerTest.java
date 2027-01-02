@@ -36,7 +36,7 @@ public class ShaftCrossedUpperLedgerTest {
         var staffConstructor = staff.getDeclaredConstructors()[0];
         staffConstructor.setAccessible(true);
         Object frame = staffConstructor.newInstance(125f, 189f, 16f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod(
+        var proof = CrossedChordRecovery.class.getDeclaredMethod(
                 "shaftCrossedUpperLedgerRules", byte[].class, int.class, int.class, component, staff);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, width, height, head, frame);

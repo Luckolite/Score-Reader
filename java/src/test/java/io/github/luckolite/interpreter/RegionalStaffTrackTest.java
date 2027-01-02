@@ -30,11 +30,11 @@ public final class RegionalStaffTrackTest {
             Page p = fan(180, 10, slope, 0);
             var seed = new RegionalStaffSeeds.Seed(180, 220, 10, slope * 2);
             assertNull(RegionalStaffSeeds.track(p.labels, p.gray, p.width, p.height, seed));
-            var track = OmrScoreInterpreter.regionalPitchTrack(p.labels, p.gray, p.width, p.height, seed);
+            var track = PrintedStaffDiscovery.regionalPitchTrack(p.labels, p.gray, p.width, p.height, seed);
             assertNotNull(track);
             assertEquals(220 - 180 * slope, track.at(80)[0], .8f);
             var shifted = new RegionalStaffSeeds.Seed(170, 210, 10, slope * 2);
-            assertNull(OmrScoreInterpreter.regionalPitchTrack(p.labels, p.gray, p.width, p.height, shifted));
+            assertNull(PrintedStaffDiscovery.regionalPitchTrack(p.labels, p.gray, p.width, p.height, shifted));
         }
     }
 
@@ -44,15 +44,15 @@ public final class RegionalStaffTrackTest {
         var staff = new OmrScoreInterpreter.Staff(180, 220, 10);
         staff.pitchBottom = 215;
         staff.pitchSlope = .02f;
-        var track = OmrScoreInterpreter.verifyDisplacedPitchFrame(
+        var track = PrintedStaffDiscovery.verifyDisplacedPitchFrame(
                 page.labels, page.gray, page.width, page.height, staff);
         assertNotNull(track);
         assertEquals(220, track.at(160)[0], .5f);
         Page shifted = fan(175, 10, .02f, 0);
-        assertNull(OmrScoreInterpreter.verifyDisplacedPitchFrame(
+        assertNull(PrintedStaffDiscovery.verifyDisplacedPitchFrame(
                 shifted.labels, shifted.gray, shifted.width, shifted.height, staff));
         Arrays.fill(page.gray, (byte) 255);
-        assertNull(OmrScoreInterpreter.verifyDisplacedPitchFrame(
+        assertNull(PrintedStaffDiscovery.verifyDisplacedPitchFrame(
                 page.labels, page.gray, page.width, page.height, staff));
     }
 

@@ -86,7 +86,7 @@ public final class JoinedCancellationSharpTest {
         Object upper=component.newInstance(270,149,171,118,135,160f,126f);
         Object natural=component.newInstance(340,99,114,121,166,106.4f,142.8f);
         Object compound=component.newInstance(750,compoundLeft,151,105,151,132.9f,126.1f);
-        Method owns=OmrScoreInterpreter.class.getDeclaredMethod("ownsCancelledSharpInThird",
+        Method owns=StackedAccidentalEvidence.class.getDeclaredMethod("ownsCancelledSharpInThird",
                 byte[].class,int.class,int.class,type,type,type,type,float.class);
         owns.setAccessible(true);
         return (boolean) owns.invoke(null, ink, WIDTH, HEIGHT, lower, upper, natural, compound, GAP);

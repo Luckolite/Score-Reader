@@ -43,7 +43,7 @@ public final class ClippedFlagValueTest extends IndependentTieVoiceTest {
         var notes = List.of(make("DetectedNote", event, clipped, (float) G),
                 make("DetectedNote", principal, next, (float) G));
         var events = new ArrayList<>(List.of(event, principal));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("markGraceHeads",
+        var method = GraceNoteOwnership.class.getDeclaredMethod("markGraceHeads",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, byte[].class);
         method.setAccessible(true);
         method.invoke(null, labels, gray, W, H, notes, events, source);

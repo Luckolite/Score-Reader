@@ -91,7 +91,7 @@ public final class ReturningSlurTipTest {
         var head = component.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         head.setAccessible(true);
-        var reject = OmrScoreInterpreter.class.getDeclaredMethod("returningSlurTips",
+        var reject = LedgerHeadRecovery.class.getDeclaredMethod("returningSlurTips",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class);
         reject.setAccessible(true);
         List<Object> heads = List.of(

@@ -18,7 +18,7 @@ public class InlineSharpCopyCoreTest {
                 b[row * 17 + column] = 1;
             }
         }
-        assertEquals(1, OmrScoreInterpreter.sharpCoreSimilarity(a, b), 0);
+        assertEquals(1, InlineSharpEvidence.sharpCoreSimilarity(a, b), 0);
     }
 
     @Test public void aSharedOuterStrokeCannotCorroborateDifferentCores() {
@@ -30,8 +30,8 @@ public class InlineSharpCopyCoreTest {
             a[row * 17 + 6] = 1;
             b[row * 17 + 9] = 1;
         }
-        assertEquals(0, OmrScoreInterpreter.sharpCoreSimilarity(a, b), 0);
-        assertTrue(OmrScoreInterpreter.sharpCoreSimilarity(a, new float[a.length]) < .86);
+        assertEquals(0, InlineSharpEvidence.sharpCoreSimilarity(a, b), 0);
+        assertTrue(InlineSharpEvidence.sharpCoreSimilarity(a, new float[a.length]) < .86);
     }
 
     @Test
@@ -40,7 +40,7 @@ public class InlineSharpCopyCoreTest {
         var literals = new java.util.ArrayList<Object>();
         var upper = inlineVote(0, 0, headers, literals);
         var lower = inlineVote(1, .2f, headers, literals);
-        var select = OmrScoreInterpreter.class.getDeclaredMethod("retainAlignedInlineSharpOwners",
+        var select = KeySignatureChanges.class.getDeclaredMethod("retainAlignedInlineSharpOwners",
                 java.util.List.class, int.class, java.util.List.class);
         select.setAccessible(true);
         var owned = new java.util.ArrayList<Object>();

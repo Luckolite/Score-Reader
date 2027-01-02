@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 package io.github.luckolite.interpreter;
 
-import static io.github.luckolite.interpreter.OmrScoreInterpreter.median;
-import static io.github.luckolite.interpreter.OmrScoreInterpreter.printedStaffPitch;
+import static io.github.luckolite.interpreter.ScoreGeometry.median;
+import static io.github.luckolite.interpreter.PrintedStaffDiscovery.printedStaffPitch;
 
 import io.github.luckolite.interpreter.OmrScoreInterpreter.Staff;
 import java.util.ArrayList;

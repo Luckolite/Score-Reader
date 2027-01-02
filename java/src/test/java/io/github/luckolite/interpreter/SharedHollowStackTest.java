@@ -42,7 +42,7 @@ public final class SharedHollowStackTest {
         var low = oval(25, 32);
         var leaf = oval(43, 38);
         var c = high.getClass();
-        var mixed = OmrScoreInterpreter.class.getDeclaredMethod("mixedHollows", byte[].class,
+        var mixed = OpposedStemTips.class.getDeclaredMethod("mixedHollows", byte[].class,
                 byte[].class, int.class, int.class, c, c, c, float.class);
         mixed.setAccessible(true);
         Object[] args = {labels, gray, 96, 96, high, low, leaf, 12f};
@@ -58,7 +58,7 @@ public final class SharedHollowStackTest {
         var high = oval(25, 15);
         var low = oval(25, 39);
         var c = high.getClass();
-        var owned = OmrScoreInterpreter.class.getDeclaredMethod("openStackShaft", byte[].class,
+        var owned = OpposedStemTips.class.getDeclaredMethod("openStackShaft", byte[].class,
                 byte[].class, int.class, int.class, c, c, float.class);
         owned.setAccessible(true);
         Object[] args = {labels, gray, 96, 96, high, low, 12f};

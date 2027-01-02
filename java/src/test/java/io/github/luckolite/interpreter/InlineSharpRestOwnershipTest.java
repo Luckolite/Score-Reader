@@ -127,7 +127,7 @@ public class InlineSharpRestOwnershipTest {
         detected.setAccessible(true);
         var note = new ScoreNoteEvent(0, position(HEAD_X), 4, 0, 2,
                 SHARP_Y / (float) HEIGHT, false, 0, 1, ScoreNoteEvent.ACCIDENTAL_SHARP);
-        var owns = interpreter.getDeclaredMethod("printedSharpOwnsSixteenthRest",
+        var owns = InlineSharpEvidence.class.getDeclaredMethod("printedSharpOwnsSixteenthRest",
                 ScoreRestEvent.class, List.class, List.class, byte[].class, byte[].class, byte[].class,
                 int.class, int.class);
         owns.setAccessible(true);

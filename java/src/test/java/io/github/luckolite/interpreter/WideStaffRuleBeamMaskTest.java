@@ -51,12 +51,12 @@ public final class WideStaffRuleBeamMaskTest {
         var constructor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
         var owner = constructor.newInstance(104f, 168f, (float) GAP);
-        var find = interpreter.getDeclaredMethod("findComponents",
+        var find = ComponentExtraction.class.getDeclaredMethod("findComponents",
                 byte[].class, int.class, int.class, byte.class);
         find.setAccessible(true);
         var heads = (List<?>) find.invoke(null, labels, WIDTH, HEIGHT, OmrMeasurePostProcessor.NOTEHEAD);
         assertEquals(7, heads.size());
-        var gate = interpreter.getDeclaredMethod("staffRuleBeamMasks",
+        var gate = BeamMaskEvidence.class.getDeclaredMethod("staffRuleBeamMasks",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, List.class);
         gate.setAccessible(true);
         return ((List<?>) gate.invoke(null, labels, gray, source, WIDTH, HEIGHT, heads, List.of(owner))).size();

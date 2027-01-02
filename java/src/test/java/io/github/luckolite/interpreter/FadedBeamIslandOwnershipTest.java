@@ -46,7 +46,7 @@ public class FadedBeamIslandOwnershipTest {
         cs.setAccessible(true);
         var staff = cs.newInstance(80f, 144f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassRailContinuity.class.getDeclaredMethod(
                         "mergedBeamInteriorHeads",
                         byte[].class,
                         int.class,

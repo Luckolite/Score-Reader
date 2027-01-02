@@ -32,7 +32,7 @@ public class OffsetParallelBeamIslandTest {
         sc.setAccessible(true);
         var line = sc.newInstance(80f, 144f, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalRailEvidence.class.getDeclaredMethod(
                         "offsetParallelBeamIslandHeads",
                         byte[].class,
                         int.class,

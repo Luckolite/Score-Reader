@@ -37,7 +37,7 @@ public class HighBassLedgerSpacingTest {
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(267, X - 10, X + 10, Y - 8, Y + 8, (float) X, (float) Y);
-        var proof = owner.getDeclaredMethod("highBassLedgerStep", byte[].class, byte[].class,
+        var proof = BassLedgerEvidence.class.getDeclaredMethod("highBassLedgerStep", byte[].class, byte[].class,
                 int.class, int.class, component, float.class, float.class);
         proof.setAccessible(true);
         return (int) proof.invoke(null, prepared, original, W, H, head, (float) TOP, (float) GAP);

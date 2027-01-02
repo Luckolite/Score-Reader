@@ -45,7 +45,7 @@ public class HeavyRestBarFragmentTest {
         }
 
         byte[] normalize() {
-            return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, REGIONS);
+            return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, REGIONS);
         }
 
         OmrScoreInterpreter.Analysis analyze() {
@@ -140,7 +140,7 @@ public class HeavyRestBarFragmentTest {
         var p = page(true, true, 230, 12);
         assertSame(
                 p.labels,
-                OmrScoreInterpreter.normalizeHeaderSymbols(p.labels, null, W, H, REGIONS));
+                HeaderSymbolCleanup.normalizeHeaderSymbols(p.labels, null, W, H, REGIONS));
     }
 
     @Test
@@ -152,6 +152,6 @@ public class HeavyRestBarFragmentTest {
         assertEquals(0, normalized[115 * W + 94]);
         assertArrayEquals(
                 normalized,
-                OmrScoreInterpreter.normalizeHeaderSymbols(normalized, p.gray, W, H, REGIONS));
+                HeaderSymbolCleanup.normalizeHeaderSymbols(normalized, p.gray, W, H, REGIONS));
     }
 }

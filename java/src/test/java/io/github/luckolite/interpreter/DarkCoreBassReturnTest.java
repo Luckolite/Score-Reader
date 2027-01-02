@@ -80,7 +80,7 @@ public class DarkCoreBassReturnTest {
                     87, 93, (float) x, 90f), (float) GAP));
         var staffOwners = Array.newInstance(staffClass, notes.size());
         for (int i = 0; i < notes.size(); i++) Array.set(staffOwners, i, staff);
-        var test = outer.getDeclaredMethod("addDarkCoreBassReturns", List.class, List.class,
+        var test = PrintedClefChanges.class.getDeclaredMethod("addDarkCoreBassReturns", List.class, List.class,
                 List.class, staffOwners.getClass(), staffClass, byte[].class, byte[].class,
                 int.class, int.class);
         test.setAccessible(true);

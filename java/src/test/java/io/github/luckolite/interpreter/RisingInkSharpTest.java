@@ -38,10 +38,10 @@ public class RisingInkSharpTest {
     @Test public void risingCutsNeedOriginalAndModelEvidence() {
         sharp(1, 64, 120);
         byte[] raw = page.clone();
-        assertTrue(OmrScoreInterpreter.risingInkSharp(labels, page, raw, W, H, 82, 120, 13));
-        assertFalse(OmrScoreInterpreter.risingInkSharp(new byte[page.length], page, raw, W, H, 82, 120, 13));
+        assertTrue(SplitBeamRecovery.risingInkSharp(labels, page, raw, W, H, 82, 120, 13));
+        assertFalse(SplitBeamRecovery.risingInkSharp(new byte[page.length], page, raw, W, H, 82, 120, 13));
         sharp(-1, 64, 120);
-        assertFalse(OmrScoreInterpreter.risingInkSharp(labels, page, raw, W, H, 82, 120, 13));
-        assertFalse(OmrScoreInterpreter.risingInkSharp(labels, raw, page, W, H, 82, 120, 13));
+        assertFalse(SplitBeamRecovery.risingInkSharp(labels, page, raw, W, H, 82, 120, 13));
+        assertFalse(SplitBeamRecovery.risingInkSharp(labels, raw, page, W, H, 82, 120, 13));
     }
 }

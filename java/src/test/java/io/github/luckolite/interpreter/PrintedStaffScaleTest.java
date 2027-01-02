@@ -132,7 +132,7 @@ public class PrintedStaffScaleTest {
         staffs.add(alias);
         staffs.add(separateCompactStaff);
         var prune =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "removeCompressedOverlappingStaffAliases", List.class, byte[].class, int.class, int.class);
         prune.setAccessible(true);
         prune.invoke(null, staffs, null, 0, 0);

@@ -135,7 +135,7 @@ public class WideSingleBeamTipTest {
         var staff = new OmrScoreInterpreter.Staff(82, 146, 16);
         staff.count = 1;
         var staffs = java.util.List.of(staff);
-        var read = type.getDeclaredMethod("wideSingleBeamTipHeads", byte[].class, byte[].class,
+        var read = BeamJunctionOwnership.class.getDeclaredMethod("wideSingleBeamTipHeads", byte[].class, byte[].class,
                 int.class, int.class, java.util.List.class, java.util.List.class);
         read.setAccessible(true);
         byte[] raw = gray.clone();

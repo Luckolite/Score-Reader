@@ -52,7 +52,7 @@ public final class SustainedDyadTieTest {
 
     private boolean recognized(int upper, byte[] raw) throws Exception {
         var n = nested("DetectedNote");
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("lowerSustainedDyadTie",
+        var m = TieContinuationAnalysis.class.getDeclaredMethod("lowerSustainedDyadTie",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, n, n, n, n);
         m.setAccessible(true);
         return (boolean) m.invoke(null, labels, page, raw, WIDTH, HEIGHT, List.of(),

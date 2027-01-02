@@ -42,7 +42,7 @@ public class ParallelTerminalQuarterRestTest {
                 new SixteenthRestDetector.Staff(206, 278, 18, 1, 2));
         var notes = List.of(new ScoreNoteEvent(0, .48f, 3, 0, 2, .24f, false, 0, 0,
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, ScoreNoteEvent.DURATION_QUARTER));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverParallelTerminalQuarterRests",
+        var method = PrintedReleaseRecovery.class.getDeclaredMethod("recoverParallelTerminalQuarterRests",
                 List.class, List.class, List.class, List.class, byte[].class, byte[].class,
                 byte[].class, int.class, int.class);
         method.setAccessible(true);

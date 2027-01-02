@@ -47,7 +47,7 @@ public class SplitDyadChordTest {
     }
 
     private int check(boolean brokenBeam, boolean brokenShaft) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs", List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("dyadRestPairs", List.class,
                 List.class, List.class, List.class, List.class, byte[].class, byte[].class,
                 byte[].class, int.class, int.class, Map.class);
         method.setAccessible(true);
@@ -100,7 +100,7 @@ public class SplitDyadChordTest {
         var note = new ScoreNoteEvent(0, 115f / W, 5, 0, 1, 64f / H, false, 0, 0, 2, 4f);
         var alias = IncomingTieGridScenes.make("DetectedNote", note,
                 IncomingTieGridScenes.make("Component", 200, 105, 125, 58, 70, 115f, 64f), 12f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("restHasIndependentStem",
+        var method = FlaggedDyadRails.class.getDeclaredMethod("restHasIndependentStem",
                 alias.getClass(), List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var raw = ink.clone();

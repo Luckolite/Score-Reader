@@ -66,7 +66,7 @@ public class PairedContinuationSharpsTest {
         List<?> clefs = List.of(glyph.newInstance(treble, OmrMeasurePostProcessor.CLEF_OR_KEY),
                 glyph.newInstance(bass, OmrMeasurePostProcessor.CLEF_OR_KEY));
         var measure = new MeasureRegion(169f / WIDTH, .94f, .08f, .77f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("recoverOpeningSharpFifths",
+        var proof = KeySignatureChanges.class.getDeclaredMethod("recoverOpeningSharpFifths",
                 byte[].class, byte[].class, int.class, int.class, MeasureRegion.class,
                 List.class, List.class, Map.class);
         proof.setAccessible(true);

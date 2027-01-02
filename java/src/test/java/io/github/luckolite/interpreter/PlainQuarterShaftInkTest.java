@@ -67,7 +67,7 @@ public class PlainQuarterShaftInkTest {
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(210, 51, 71, 67, 81, 61f, 74f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("barePrintedQuarterShaft",
+        var proof = FadedBeamEvidence.class.getDeclaredMethod("barePrintedQuarterShaft",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, type, float.class, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, labels, prepared, original, WIDTH, HEIGHT, head, 14f, 99f);

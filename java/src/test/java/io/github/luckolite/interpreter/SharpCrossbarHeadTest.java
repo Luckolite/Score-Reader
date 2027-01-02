@@ -29,15 +29,15 @@ public final class SharpCrossbarHeadTest {
     private int rejected(JoinedSignatureSharpTest f) throws Exception {
         Class<?> c = OmrScoreInterpreter.class;
         Method staff =
-                c.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         staff.setAccessible(true);
         Method component =
-                c.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         component.setAccessible(true);
         Method reject =
-                c.getDeclaredMethod(
+                OpeningSignatureRuns.class.getDeclaredMethod(
                         "sharpCrossbarHeads",
                         byte[].class,
                         int.class,
@@ -99,7 +99,7 @@ public final class SharpCrossbarHeadTest {
         create.setAccessible(true);
         var fragment = create.newInstance(80, 384, 405, 153, 166, 396f, 160f);
         var sharp = create.newInstance(120, 392, 407, 126, 170, 400f, 148f);
-        var outside = interpreter.getDeclaredMethod(
+        var outside = WrittenAccidentalSelection.class.getDeclaredMethod(
                 "sharpFragmentHasOutsideBody", byte[].class, int.class, component, component,
                 float.class);
         outside.setAccessible(true);
@@ -167,7 +167,7 @@ public final class SharpCrossbarHeadTest {
             choices.put(head, selection.newInstance(
                     ScoreNoteEvent.ACCIDENTAL_SHARP, sharp, head, 1, 1, false));
         }
-        var reject = interpreter.getDeclaredMethod("removeOwnedSharpFragments", List.class,
+        var reject = WrittenAccidentalSelection.class.getDeclaredMethod("removeOwnedSharpFragments", List.class,
                 java.util.IdentityHashMap.class, byte[].class, byte[].class, int.class);
         reject.setAccessible(true);
         reject.invoke(null, notes, choices, page.labels, page.gray, W);
@@ -184,7 +184,7 @@ public final class SharpCrossbarHeadTest {
         make.setAccessible(true);
         Object head = make.newInstance(134, 238, 262, 106, 122, 250f, 114f);
         Object owner = make.newInstance(160, 272, 288, 118, 130, 280f, 124f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("barlineSharpCounter",
+        var method = WrittenAccidentalSelection.class.getDeclaredMethod("barlineSharpCounter",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, c, c, float.class);
         method.setAccessible(true);
         byte[] clean = page.gray.clone();
@@ -246,7 +246,7 @@ public final class SharpCrossbarHeadTest {
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var staffs = List.of(ctor.newInstance(102f, 166f, 16f), ctor.newInstance(280f, 344f, 16f));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedSharpBars", byte[].class, byte[].class,
+        var method = OpeningSignatureRuns.class.getDeclaredMethod("pairedSharpBars", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, List.class, List.class, List.class);
         method.setAccessible(true);
         var result = method.invoke(null, labels, ink, raw, W, H, heads, staffs, List.of(new MeasureRegion(0, 1, 0, 1)));

@@ -22,7 +22,7 @@ public final class WideRestBarCountTest {
 
     static boolean bar(byte[] p) throws Exception {
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OrnamentHeadExclusions.class.getDeclaredMethod(
                         "heavyRestBarAtRow",
                         byte[].class,
                         int.class,

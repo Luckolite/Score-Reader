@@ -12,11 +12,11 @@ public final class PrintedEndpointValueIssuerOriginalTest {
         return new ExactComponentMembers.Budget(256000000, 128L * 1024 * 1024);
     }
 
-    static OmrScoreInterpreter.PrintedValueDecision decision(
+    static PrintedNoteValues.PrintedValueDecision decision(
             TremoloPrintedValueScene.Page p, Object head, List<String> admissions)
             throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedNoteValues.class.getDeclaredMethod(
                         "detectPrintedValue",
                         byte[].class,
                         byte[].class,
@@ -29,7 +29,7 @@ public final class PrintedEndpointValueIssuerOriginalTest {
                         byte[].class);
         m.setAccessible(true);
         var d =
-                (OmrScoreInterpreter.PrintedValueDecision)
+                (PrintedNoteValues.PrintedValueDecision)
                         m.invoke(
                                 null,
                                 p.labels(),
@@ -45,7 +45,7 @@ public final class PrintedEndpointValueIssuerOriginalTest {
                 d.getClass()
                         .getDeclaredMethod("withCallerState", float.class, int.class, List.class);
         caller.setAccessible(true);
-        return (OmrScoreInterpreter.PrintedValueDecision)
+        return (PrintedNoteValues.PrintedValueDecision)
                 caller.invoke(d, d.value(), d.inputBeamCount(), admissions);
     }
 

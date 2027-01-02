@@ -66,7 +66,7 @@ public class SoloFlatSourceOwnershipTest {
         var unresolved = signatureConstructor.newInstance(
                 FLAT_X + 4f, ScoreNoteEvent.ACCIDENTAL_FLAT, Float.NaN);
         var staff = new OmrScoreInterpreter.Staff(STAFF_TOP, STAFF_TOP + 4 * SPACING, SPACING);
-        var check = owner.getDeclaredMethod("unprovedSoloFlat", byte[].class, byte[].class, byte[].class,
+        var check = KeySignatureChanges.class.getDeclaredMethod("unprovedSoloFlat", byte[].class, byte[].class, byte[].class,
                 int.class, int.class, OmrScoreInterpreter.Staff.class, component, signature, Map.class);
         check.setAccessible(true);
         return (boolean) check.invoke(null, labels, prepared, original,

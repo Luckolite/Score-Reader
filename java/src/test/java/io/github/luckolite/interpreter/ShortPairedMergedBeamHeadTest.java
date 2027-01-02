@@ -54,7 +54,7 @@ public class ShortPairedMergedBeamHeadTest {
         sc.setAccessible(true);
         var line = sc.newInstance(110f, 174f, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalRailEvidence.class.getDeclaredMethod(
                         "shortPairedMergedBeamHeads",
                         byte[].class,
                         int.class,

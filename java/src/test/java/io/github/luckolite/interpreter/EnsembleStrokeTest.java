@@ -47,7 +47,7 @@ public final class EnsembleStrokeTest {
         ctor.setAccessible(true);
         var column = (Object[]) java.lang.reflect.Array.newInstance(type, 2);
         column[1] = ctor.newInstance(226, 90, 110, 92, 108, 100f, 100f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("centeredThirdAbove",
+        var method = StemSlashEvidence.class.getDeclaredMethod("centeredThirdAbove",
                 column.getClass(), int.class, float.class);
         method.setAccessible(true);
         column[0] = ctor.newInstance(224, 90, 110, 76, 92, 100f, 84f);

@@ -14,7 +14,7 @@ public class OpeningGraceMeasureTest {
         c.setAccessible(true);
         Object staff = c.newInstance(100f, 164f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CurvedFlagEvidence.class.getDeclaredMethod(
                         "openingGraceMeasure", List.class, float.class, cls, int.class, int.class);
         m.setAccessible(true);
         return (int) m.invoke(null, measures, x, staff, 500, 400);

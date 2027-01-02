@@ -24,13 +24,13 @@ public class CompactStrokeSupportTest {
                     if (Math.hypot((x - 48) / .45, (y - 36) / .36) <= gap)
                         ink[y * W + x] = 0;
             }
-            assertFalse(OmrScoreInterpreter.fullGraceCandidateInk(ink, W, H, 48, 36, gap));
+            assertFalse(LedgerSpaceOwnership.fullGraceCandidateInk(ink, W, H, 48, 36, gap));
             for (int y = 0; y < H; y++)
                 for (int x = 0; x < W; x++)
                     if (Math.hypot((x - 48) / .67, (y - 36) / .54) <= gap)
                         ink[y * W + x] = 0;
-            assertTrue(OmrScoreInterpreter.fullGraceCandidateInk(ink, W, H, 48, 36, gap));
-            assertFalse(OmrScoreInterpreter.fullGraceCandidateInk(ink, W, H, 0, 36, gap));
+            assertTrue(LedgerSpaceOwnership.fullGraceCandidateInk(ink, W, H, 48, 36, gap));
+            assertFalse(LedgerSpaceOwnership.fullGraceCandidateInk(ink, W, H, 0, 36, gap));
         }
     }
 

@@ -37,7 +37,7 @@ public class RuledHollowTopologyTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(200, 25, 40, top, bottom, 32.5f, 21f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                HollowHeadEvidence.class.getDeclaredMethod(
                         "hasOpenCenter",
                         byte[].class,
                         byte[].class,

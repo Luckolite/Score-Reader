@@ -54,7 +54,7 @@ public class UntrackedRuleSlopeBeamTest {
                                     new float[] {0, TOP + 4 * GAP, GAP},
                                     new float[] {W, TOP + 4 * GAP, GAP})));
             Method m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    BeamBandEvidence.class.getDeclaredMethod(
                             "thickNonHeadBandsAtThreshold",
                             byte[].class,
                             byte[].class,

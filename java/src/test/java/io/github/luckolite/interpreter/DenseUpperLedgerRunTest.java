@@ -92,7 +92,7 @@ public class DenseUpperLedgerRunTest {
             var right = constructor.newInstance(205, 147, 163, 18 + PAD, 32 + PAD, 155f, 25f + PAD);
             var staff = new OmrScoreInterpreter.Staff(65 + PAD, BOTTOM + PAD, GAP);
             staff.count = 2;
-            Method proof = OmrScoreInterpreter.class.getDeclaredMethod(
+            Method proof = BassLedgerEvidence.class.getDeclaredMethod(
                     "denseUpperLedgerRun", byte[].class, byte[].class, byte[].class, int.class, int.class,
                     component, OmrScoreInterpreter.Staff.class, OmrScoreInterpreter.Staff.class, List.class);
             proof.setAccessible(true);

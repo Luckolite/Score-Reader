@@ -54,7 +54,7 @@ public class HighSoloLedgerRoundingTest {
         Object oval = component.newInstance(310, 109, 131, 152, 171, 120f, y);
         Object upper = shape.newInstance(16f, 80f, (float) GAP);
         Object lower = shape.newInstance((float) LOWER_TOP, LOWER_TOP + 4f * GAP, (float) GAP);
-        var gate = outer.getDeclaredMethod("roundsToHighSoloStaff", byte[].class, byte[].class,
+        var gate = UpperLedgerChains.class.getDeclaredMethod("roundsToHighSoloStaff", byte[].class, byte[].class,
                 int.class, int.class, head, staff, staff);
         gate.setAccessible(true);
         return (boolean) gate.invoke(null, gray, raw, WIDTH, HEIGHT, oval, upper, lower);

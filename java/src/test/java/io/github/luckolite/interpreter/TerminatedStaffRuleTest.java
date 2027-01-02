@@ -22,14 +22,14 @@ public final class TerminatedStaffRuleTest {
     }
 
     private boolean proves(byte[] a) {
-        return OmrScoreInterpreter.terminatedStaffRule(a,W,W,60,75,56,64,70,82,14);
+        return PrintedTremoloOwnership.terminatedStaffRule(a,W,W,60,75,56,64,70,82,14);
     }
 
     @Test public void aSeamInsideTheClosingRuleCanSplitOneMask() {
         byte[] ink=ruled(5);
         assertTrue(proves(ink));
-        assertTrue(OmrScoreInterpreter.terminatedStaffRule(ink,W,W,60,53,56,64,45,60,13));
-        assertFalse(OmrScoreInterpreter.terminatedStaffRule(ink,W,W,60,53,47,64,45,60,13));
+        assertTrue(PrintedTremoloOwnership.terminatedStaffRule(ink,W,W,60,53,56,64,45,60,13));
+        assertFalse(PrintedTremoloOwnership.terminatedStaffRule(ink,W,W,60,53,47,64,45,60,13));
     }
 
     @Test public void keepThinStemsAndRejectContinuingOrBrokenStaffs() {

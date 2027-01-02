@@ -96,7 +96,7 @@ public class DetachedRisingSlurTest {
         constructor.setAccessible(true);
         var component = constructor.newInstance(145, X - 16, X, headY - 6, headY + 6,
                 X - 7f, (float) headY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("slurOwnsBeamLayer",
+        var method = BeamCountEvidence.class.getDeclaredMethod("slurOwnsBeamLayer",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, head, float.class, int.class, int.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, new byte[W * H], gray, gray.clone(), W, H, component, GAP, 2, 1);
@@ -199,7 +199,7 @@ public class DetachedRisingSlurTest {
         var lower = component.newInstance(210, 112, 129, 118, 130, 120f, 124f);
         var first = new ScoreNoteEvent(0, .7f, 1, 0, 1, 92f/224, false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
         var second = new ScoreNoteEvent(0, .7f, -3, 0, 1, 124f/224, false, 0, 1, ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 0);
-        var method = owner.getDeclaredMethod("downDyadArc", note, note,
+        var method = SingleShaftChords.class.getDeclaredMethod("downDyadArc", note, note,
                 byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, detected.newInstance(first, upper, 16f),

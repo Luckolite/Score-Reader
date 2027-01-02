@@ -43,7 +43,7 @@ public class OpeningQuarterRestPairTest {
         var note = new ScoreNoteEvent(
                 0, .87f, 0, 0, 1, .7f, false, 0, beam, 2, beam == 0 ? 1 : 0, 1)
                 .withStemDirection(1);
-        var recover = OmrScoreInterpreter.class.getDeclaredMethod(
+        var recover = FadedBeamEvidence.class.getDeclaredMethod(
                 "recoverOpeningQuarterRest", byte[].class, int.class, int.class,
                 List.class, List.class, List.class, List.class);
         recover.setAccessible(true);

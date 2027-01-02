@@ -21,7 +21,7 @@ public class PrintedClefFragmentsTest {
         ctor.setAccessible(true);
         var staff = ctor.newInstance(1922f, 1977f, 13.75f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassClefHeaders.class.getDeclaredMethod(
                         "joinTrebleCurl", body.getClass(), List.class, type);
         method.setAccessible(true);
         return method.invoke(null, body, List.of(body, tail), staff);

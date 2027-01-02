@@ -57,7 +57,7 @@ public final class FusedFlatSharpChordTest {
         Object glyph = box.newInstance(585, 30, 64, 47, 92, 47f, 71f);
         Object lower = box.newInstance(320, 68, 89, 69, 87, 79f, 78.5f);
         Object upper = box.newInstance(320, 90, 111, 61, 79, 100f, 69.5f);
-        var method = decoder.getDeclaredMethod("splitFlatSharpAtDisplacedChord",
+        var method = WrittenAccidentalSelection.class.getDeclaredMethod("splitFlatSharpAtDisplacedChord",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class,
                 List.class, component, float.class);
         method.setAccessible(true);

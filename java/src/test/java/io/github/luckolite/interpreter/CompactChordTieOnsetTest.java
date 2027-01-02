@@ -35,7 +35,7 @@ public class CompactChordTieOnsetTest {
 
     private int prior(List<Object> notes) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch", List.class, int.class, int.class);
         m.setAccessible(true);
         return (int) m.invoke(null, notes, notes.size() - 1, 1000);
@@ -112,7 +112,7 @@ public class CompactChordTieOnsetTest {
         var a = note(0, 100, 3, .85f, 10, 1);
         var b = note(0, 110, 0, .883f, 10, 2);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "samePrintedOnset", a.getClass(), a.getClass());
         m.setAccessible(true);
         assertFalse((boolean) m.invoke(null, a, b));

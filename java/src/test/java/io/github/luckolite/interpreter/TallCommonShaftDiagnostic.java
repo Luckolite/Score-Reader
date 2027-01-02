@@ -71,7 +71,7 @@ public final class TallCommonShaftDiagnostic {
 
     List<ScoreNoteEvent> run() throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "reconcileSingleShaftChords",
                         List.class,
                         byte[].class,

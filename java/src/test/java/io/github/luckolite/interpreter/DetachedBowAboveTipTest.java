@@ -21,7 +21,7 @@ public final class DetachedBowAboveTipTest {
     }
 
     private boolean matches() {
-        return OmrScoreInterpreter.detachedBowAboveTip(gray, W, H, new int[]{X, TIP, -1}, 20);
+        return BeamCountEvidence.detachedBowAboveTip(gray, W, H, new int[]{X, TIP, -1}, 20);
     }
 
     @Test public void bareStemBelowShallowBow() {

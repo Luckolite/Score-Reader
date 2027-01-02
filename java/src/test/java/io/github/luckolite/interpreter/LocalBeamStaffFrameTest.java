@@ -48,7 +48,7 @@ public class LocalBeamStaffFrameTest {
 
     Object frame(Object s, float bottom, float gap) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "beamStaffFrame", ST, float[].class, int.class, float.class);
         m.setAccessible(true);
         return m.invoke(null, s, new float[] {bottom, gap}, W, 100f);
@@ -59,7 +59,7 @@ public class LocalBeamStaffFrameTest {
         c.setAccessible(true);
         Object h = c.newInstance(180, 90, 110, 104, 116, 100f, 110f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

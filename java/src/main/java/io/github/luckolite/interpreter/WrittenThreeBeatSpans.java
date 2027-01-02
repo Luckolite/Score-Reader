@@ -951,7 +951,7 @@ final class WrittenThreeBeatSpans {
         var low = opening.get(0);
         var middle = opening.get(1);
         var upper = opening.get(2);
-        if (!OmrScoreInterpreter.openingBassFlagAt(gray, raw, width, height, bassX(middle, region, width),
+        if (!HollowChordRecovery.openingBassFlagAt(gray, raw, width, height, bassX(middle, region, width),
                 low.pageY() * height, middle.pageY() * height, upper.pageY() * height, gap)) return false;
         float eighthX = (region.left() + (region.right() - region.left()) * cadence.eighth().positionInMeasure()) * width;
         if (!RestLedEighthChords.shiftedRestInk(raw, gray, width, height,

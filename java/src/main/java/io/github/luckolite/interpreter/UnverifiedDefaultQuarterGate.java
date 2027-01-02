@@ -47,7 +47,7 @@ final class UnverifiedDefaultQuarterGate {
     static Proof prove(
             ExactComponentMembers.Collector source,
             Object candidate,
-            OmrScoreInterpreter.PrintedValueDecision value,
+            PrintedNoteValues.PrintedValueDecision value,
             List<String> admissions,
             byte[] labels,
             byte[] gray,

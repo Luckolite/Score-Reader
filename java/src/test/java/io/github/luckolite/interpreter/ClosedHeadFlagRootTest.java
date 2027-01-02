@@ -53,7 +53,7 @@ public final class ClosedHeadFlagRootTest {
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object head = constructor.newInstance(260,73,95,43,61,84f,52f);
-        var verify = caller.getDeclaredMethod(
+        var verify = SplitBeamRecovery.class.getDeclaredMethod(
                 "ownsFlagBesideSustainedHead", byte[].class, byte[].class, int.class, int.class,
                 component, float.class, float.class, float.class, int[].class);
         verify.setAccessible(true);

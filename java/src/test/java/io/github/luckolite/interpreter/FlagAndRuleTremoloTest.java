@@ -141,11 +141,11 @@ public final class FlagAndRuleTremoloTest {
         for (int row = y; row < 97; row += g)
             for (int j = -1; j <= 1; j++) Arrays.fill(a,(row+j)*w+x-15,(row+j)*w+x+16,(byte) 30);
         for (int j = y; j <= 126; j++) a[j*w+x-8] = 30;
-        assertTrue(OmrScoreInterpreter.upperRuleStroke(a,w,h,x,y,161,g,81));
-        assertTrue(OmrScoreInterpreter.upperRuleStroke(a,w,h,x,y,161,g,97));
-        assertFalse(OmrScoreInterpreter.upperRuleStroke(a,w,h,x,y,161,g,90));
+        assertTrue(TremoloStrokeEvidence.upperRuleStroke(a,w,h,x,y,161,g,81));
+        assertTrue(TremoloStrokeEvidence.upperRuleStroke(a,w,h,x,y,161,g,97));
+        assertFalse(TremoloStrokeEvidence.upperRuleStroke(a,w,h,x,y,161,g,90));
         for (int j = 80; j <= 82; j++) Arrays.fill(a,j*w+x-15,j*w+x+16,(byte) 240);
         for (int u=-15;u<=15;u++) a[(81-Math.round(.36f*u))*w+x+u]=30;
-        assertFalse(OmrScoreInterpreter.upperRuleStroke(a,w,h,x,y,161,g,81));
+        assertFalse(TremoloStrokeEvidence.upperRuleStroke(a,w,h,x,y,161,g,81));
     }
 }

@@ -28,7 +28,7 @@ public final class DefaultQuarterGuardOriginals {
     }
 
     static Method method(String n, int arity) {
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ComponentExtraction.class.getDeclaredMethods())
             if (m.getName().equals(n) && m.getParameterCount() == arity) {
                 m.setAccessible(true);
                 return m;
@@ -72,7 +72,7 @@ public final class DefaultQuarterGuardOriginals {
                 new Class<?>[] {
                     UnverifiedDefaultQuarterGate.Proof.class,
                     CompleteSlurExplanation.Geometry.class,
-                    OmrScoreInterpreter.PrintedValueDecision.class
+                    PrintedNoteValues.PrintedValueDecision.class
                 })
             for (var ctor : c.getDeclaredConstructors())
                 check(Modifier.isPrivate(ctor.getModifiers()), "authority constructor private");

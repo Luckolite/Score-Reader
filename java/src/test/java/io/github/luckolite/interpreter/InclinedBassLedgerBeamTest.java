@@ -34,7 +34,7 @@ public class InclinedBassLedgerBeamTest {
                 drawBand(gray, labels, width, x, 147, 155);
             if (doubleBeam) drawBand(gray, labels, width, x, 133, 140);
         }
-        var check = OmrScoreInterpreter.class.getDeclaredMethod(
+        var check = OpposedBeamEvidence.class.getDeclaredMethod(
                 "isolatedInclinedSingleRail", byte[].class, byte[].class,
                 int.class, int.class, int[].class, int[].class, float.class);
         check.setAccessible(true);

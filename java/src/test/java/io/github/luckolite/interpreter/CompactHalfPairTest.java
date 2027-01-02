@@ -40,7 +40,7 @@ public final class CompactHalfPairTest {
         }
 
         void apply(boolean reserved) throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("compactOpenSeconds",
+            var method = HollowHeadEvidence.class.getDeclaredMethod("compactOpenSeconds",
                     byte[].class, byte[].class, byte[].class, int.class, int.class,
                     List.class, List.class, Set.class, Map.class, Map.class);
             method.setAccessible(true);
@@ -169,7 +169,7 @@ public final class CompactHalfPairTest {
     }
 
     @Test public void weakRimNeedsIndependentInnerSlitsAndOneStrongOuterRim() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedAperture",
+        var method = HollowHeadEvidence.class.getDeclaredMethod("pairedAperture",
                 byte[].class, byte[].class, int.class, int.class, int.class, float.class);
         method.setAccessible(true);
         byte[] weak = hollowInk(180, 120);

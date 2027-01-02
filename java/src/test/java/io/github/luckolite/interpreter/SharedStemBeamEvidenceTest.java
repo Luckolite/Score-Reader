@@ -53,7 +53,7 @@ public class SharedStemBeamEvidenceTest {
         ctor.setAccessible(true);
         var component = lower.getClass();
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

@@ -36,7 +36,7 @@ public class DottedChordDotOwnershipTest {
         bounds.setAccessible(true);
         var claim = bounds.newInstance(81, 76, 95, 52, 78, 85f, 65f);
         var dot = bounds.newInstance(81, 85, 95, 60, 70, 90f, 65f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("accidentalReusesChordDot",
+        var proof = HollowChordRecovery.class.getDeclaredMethod("accidentalReusesChordDot",
                 byte[].class, int.class, int.class, component, component, int.class, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, W, H, claim, dot, SHAFT, (float) GAP);

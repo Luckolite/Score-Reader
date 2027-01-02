@@ -39,7 +39,7 @@ public class FadedFlatRecoveryTest {
         Object seed = make("Component", 55, 30, 41, 49, 64, 34f, 56f);
         Object candidate = make("AccidentalCandidate", seed, (byte) 3);
         Object head = make("Component", 120, 53, 69, 49, 61, 61f, 55f);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ChordAccidentalEvidence.class.getDeclaredMethods())
             if (m.getName().equals("rawFlatFromBowl")) {
                 m.setAccessible(true);
                 return (boolean) m.invoke(null, gray, W, H, List.of(candidate), head, 16f);
@@ -67,7 +67,7 @@ public class FadedFlatRecoveryTest {
         Object distant = make("AccidentalCandidate",
                 make("Component", 65, 3, 10, 43, 51, 7f, 47f), (byte) 3);
         Object head = make("Component", 120, 60, 75, 42, 52, 68f, 47f);
-        var filter = OmrScoreInterpreter.class.getDeclaredMethod("rawFlatCandidates",
+        var filter = ChordAccidentalEvidence.class.getDeclaredMethod("rawFlatCandidates",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 List.class, head.getClass(), List.class, float.class);
         filter.setAccessible(true);

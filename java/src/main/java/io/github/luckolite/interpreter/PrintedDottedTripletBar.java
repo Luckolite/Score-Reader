@@ -1715,11 +1715,11 @@ final class PrintedDottedTripletBar {
     }
 
     private static boolean neighborStaccatosOwnDot(Raster raster, Head b, Head c, float gap) {
-        if (OmrScoreInterpreter.centerOwnedLowerStaccato(
+        if (DetachedDotEvidence.centerOwnedLowerStaccato(
                 raster.ink, raster.width, raster.height, b.x, b.y, gap, 1.02f, 1.82f, .68)) return true;
         for (var note : List.of(b, c)) {
             if ((note.note.articulations() & NoteArticulation.STACCATO) == 0
-                    || !OmrScoreInterpreter.centerOwnedLowerStaccato(
+                    || !DetachedDotEvidence.centerOwnedLowerStaccato(
                             raster.ink, raster.width, raster.height, note.x, note.y, gap, .94f, 1.65f, .48))
                 return false;
         }
@@ -1749,7 +1749,7 @@ final class PrintedDottedTripletBar {
 
     private static boolean openingStaccatoTriplet(
             Raster raster, StaffPitchTrack track, Head a, Head b, Head c, float gap) {
-        if (!OmrScoreInterpreter.centerOwnedLowerStaccato(
+        if (!DetachedDotEvidence.centerOwnedLowerStaccato(
                 raster.ink, raster.width, raster.height, b.x, b.y, gap, 1.05f, 1.75f, .68)
                 || !missedHook(raster, track, a, b, c, gap)) return false;
         var beam = bridge(raster, track, b, c, gap);

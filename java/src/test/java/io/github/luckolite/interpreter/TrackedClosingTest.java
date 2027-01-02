@@ -68,11 +68,11 @@ public class TrackedClosingTest {
         var prepared = image(true);
         var raw = image(true);
         float[] hint = {166, GAP};
-        var refined = OmrScoreInterpreter.trackedLowerRules(CURVE, prepared, raw, W, H, 652, hint);
+        var refined = RegionalPitchFrames.trackedLowerRules(CURVE, prepared, raw, W, H, 652, hint);
         assertNotNull(refined);
         assertEquals(168, refined[0], 1);
         assertEquals(GAP, refined[1], 1);
         for (int y = 147; y <= 161; y++) Arrays.fill(raw, y * W + 610, y * W + 694, (byte) 255);
-        assertNull(OmrScoreInterpreter.trackedLowerRules(CURVE, prepared, raw, W, H, 652, hint));
+        assertNull(RegionalPitchFrames.trackedLowerRules(CURVE, prepared, raw, W, H, 652, hint));
     }
 }

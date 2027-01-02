@@ -38,7 +38,7 @@ public class CurvedLedgerOwnerTest {
                 labels[y * w + x] = 2;
             }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StaffHeadAssignment.class.getDeclaredMethod(
                         "staffForHead",
                         byte[].class,
                         byte[].class,

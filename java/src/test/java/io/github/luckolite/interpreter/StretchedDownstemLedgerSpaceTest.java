@@ -17,7 +17,7 @@ public class StretchedDownstemLedgerSpaceTest {
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object head = constructor.newInstance(310, 150, 170, 145, 165, 160f, 155f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("downstemFirstLedgerProof",
+        var proof = LedgerShaftOwnership.class.getDeclaredMethod("downstemFirstLedgerProof",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class);
         proof.setAccessible(true);
         byte[] raw = engraving(226, 115);

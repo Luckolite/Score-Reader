@@ -33,7 +33,7 @@ public class InclinedFlagTipHeadTest {
         constructor.setAccessible(true);
         Object staff = constructor.newInstance(71f, 145f, 18.5f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "inclinedFlagTipHeads",
                         byte[].class,
                         int.class,

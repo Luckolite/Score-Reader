@@ -983,7 +983,7 @@ final class WrappedMeasureBoundaries {
                     || staffRules(gray, width, height, staff, x - margin) != 0) continue;
             var frame = staff.at(x);
             int flats =
-                    OmrScoreInterpreter.inheritedFlatHeaderStart(
+                    EnsembleKeySignatures.inheritedFlatHeaderStart(
                             gray,
                             labels,
                             width,
@@ -1035,7 +1035,7 @@ final class WrappedMeasureBoundaries {
                     || staffRules(gray, width, height, staff, x - margin) != 0) continue;
             var frame = staff.at(x);
             int signature =
-                    OmrScoreInterpreter.inheritedSharpHeaderStart(
+                    EnsembleKeySignatures.inheritedSharpHeaderStart(
                             gray,
                             labels,
                             width,

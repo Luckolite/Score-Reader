@@ -33,7 +33,7 @@ public class ShortBlurredRuleTest {
         c.setAccessible(true);
         var staff = c.newInstance(30f, 94f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,

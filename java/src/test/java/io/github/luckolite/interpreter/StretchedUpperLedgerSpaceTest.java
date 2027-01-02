@@ -40,7 +40,7 @@ public class StretchedUpperLedgerSpaceTest {
                 int.class, int.class, float.class, float.class);
         create.setAccessible(true);
         var head = create.newInstance(310, X - 11, X + 11, Y - 11, Y + 11, (float) X, (float) Y);
-        var method = owner.getDeclaredMethod("pairedStretchedUpperLedgerSpace", byte[].class, byte[].class,
+        var method = LedgerShaftOwnership.class.getDeclaredMethod("pairedStretchedUpperLedgerSpace", byte[].class, byte[].class,
                 int.class, int.class, component, float.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, prepared, source, WIDTH, HEIGHT, head, (float) BOTTOM, (float) GAP);

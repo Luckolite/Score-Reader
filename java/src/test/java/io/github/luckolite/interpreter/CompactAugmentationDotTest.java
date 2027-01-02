@@ -47,7 +47,7 @@ public class CompactAugmentationDotTest {
                             50f * scale,
                             60f * scale);
             var method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    AugmentationDotCount.class.getDeclaredMethod(
                             "countAugmentationDots",
                             List.class,
                             type,
@@ -156,7 +156,7 @@ public class CompactAugmentationDotTest {
         var type = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
-        var reject = OmrScoreInterpreter.class.getDeclaredMethod("correctedDotSpeck",
+        var reject = AugmentationDotCount.class.getDeclaredMethod("correctedDotSpeck",
                 byte[].class, byte[].class, int.class, int.class, type, float.class);
         reject.setAccessible(true);
         var speck = ctor.newInstance(1, 10, 10, 10, 10, 10f, 10f);

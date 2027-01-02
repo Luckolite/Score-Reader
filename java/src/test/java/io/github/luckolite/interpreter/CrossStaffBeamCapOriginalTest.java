@@ -52,7 +52,7 @@ public class CrossStaffBeamCapOriginalTest {
     static boolean rejected(Page p, boolean sameSystem) throws Exception {
         var c = OmrScoreInterpreter.class;
         var components =
-                c.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var heads = (List<?>) components.invoke(null, p.l, W, H, (byte) 2);
@@ -70,7 +70,7 @@ public class CrossStaffBeamCapOriginalTest {
         index.setInt(upper, 0);
         index.setInt(lower, sameSystem ? 1 : 0);
         var m =
-                c.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "beamJunctionHeads",
                         byte[].class,
                         byte[].class,

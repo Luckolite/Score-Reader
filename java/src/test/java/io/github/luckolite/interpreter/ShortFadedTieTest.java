@@ -62,7 +62,7 @@ public class ShortFadedTieTest {
 
     static boolean detect(byte[] gray, float[] c) throws Exception {
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasPrintedTieArc",
                         byte[].class,
                         byte[].class,

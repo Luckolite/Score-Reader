@@ -36,7 +36,7 @@ public class AntialiasedBeamRuleWitnessTest {
     private int bands() throws Exception {
         var s = staff();
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,
@@ -53,7 +53,7 @@ public class AntialiasedBeamRuleWitnessTest {
     private boolean finite() throws Exception {
         var s = staff();
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamBandEvidence.class.getDeclaredMethod(
                         "finiteBeamOverRule",
                         byte[].class,
                         int.class,

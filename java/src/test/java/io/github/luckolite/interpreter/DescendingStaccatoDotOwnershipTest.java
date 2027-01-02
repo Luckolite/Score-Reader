@@ -70,7 +70,7 @@ public class DescendingStaccatoDotOwnershipTest {
         int dotX = useTrueDot ? 81 : 95, dotY = useTrueDot ? 59 : 55;
         var dot = ctor.newInstance(29, dotX - 3, dotX + 3, dotY - 3, dotY + 3,
                 (float) dotX, (float) dotY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("followingDetachedStaccatoInDoubleBeams",
+        var method = AugmentationDotCount.class.getDeclaredMethod("followingDetachedStaccatoInDoubleBeams",
                 byte[].class, int.class, int.class, component, component, List.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, WIDTH, HEIGHT, neighbors.get(1), dot, neighbors, STAFF_GAP);
@@ -106,7 +106,7 @@ public class DescendingStaccatoDotOwnershipTest {
         ctor.setAccessible(true);
         var current = ctor.newInstance(280, 48, 70, 50, 66, 59f, 58f);
         var next = ctor.newInstance(280, 88, 110, 58, 74, 99f, 66f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("countAugmentationDots",
+        var method = AugmentationDotCount.class.getDeclaredMethod("countAugmentationDots",
                 List.class, component, float.class, byte[].class, int.class, int.class,
                 boolean.class, List.class, List.class);
         method.setAccessible(true);
@@ -164,7 +164,7 @@ public class DescendingStaccatoDotOwnershipTest {
         if (firstMark) oval(gray, 41, 46, 3, 3);
         if (lastMark) oval(gray, 109, 46, 3, 3);
         oval(gray, augmentation ? 61 : 74, 55, 3, 3);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("countAugmentationDots",
+        var method = AugmentationDotCount.class.getDeclaredMethod("countAugmentationDots",
                 List.class, component, float.class, byte[].class, int.class, int.class,
                 boolean.class, List.class, List.class);
         method.setAccessible(true);
@@ -196,7 +196,7 @@ public class DescendingStaccatoDotOwnershipTest {
             if (x == cx + dx || ledgers) rectangle(gray, x - 2, y - 28, x + 17, y - 25);
             if (x == cx + dx || body) oval(gray, x + 7, y - 44, 10, 7);
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("countAugmentationDots",
+        var method = AugmentationDotCount.class.getDeclaredMethod("countAugmentationDots",
                 List.class, component, float.class, byte[].class, int.class, int.class, boolean.class);
         method.setAccessible(true);
         return (int) method.invoke(null, List.of(), head, 16f, gray, WIDTH, HEIGHT, true);
@@ -230,7 +230,7 @@ public class DescendingStaccatoDotOwnershipTest {
         oval(gray, augmentation ? 94 : 106, 63, 3, 3);
         int dx = augmentation ? 94 : 106;
         Object mark = ctor.newInstance(29, dx - 3, dx + 3, 60, 66, (float) dx, 63f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("descendingMiddleStaccato",
+        var method = AugmentationDotCount.class.getDeclaredMethod("descendingMiddleStaccato",
                 byte[].class, int.class, int.class, component, component, List.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, WIDTH, HEIGHT, neighbors.get(1),

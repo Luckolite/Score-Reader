@@ -25,7 +25,7 @@ public class CompactGraceNaturalOwnershipTest {
         component = shape.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
         component.setAccessible(true);
-        borrowedFlag = owner.getDeclaredMethod("naturalOnPreviousFlag", byte[].class,
+        borrowedFlag = AccidentalOwnership.class.getDeclaredMethod("naturalOnPreviousFlag", byte[].class,
                 byte[].class, int.class, int.class, shape, shape, List.class, float.class);
         borrowedFlag.setAccessible(true);
     }

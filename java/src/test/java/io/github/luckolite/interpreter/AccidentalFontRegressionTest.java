@@ -16,7 +16,7 @@ public class AccidentalFontRegressionTest {
     }
 
     private Object call(String name, Object... args) throws Exception {
-        for (var method : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var method : ScoreMethodLookup.in(AccidentalPitchCenters.class, AccidentalRailEvidence.class, ChordAccidentalEvidence.class, LedgerLineEvidence.class).getDeclaredMethods())
             if (method.getName().equals(name) && method.getParameterCount() == args.length) {
                 method.setAccessible(true);
                 return method.invoke(null, args);
@@ -322,18 +322,18 @@ public class AccidentalFontRegressionTest {
         byte[] ink = new byte[w * h];
         Arrays.fill(ink, (byte) 255);
         for (int y = 38; y <= 46; y++) Arrays.fill(ink, y * w + 51, y * w + 59, (byte) 0);
-        assertFalse(OmrScoreInterpreter.raisedRestHook(ink, w, h, 60, 50, 20));
+        assertFalse(LedgerLineEvidence.raisedRestHook(ink, w, h, 60, 50, 20));
         for (int x = 55; x <= 72; x++) {
             int y = 48 - Math.max(0, x - 63) * 3 / 4;
             for (int i = 0; i < 3; i++) ink[(y - i) * w + x] = 0;
         }
-        assertFalse(OmrScoreInterpreter.raisedRestHook(ink, w, h, 60, 50, 20));
+        assertFalse(LedgerLineEvidence.raisedRestHook(ink, w, h, 60, 50, 20));
         for (int y = 41; y <= 61; y++) {
             int x = 72 - (y - 41) * 2 / 5;
             Arrays.fill(ink, y * w + x - 1, y * w + x + 2, (byte) 0);
         }
-        assertTrue(OmrScoreInterpreter.raisedRestHook(ink, w, h, 60, 50, 20));
-        assertFalse(OmrScoreInterpreter.raisedRestHook(ink, w, h, 119, 50, 20));
+        assertTrue(LedgerLineEvidence.raisedRestHook(ink, w, h, 60, 50, 20));
+        assertFalse(LedgerLineEvidence.raisedRestHook(ink, w, h, 119, 50, 20));
     }
     @Test
     public void lowerVoiceMayMoveUnderAnUpperTieButCannotProveIt() throws Exception {

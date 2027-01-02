@@ -132,7 +132,7 @@ public class StaffPitchTrackTest {
         hc.setAccessible(true);
         Object head = hc.newInstance(200, 170, 190, 49, 63, 180f, 56f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,
@@ -274,28 +274,28 @@ public class StaffPitchTrackTest {
                 new ScoreNoteEvent(0,.5625f,6,2,3,.45f,false,0,0,0,1));
         var bars = java.util.List.of(new MeasureRegion(0,1,0,1));
         var rows = java.util.List.of(new SixteenthRestDetector.Staff(78,126,12,2,3));
-        var yes = OmrScoreInterpreter.terminalBassReturns(notes, rests, bars, rows, flag, flag.clone(), 320, 200);
+        var yes = PairedPulseEvidence.terminalBassReturns(notes, rests, bars, rows, flag, flag.clone(), 320, 200);
         assertEquals(1, yes.notes().get(1).beamCount());
         assertEquals(.5, yes.notes().get(1).followingRestBeats(), .001);
         assertSame(rests, yes.rests());
         var split = java.util.List.of(notes.get(0), notes.get(1).withBeamAndStem(2, -1, 0));
-        var repaired = OmrScoreInterpreter.terminalBassReturns(split, rests, bars, rows,
+        var repaired = PairedPulseEvidence.terminalBassReturns(split, rests, bars, rows,
                 flag, flag.clone(), 320, 200);
         assertEquals(1, repaired.notes().get(1).beamCount());
-        assertSame(split, OmrScoreInterpreter.terminalBassReturns(split, java.util.List.of(), bars, rows,
+        assertSame(split, PairedPulseEvidence.terminalBassReturns(split, java.util.List.of(), bars, rows,
                 flag, flag.clone(), 320, 200).notes());
         byte[] plain = flag.clone();
         for (int y=6; y<22; y++) {
             int p=(90+y)*320+180;
             Arrays.fill(plain,p+4,p+7,(byte)228);
         }
-        assertSame(notes, OmrScoreInterpreter.terminalBassReturns(notes, rests, bars, rows,
+        assertSame(notes, PairedPulseEvidence.terminalBassReturns(notes, rests, bars, rows,
                 flag, plain, 320, 200).notes());
-        assertSame(notes, OmrScoreInterpreter.terminalBassReturns(notes, java.util.List.of(), bars, rows,
+        assertSame(notes, PairedPulseEvidence.terminalBassReturns(notes, java.util.List.of(), bars, rows,
                 flag, flag.clone(), 320, 200).notes());
         var chord = new java.util.ArrayList<>(notes);
         chord.add(new ScoreNoteEvent(0,.5625f,8,2,3,.39f,false,0,0,0,1));
-        assertSame(chord, OmrScoreInterpreter.terminalBassReturns(chord, rests, bars, rows,
+        assertSame(chord, PairedPulseEvidence.terminalBassReturns(chord, rests, bars, rows,
                 flag, flag.clone(), 320, 200).notes());
     }
 

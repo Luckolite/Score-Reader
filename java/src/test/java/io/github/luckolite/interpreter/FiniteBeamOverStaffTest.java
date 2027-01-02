@@ -29,7 +29,7 @@ public class FiniteBeamOverStaffTest {
         var sc = st.getDeclaredConstructor(float.class, float.class, float.class);
         sc.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,

@@ -21,7 +21,7 @@ final class WrappedTripletDotOwnership {
                 || nextX - core.x() > gap * 2.15f
                 || core.y() - nextY < gap * .80f
                 || core.y() - nextY > gap * 1.55f
-                || !OmrScoreInterpreter.printedSharpBeforeDyad(
+                || !DoubleSharpEvidence.printedSharpBeforeDyad(
                         gray, width, height, core.x(), nextX, nextY, gap)) return false;
         int label = labels[core.y() * width + core.x()] & 255;
         if (label == OmrMeasurePostProcessor.CLEF_OR_KEY) return true;
@@ -59,7 +59,7 @@ final class WrappedTripletDotOwnership {
         for (int x = left; x <= right; x++) {
             if (labels[offset + x] == OmrMeasurePostProcessor.CLEF_OR_KEY
                     && (gray[offset + x] & 255) < 150
-                    && OmrScoreInterpreter.printedSharpBeforeDyad(
+                    && DoubleSharpEvidence.printedSharpBeforeDyad(
                             gray, width, height, x, nextX, nextY, gap)) return true;
         }
         return false;
@@ -123,7 +123,7 @@ final class WrappedTripletDotOwnership {
             if (!containsCore) continue;
             java.util.Arrays.fill(semantic, (byte) 255);
             for (int i = 0; i < glyph.size(); i++) semantic[glyph.pixel(i)] = 0;
-            return OmrScoreInterpreter.provesNaturalMeterInk(
+            return AccidentalPitchCenters.provesNaturalMeterInk(
                     semantic, w, h, glyph.left, glyph.right, nextY - top, gap, h + 1);
         }
         return false;

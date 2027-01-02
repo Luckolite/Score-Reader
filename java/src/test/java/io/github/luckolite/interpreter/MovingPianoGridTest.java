@@ -69,7 +69,7 @@ public final class MovingPianoGridTest {
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(55, 55, 65, 95, 105, 60f, 100f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("diagonalRailEnd", c,
+        var method = ChordBeamSupport.class.getDeclaredMethod("diagonalRailEnd", c,
                 byte[].class, byte[].class, int.class, int.class, float.class);
         method.setAccessible(true);
         byte[] ink = new byte[w*h], labels = new byte[w*h];

@@ -25,7 +25,7 @@ public class NearStaffLedgerChainTest {
         st.setAccessible(true);
         Object upper = st.newInstance(50f, 114f, 16f), lower = st.newInstance(174f, 238f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                UpperLedgerChains.class.getDeclaredMethod(
                         "printedLedgerOwner",
                         byte[].class,
                         int.class,
@@ -68,7 +68,7 @@ public class NearStaffLedgerChainTest {
         st.setAccessible(true);
         Object upper = st.newInstance(0f, 64f, 16f), lower = st.newInstance(160f, 224f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                UpperLedgerChains.class.getDeclaredMethod(
                         "printedLedgerOwner",
                         byte[].class,
                         int.class,

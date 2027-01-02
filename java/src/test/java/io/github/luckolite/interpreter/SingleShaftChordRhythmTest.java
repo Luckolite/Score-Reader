@@ -92,7 +92,7 @@ public class SingleShaftChordRhythmTest {
 
     List<ScoreNoteEvent> run() throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "reconcileSingleShaftChords",
                         List.class,
                         byte[].class,
@@ -264,7 +264,7 @@ public class SingleShaftChordRhythmTest {
                     .withBeamAndStem(i, -1, 1f-i).withArticulations(i == 0 ? NoteArticulation.STACCATO : 0);
             row.add(note.newInstance(e, oval, gap));
         }
-        var m = root.getDeclaredMethod("reconcileSingleShaftChords", List.class, byte[].class,
+        var m = SingleShaftChords.class.getDeclaredMethod("reconcileSingleShaftChords", List.class, byte[].class,
                 byte[].class, byte[].class, int.class, int.class);
         m.setAccessible(true);
         var result = new ArrayList<ScoreNoteEvent>();

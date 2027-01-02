@@ -102,7 +102,7 @@ public class FaintStraightStaffTest {
         for (int y = 90; y < 150; y++)
             for (int x = 920; x < 1010; x++) image[1][y * WIDTH + x] = (byte) 245;
         var find =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs",
                         byte[].class,
                         byte[].class,
@@ -126,7 +126,7 @@ public class FaintStraightStaffTest {
         constructor.setAccessible(true);
         Object head = constructor.newInstance(80, 959, 971, 77, 83, 965f, 80f);
         var local =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

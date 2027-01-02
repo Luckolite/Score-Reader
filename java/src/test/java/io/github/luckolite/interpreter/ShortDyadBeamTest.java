@@ -38,7 +38,7 @@ public class ShortDyadBeamTest {
                         12f));
             }
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("singleDyadRail", List.class, List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("singleDyadRail", List.class, List.class,
                 byte[].class, byte[].class, int.class, int.class, boolean.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, printed, notes, gray, raw, W, H, false);
@@ -75,7 +75,7 @@ public class ShortDyadBeamTest {
         var rests = new ArrayList<ScoreRestEvent>();
         if (opening) rests.add(new ScoreRestEvent(0,.1f,.5f,.12f,0,1,.5));
         rests.add(new ScoreRestEvent(0,.4f,.5f,.12f,0,1,.5));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs",
+        var method = FlaggedDyadRails.class.getDeclaredMethod("dyadRestPairs",
                 List.class, List.class, List.class, List.class, List.class, byte[].class,
                 byte[].class, byte[].class, int.class, int.class, Map.class);
         method.setAccessible(true);
@@ -114,7 +114,7 @@ public class ShortDyadBeamTest {
     }
 
     @Test public void ownedSixteenthBetweenRepeatedAttacksBreaksOnlyOneUnopposedLine() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("clearTiesAcrossSharedRests",
+        var method = TieContinuationAnalysis.class.getDeclaredMethod("clearTiesAcrossSharedRests",
                 List.class, List.class);
         method.setAccessible(true);
         var a = new ScoreNoteEvent(0, .08f, 5, 1, 2, .5f, false, 0, 2)
@@ -131,7 +131,7 @@ public class ShortDyadBeamTest {
     }
 
     @Test public void literalInterruptionRequiresBothSlotsAndOneVoice() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("clearTiesAcrossSharedRests",
+        var method = TieContinuationAnalysis.class.getDeclaredMethod("clearTiesAcrossSharedRests",
                 List.class, List.class);
         method.setAccessible(true);
         var a = new ScoreNoteEvent(0, .3f, 3, 0, 1, .4f, false, 0, 1, 2, 0f)
@@ -148,7 +148,7 @@ public class ShortDyadBeamTest {
     }
 
     @Test public void provedPairsUseTheClockWindowEvenInSparseBars() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("alignDyadColumns", List.class);
+        var method = FlaggedDyadRails.class.getDeclaredMethod("alignDyadColumns", List.class);
         method.setAccessible(true);
         var n = new ScoreNoteEvent(0, .3f, 3, 0, 1, .4f, false, 0, 1, 2, 0f);
         var notes = new ArrayList<>(List.of(n, n.withPositionInMeasure(.316f),
@@ -193,7 +193,7 @@ public class ShortDyadBeamTest {
         }
         var recovered = new ArrayList<ScoreRestEvent>();
         var original = List.copyOf(notes);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("dyadRestPairs", List.class, List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("dyadRestPairs", List.class, List.class,
                 List.class, List.class, List.class, byte[].class, byte[].class, byte[].class,
                 int.class, int.class, Map.class);
         method.setAccessible(true);
@@ -238,7 +238,7 @@ public class ShortDyadBeamTest {
                         12f));
             }
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("splitDyadLevel", List.class, List.class,
+        var method = FlaggedDyadRests.class.getDeclaredMethod("splitDyadLevel", List.class, List.class,
                 int.class, int.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var ink = scene(true, false);
@@ -261,19 +261,19 @@ public class ShortDyadBeamTest {
 
     @Test public void onlyOneLowerConflictCanBorrowAnIndependentlyProvedRail() {
         var notes = flaggedTriplet();
-        assertTrue(OmrScoreInterpreter.loneLowerFlag(notes));
+        assertTrue(FlaggedDyadRails.loneLowerFlag(notes));
         notes.set(0, notes.get(0).withStemDirection(-1));
-        assertFalse(OmrScoreInterpreter.loneLowerFlag(notes));
+        assertFalse(FlaggedDyadRails.loneLowerFlag(notes));
         notes = flaggedTriplet();
         notes.set(1, notes.get(1).withBeamCount(2));
-        assertFalse(OmrScoreInterpreter.loneLowerFlag(notes));
+        assertFalse(FlaggedDyadRails.loneLowerFlag(notes));
         notes = flaggedTriplet();
         notes.set(3, notes.get(3).withLeadingRest(.25f));
-        assertFalse(OmrScoreInterpreter.loneLowerFlag(notes));
+        assertFalse(FlaggedDyadRails.loneLowerFlag(notes));
         notes = flaggedTriplet();
         notes.set(2, notes.get(2).withBeamCount(3));
         notes.set(3, notes.get(3).withBeamCount(1));
-        assertFalse(OmrScoreInterpreter.loneLowerFlag(notes));
+        assertFalse(FlaggedDyadRails.loneLowerFlag(notes));
     }
 
     private static boolean provisional(byte[] gray, byte[] raw) throws Exception {
@@ -284,7 +284,7 @@ public class ShortDyadBeamTest {
             printed.add(IncomingTieGridScenes.make("DetectedNote", n,
                     IncomingTieGridScenes.make("Component", 120, x-7,x+7,y-4,y+4,(float)x,(float)y), 12f));
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("verifyDyadRail", List.class, List.class,
+        var method = FlaggedDyadRails.class.getDeclaredMethod("verifyDyadRail", List.class, List.class,
                 byte[].class, byte[].class, int.class, int.class, boolean.class, boolean.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, printed, notes, gray, raw, W, H, false, true);

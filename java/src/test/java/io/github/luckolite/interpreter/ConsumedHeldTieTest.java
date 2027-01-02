@@ -34,7 +34,7 @@ public class ConsumedHeldTieTest {
         notes.add(note(240, 2, .6f, false));
         notes.add(note(300, 0, .8f, false));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch", List.class, int.class, int.class);
         m.setAccessible(true);
         return (int) m.invoke(null, notes, notes.size() - 1, 1000);

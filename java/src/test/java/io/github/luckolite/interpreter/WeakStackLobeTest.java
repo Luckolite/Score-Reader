@@ -18,11 +18,11 @@ public class WeakStackLobeTest {
 
     @Test public void narrowerThirdOvalCanStillCompleteATriad() {
         var centers = new ArrayList<>(List.of(90f,110f));
-        OmrScoreInterpreter.recoverWeakStackLobe(centers,contour(),25,80,20);
+        StackedHeadSplitting.recoverWeakStackLobe(centers,contour(),25,80,20);
         assertEquals(List.of(90f,110f),centers);
         var rows=contour();
         Arrays.fill(rows,46,55,21);
-        OmrScoreInterpreter.recoverWeakStackLobe(centers,rows,25,80,20);
+        StackedHeadSplitting.recoverWeakStackLobe(centers,rows,25,80,20);
         assertEquals(List.of(90f,110f,130f),centers);
     }
 
@@ -31,7 +31,7 @@ public class WeakStackLobeTest {
         var rows=contour();
         rows[10]=20;
         Arrays.fill(rows,46,55,21);
-        OmrScoreInterpreter.recoverWeakStackLobe(centers,rows,25,80,20);
+        StackedHeadSplitting.recoverWeakStackLobe(centers,rows,25,80,20);
         assertEquals(List.of(90f,110f,130f),centers);
     }
 
@@ -40,12 +40,12 @@ public class WeakStackLobeTest {
         var rows=contour();
         Arrays.fill(rows,46,55,21);
         Arrays.fill(rows,36,46,19);
-        OmrScoreInterpreter.recoverWeakStackLobe(centers,rows,25,80,20);
+        StackedHeadSplitting.recoverWeakStackLobe(centers,rows,25,80,20);
         assertEquals(List.of(90f,110f),centers);
         rows=contour();
         Arrays.fill(rows,49,60,16);
         Arrays.fill(rows,55,60,21);
-        OmrScoreInterpreter.recoverWeakStackLobe(centers,rows,25,80,20);
+        StackedHeadSplitting.recoverWeakStackLobe(centers,rows,25,80,20);
         assertEquals(List.of(90f,110f),centers);
     }
 }

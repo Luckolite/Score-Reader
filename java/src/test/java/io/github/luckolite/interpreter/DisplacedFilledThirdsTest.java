@@ -12,7 +12,7 @@ public class DisplacedFilledThirdsTest {
         var staffConstructor = raster.staff().getClass().getDeclaredConstructor(float.class, float.class, float.class);
         staffConstructor.setAccessible(true);
         var staff = staffConstructor.newInstance(141f, 213f, 18f);
-        var splitter = OmrScoreInterpreter.class.getDeclaredMethod(
+        var splitter = StackedHeadSplitting.class.getDeclaredMethod(
                 "splitDisplacedFilledThirds", byte[].class, byte[].class, int.class, int.class,
                 component.getClass(), staff.getClass());
         splitter.setAccessible(true);
@@ -29,7 +29,7 @@ public class DisplacedFilledThirdsTest {
         var count = staff.getClass().getDeclaredField("count");
         count.setAccessible(true);
         count.setInt(staff, 2);
-        var splitter = OmrScoreInterpreter.class.getDeclaredMethod(
+        var splitter = StackedHeadSplitting.class.getDeclaredMethod(
                 "splitUpstemDisplacedThirds", byte[].class, byte[].class, int.class, int.class,
                 component.getClass(), staff.getClass());
         splitter.setAccessible(true);

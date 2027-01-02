@@ -21,32 +21,32 @@ public class OpeningSharpBarsTest {
                 }
             }
         }
-        assertTrue(OmrScoreInterpreter.matchingSharpBars(labels, gray, gray.clone(), w, h, upper, lower, 76));
-        assertFalse(OmrScoreInterpreter.matchingSharpBars(labels, gray, gray.clone(), w, h, upper, lower, 60));
-        assertFalse(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
+        assertTrue(BassClefHeaders.matchingSharpBars(labels, gray, gray.clone(), w, h, upper, lower, 76));
+        assertFalse(BassClefHeaders.matchingSharpBars(labels, gray, gray.clone(), w, h, upper, lower, 60));
+        assertFalse(KeySignatureChanges.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
         for (int top : new int[]{48, 160})
             for (int row = 0; row < 64; row++)
                 for (int col = 98; col < 118; col++)
                     if (col >= 108 && col <= 115 || row % 32 > 14 && row % 32 < 21)
                         gray[(top + row) * w + col] = 47;
-        assertTrue(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
+        assertTrue(KeySignatureChanges.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
         upper.count = lower.count = 2;
         lower.index = 1;
         var bars = java.util.List.of(new MeasureRegion(.52f, 1, 0, 1));
         var staffs = java.util.List.of(upper, lower);
         var digit = new ScoreRestEvent(0, .04f, 80f / h, 60f / h, 0, 2, 1);
-        assertTrue(OmrScoreInterpreter.pairedMeterOwnsOpeningRest(
+        assertTrue(BassClefHeaders.pairedMeterOwnsOpeningRest(
                 digit, bars, staffs, labels, gray, gray.clone(), w, h));
-        assertFalse(OmrScoreInterpreter.pairedMeterOwnsOpeningRest(
+        assertFalse(BassClefHeaders.pairedMeterOwnsOpeningRest(
                 new ScoreRestEvent(0, .04f, 80f / h, 40f / h, 0, 2, 1),
                 bars, staffs, labels, gray, gray.clone(), w, h));
         byte[] raw = gray.clone();
         for (int row = 155; row < 196; row++)
             java.util.Arrays.fill(raw, row * w + 69, row * w + 90, (byte) 245);
-        assertFalse(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, raw, w, h, upper, lower, 60));
-        assertFalse(OmrScoreInterpreter.matchingSharpBars(labels, gray, raw, w, h, upper, lower, 76));
+        assertFalse(KeySignatureChanges.pairedSharpMeterInk(labels, gray, raw, w, h, upper, lower, 60));
+        assertFalse(BassClefHeaders.matchingSharpBars(labels, gray, raw, w, h, upper, lower, 76));
         java.util.Arrays.fill(labels, (byte) 0);
-        assertFalse(OmrScoreInterpreter.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
+        assertFalse(KeySignatureChanges.pairedSharpMeterInk(labels, gray, gray.clone(), w, h, upper, lower, 60));
     }
 
     private static boolean widePair(int upperOffset, int damage) {
@@ -82,7 +82,7 @@ public class OpeningSharpBarsTest {
             java.util.Arrays.fill(raw, y * w + 207, y * w + 231, (byte) 250);
         if (damage == 3) for (int y = 30; y < 70; y++) raw[y * w + 196] = 0;
         if (damage == 4) java.util.Arrays.fill(labels, (byte) 0);
-        return OmrScoreInterpreter.wideOpeningSharps(labels, ink, raw, w, h,
+        return KeySignatureChanges.wideOpeningSharps(labels, ink, raw, w, h,
                 new MeasureRegion(.25f, 1, 0, 1), java.util.List.of(upper, lower), java.util.List.of(), null);
     }
 
@@ -136,7 +136,7 @@ public class OpeningSharpBarsTest {
             int stem = 144 + (count - 1) * 27 + 21;
             for (int row = 50; row <= 100; row++) raw[row * w + stem] = 0;
         }
-        return OmrScoreInterpreter.pairedSharpChange(labels, ink, raw, w, h,
+        return BassClefHeaders.pairedSharpChange(labels, ink, raw, w, h,
                 new MeasureRegion(128f / w, 1, 0, 1), java.util.List.of(upper, lower),
                 java.util.List.of(), null, java.util.List.of(), null, prior);
     }
@@ -180,18 +180,18 @@ public class OpeningSharpBarsTest {
                     if (x >= 219 && x <= 224 || dy >= 3 && dy <= 9)
                         page[(y + dy) * w + x] = 0;
         }
-        assertTrue(OmrScoreInterpreter.tallMeterWing(232, 52, 40, 8, 7, 200, page, page, w, h, upper, lower));
+        assertTrue(KeySignatureChanges.tallMeterWing(232, 52, 40, 8, 7, 200, page, page, w, h, upper, lower));
         byte[] raw = page.clone();
         for (int y : new int[]{52, 116, 180, 244})
-            assertTrue(OmrScoreInterpreter.tallMeterWing(232, y, 40, 8, 7, 200, page, raw, w, h, upper, lower));
-        assertFalse(OmrScoreInterpreter.tallMeterWing(232, 52, 189, 18, 14, 200, page, raw, w, h, upper, lower));
-        assertFalse(OmrScoreInterpreter.tallMeterWing(232, 64, 40, 8, 7, 200, page, raw, w, h, upper, lower));
-        assertFalse(OmrScoreInterpreter.tallMeterWing(264, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+            assertTrue(KeySignatureChanges.tallMeterWing(232, y, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+        assertFalse(KeySignatureChanges.tallMeterWing(232, 52, 189, 18, 14, 200, page, raw, w, h, upper, lower));
+        assertFalse(KeySignatureChanges.tallMeterWing(232, 64, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+        assertFalse(KeySignatureChanges.tallMeterWing(264, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
         for (int y = 25; y <= 67; y++) raw[y * w + 250] = 0;
-        assertFalse(OmrScoreInterpreter.tallMeterWing(232, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+        assertFalse(KeySignatureChanges.tallMeterWing(232, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
         raw = page.clone();
         java.util.Arrays.fill(raw, 211 * w, 270 * w, (byte) 250);
-        assertFalse(OmrScoreInterpreter.tallMeterWing(232, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
+        assertFalse(KeySignatureChanges.tallMeterWing(232, 52, 40, 8, 7, 200, page, raw, w, h, upper, lower));
     }
 
     @Test public void soloCrossbarsNeedBothTipsAndKeyEvidence() {
@@ -204,12 +204,12 @@ public class OpeningSharpBarsTest {
             for (int dy = 13; dy <= 22; dy++)
                 for (int dx = 2; dx <= 6; dx++) ink[(50-sign*dy)*w + 50 + sign*dx] = 110;
         }
-        assertFalse(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 50, 50, 16));
+        assertFalse(CourtesyCancellation.soloSharpInk(labels, ink, w, h, 50, 50, 16));
         for (int i = 0; i < ink.length; i++)
             if (ink[i] == 110) labels[i] = OmrMeasurePostProcessor.CLEF_OR_KEY;
-        assertTrue(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 50, 50, 16));
+        assertTrue(CourtesyCancellation.soloSharpInk(labels, ink, w, h, 50, 50, 16));
         java.util.Arrays.fill(ink, 63*w, 74*w, (byte) 240);
-        assertFalse(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 50, 50, 16));
+        assertFalse(CourtesyCancellation.soloSharpInk(labels, ink, w, h, 50, 50, 16));
     }
 
     @Test public void unlabelledCrossbarsRequireRisingInkAcrossBothSpines() {
@@ -223,10 +223,10 @@ public class OpeningSharpBarsTest {
                 for (int dy = -2; dy <= 2; dy++)
                     ink[(48 + side*8 - Math.round(dx*.42f) + dy)*w + 48 + dx] = 30;
         }
-        assertTrue(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 48, 48, 16));
+        assertTrue(CourtesyCancellation.soloSharpInk(labels, ink, w, h, 48, 48, 16));
         for (int dy = -4; dy <= 4; dy++)
             java.util.Arrays.fill(ink, (40+dy)*w + 41, (40+dy)*w + 56, (byte) 30);
-        assertFalse(OmrScoreInterpreter.soloSharpInk(labels, ink, w, h, 48, 48, 16));
+        assertFalse(CourtesyCancellation.soloSharpInk(labels, ink, w, h, 48, 48, 16));
     }
 
     @Test public void singleMaskNeedsIndependentCrossbarsAndBothSpines() {
@@ -240,13 +240,13 @@ public class OpeningSharpBarsTest {
             }
         }
         ink[48*w + 48] = 110;
-        assertFalse(OmrScoreInterpreter.crossedSharp(ink, w, w, 48, 48, 16));
+        assertFalse(CourtesyCancellation.crossedSharp(ink, w, w, 48, 48, 16));
         for (int y = 28; y <= 68; y++) {
             ink[y*w + 44] = 48;
             ink[y*w + 52] = 48;
         }
-        assertTrue(OmrScoreInterpreter.crossedSharp(ink, w, w, 48, 48, 16));
+        assertTrue(CourtesyCancellation.crossedSharp(ink, w, w, 48, 48, 16));
         ink[48*w + 48] = 33;
-        assertFalse(OmrScoreInterpreter.crossedSharp(ink, w, w, 48, 48, 16));
+        assertFalse(CourtesyCancellation.crossedSharp(ink, w, w, 48, 48, 16));
     }
 }

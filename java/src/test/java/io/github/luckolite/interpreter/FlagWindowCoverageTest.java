@@ -32,7 +32,7 @@ public class FlagWindowCoverageTest {
         var constructor=type.getDeclaredConstructors()[0];constructor.setAccessible(true);
         float headY=end+sign*gap*4;
         Object head=constructor.newInstance(200,60,80,Math.round(headY-5),Math.round(headY+5),70f,headY);
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("hasCurvedFlag",byte[].class,byte[].class,
+        var method=CurvedFlagEvidence.class.getDeclaredMethod("hasCurvedFlag",byte[].class,byte[].class,
                 int.class,int.class,type,float.class,int.class,int.class,boolean.class);method.setAccessible(true);
         return (boolean)method.invoke(null,labels,gray,width,height,head,gap,stem,end,up);
     }

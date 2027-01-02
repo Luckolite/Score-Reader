@@ -41,7 +41,7 @@ public final class PairedHollowValuesTest {
             group.add(note.newInstance(e, c, 20f));
         }
         var all = new ArrayList<>(group);
-        var method = cls.getDeclaredMethod("pairedHollowValues", List.class, List.class,
+        var method = DisplacedChordAlignment.class.getDeclaredMethod("pairedHollowValues", List.class, List.class,
                 byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         method.invoke(null, all, group, image, missing ? new byte[image.length] : image.clone(), W, H);

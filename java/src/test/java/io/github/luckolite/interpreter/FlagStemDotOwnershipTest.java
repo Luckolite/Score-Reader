@@ -72,7 +72,7 @@ public class FlagStemDotOwnershipTest {
     }
 
     static boolean owned(Raster r) {
-        return OmrScoreInterpreter.flagStemOwnsDot(r.labels, r.gray, W, H, X, r.headY, G, r.body);
+        return StemAttachmentEvidence.flagStemOwnsDot(r.labels, r.gray, W, H, X, r.headY, G, r.body);
     }
 
     @Test
@@ -112,7 +112,7 @@ public class FlagStemDotOwnershipTest {
     public void aNearbyCaretOutsideTheObservedShaftIsInsufficient() {
         var r = draw(true, true, false, false);
         int[] p = {110 * W + 94, 111 * W + 93, 111 * W + 95, 112 * W + 92, 112 * W + 96};
-        assertFalse(OmrScoreInterpreter.flagStemOwnsDot(r.labels, r.gray, W, H, X, r.headY, G, p));
+        assertFalse(StemAttachmentEvidence.flagStemOwnsDot(r.labels, r.gray, W, H, X, r.headY, G, p));
     }
 
     @Test
@@ -188,7 +188,7 @@ public class FlagStemDotOwnershipTest {
         if (gap) raw[end - 2 * W] = (byte) 255;
         Object head = IncomingTieGridScenes.make("Component", 48, X - 8, X, 97, 103, X - 4f, 100f);
         Object dot = IncomingTieGridScenes.make("Component", 3, tip - 1, tip, 96, 97, tip - .33f, 96.33f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("returningFlagTip", byte[].class,
+        var method = DotRestOwnership.class.getDeclaredMethod("returningFlagTip", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, head.getClass(), dot.getClass(), float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, labels, ink, raw, W, H, head, dot, 7f);
@@ -215,7 +215,7 @@ public class FlagStemDotOwnershipTest {
         }
         Object head = IncomingTieGridScenes.make("Component", 200, X - 20, X, 97, 119, X - 10f, 108f);
         Object dot = IncomingTieGridScenes.make("Component", 13, X + 6, X + 9, 95, 98, X + 7f, 96f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("returningFlagTip", byte[].class,
+        var method = DotRestOwnership.class.getDeclaredMethod("returningFlagTip", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, head.getClass(), dot.getClass(), float.class);
         method.setAccessible(true);
         byte[] raw = ink.clone();
@@ -239,7 +239,7 @@ public class FlagStemDotOwnershipTest {
         }
         Object head = IncomingTieGridScenes.make("Component", 200, X - 20, X, 97, 119, X - 10f, 108f);
         Object dot = IncomingTieGridScenes.make("Component", 13, X + 12, X + 15, 95, 98, X + 13f, 96f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("returningFlagTip", byte[].class,
+        var method = DotRestOwnership.class.getDeclaredMethod("returningFlagTip", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, head.getClass(), dot.getClass(), float.class);
         method.setAccessible(true);
         byte[] raw = ink.clone();
@@ -268,7 +268,7 @@ public class FlagStemDotOwnershipTest {
         }
         Object head = IncomingTieGridScenes.make("Component", 200, X - 20, X, 97, 119, X - 10f, 108f);
         Object dot = IncomingTieGridScenes.make("Component", 14, X + 9, X + 13, 96, 102, X + 11f, 99f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("returningFlagTip", byte[].class,
+        var method = DotRestOwnership.class.getDeclaredMethod("returningFlagTip", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, head.getClass(), dot.getClass(), float.class);
         method.setAccessible(true);
         byte[] raw = ink.clone();

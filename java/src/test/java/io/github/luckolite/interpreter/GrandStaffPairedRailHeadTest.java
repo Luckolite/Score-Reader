@@ -51,7 +51,7 @@ public class GrandStaffPairedRailHeadTest {
         var create = band.getDeclaredConstructor(int.class, int.class);
         create.setAccessible(true);
         var rails = List.of(create.newInstance(0, 9), create.newInstance(14, 22));
-        var predicate = host.getDeclaredMethod("staffRuleBridgesRailSeam", byte[].class,
+        var predicate = RailJunctionHeads.class.getDeclaredMethod("staffRuleBridgesRailSeam", byte[].class,
                 byte[].class, int.class, int.class, int[].class, float.class, List.class,
                 int.class, int.class, float.class, float.class, float[].class, float[].class);
         predicate.setAccessible(true);
@@ -100,7 +100,7 @@ public class GrandStaffPairedRailHeadTest {
         var count = staff.getDeclaredField("count");
         count.setAccessible(true);
         count.setInt(frame, 2);
-        var filter = host.getDeclaredMethod("thickGrandStaffRailHeads", byte[].class, byte[].class,
+        var filter = RailJunctionHeads.class.getDeclaredMethod("thickGrandStaffRailHeads", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, List.class, List.class);
         filter.setAccessible(true);
         var removed = (List<?>) filter.invoke(null, labels, ink, source, WIDTH, HEIGHT,

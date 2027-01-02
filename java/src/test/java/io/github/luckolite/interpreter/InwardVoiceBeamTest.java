@@ -80,7 +80,7 @@ public class InwardVoiceBeamTest {
         c.setAccessible(true);
         Object staff = mirror ? c.newInstance(119f, 183f, 16f) : c.newInstance(96f, 160f, 16f);
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

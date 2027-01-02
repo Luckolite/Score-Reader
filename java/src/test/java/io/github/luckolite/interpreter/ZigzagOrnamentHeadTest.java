@@ -53,7 +53,7 @@ public class ZigzagOrnamentHeadTest {
     }
 
     boolean demoted() {
-        byte[] n = OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, M);
+        byte[] n = HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, M);
         return n[85 * W + 246] != 2;
     }
 

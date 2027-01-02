@@ -44,7 +44,7 @@ public class LedgerJoinedNaturalTest {
         var ctor = component.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var note = ctor.newInstance(144, 70, 83, 59, 71, 76f, 65f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("naturalJoinedToUpperLedger",
+        var method = AccidentalRailEvidence.class.getDeclaredMethod("naturalJoinedToUpperLedger",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class,
                 component, float.class);
         method.setAccessible(true);

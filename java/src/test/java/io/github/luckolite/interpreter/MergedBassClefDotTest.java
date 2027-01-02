@@ -46,7 +46,7 @@ public final class MergedBassClefDotTest {
         var ctor = detected.getDeclaredConstructor(ScoreNoteEvent.class, component, float.class);
         ctor.setAccessible(true);
         var note = ctor.newInstance(event, head, 16f);
-        var apply = type.getDeclaredMethod("applyPrintedClefs", java.util.List.class,
+        var apply = PrintedClefChanges.class.getDeclaredMethod("applyPrintedClefs", java.util.List.class,
                 java.util.List.class, java.util.List.class, byte[].class, byte[].class, int.class, int.class);
         apply.setAccessible(true);
         var result = (java.util.List<?>) apply.invoke(null, java.util.List.of(note),

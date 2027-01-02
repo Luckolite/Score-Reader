@@ -45,7 +45,7 @@ public class NarrowBassClefTest {
                         (bodyTop + 13f) * scale);
         var staff = construct("Staff", 80f * scale, 144f * scale, 16f * scale);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassClefHeaders.class.getDeclaredMethod(
                         "rawBassClef",
                         body.getClass(),
                         byte[].class,
@@ -114,7 +114,7 @@ public class NarrowBassClefTest {
         var staff = construct("Staff", 80f, 144f, 16f);
         var notes = java.util.List.of(construct("DetectedNote",before,curl,16f),
                 construct("DetectedNote",genuine,noteHead,16f));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("applyPrintedClefs",
+        var method = PrintedClefChanges.class.getDeclaredMethod("applyPrintedClefs",
                 java.util.List.class,java.util.List.class,java.util.List.class,
                 byte[].class,byte[].class,int.class,int.class);
         method.setAccessible(true);
@@ -159,7 +159,7 @@ public class NarrowBassClefTest {
             var event = new ScoreNoteEvent(i * measure, .5f, (144 - y) / 8, 0, 1, y / 210f, false, 0, bar ? 1 : 0);
             notes.add(construct("DetectedNote", event, head, 16f));
         }
-        var check = OmrScoreInterpreter.class.getDeclaredMethod(bar ? "crowdedClefBar" : "chordOwnsSplitCurl",
+        var check = ScoreMethodLookup.in(BassClefHeaders.class, PrintedClefChanges.class).getDeclaredMethod(bar ? "crowdedClefBar" : "chordOwnsSplitCurl",
                 box.getClass(), staff.getClass(), java.util.List.class, owners.getClass(), byte[].class, int.class);
         check.setAccessible(true);
         return (boolean) check.invoke(null, box, staff, notes, owners, gray, w);

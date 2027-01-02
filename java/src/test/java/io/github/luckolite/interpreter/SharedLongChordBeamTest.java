@@ -35,7 +35,7 @@ public class SharedLongChordBeamTest {
         var comp = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var box = comp.getDeclaredConstructor(int.class, int.class, int.class,
                 int.class, int.class, float.class, float.class);
-        var owns = OmrScoreInterpreter.class.getDeclaredMethod("sharedLongChordBeam",
+        var owns = OpposedBeamEvidence.class.getDeclaredMethod("sharedLongChordBeam",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, comp, float.class,
                 List.class, MeasureRegion.class);
         box.setAccessible(true);
@@ -96,6 +96,6 @@ public class SharedLongChordBeamTest {
     }
 
     private boolean tilted(byte[] raw) {
-        return OmrScoreInterpreter.slopingChordRail(labels, gray, raw, WIDTH, HEIGHT, 100, 62, 97, 118, 16);
+        return SingleShaftChords.slopingChordRail(labels, gray, raw, WIDTH, HEIGHT, 100, 62, 97, 118, 16);
     }
 }

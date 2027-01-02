@@ -47,7 +47,7 @@ public final class FollowingPortatoDotOwnershipTest {
         var next = make.newInstance(170, 94, 112, 81, 95, 103f, 88f);
         int x = ownDot ? 89 : 103, y = ownDot ? 78 : 70;
         var mark = make.newInstance(21, x - 2, x + 2, y - 2, y + 2, (float) x, (float) y);
-        var check = owner.getDeclaredMethod("followingPortatoOwnsDot",
+        var check = AugmentationDotCount.class.getDeclaredMethod("followingPortatoOwnsDot",
                 byte[].class, int.class, int.class, type, type, List.class, float.class);
         check.setAccessible(true);
         return (boolean) check.invoke(null, gray, WIDTH, HEIGHT, first, mark, List.of(first, next), GAP);

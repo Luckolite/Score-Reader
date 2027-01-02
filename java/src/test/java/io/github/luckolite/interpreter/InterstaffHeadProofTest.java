@@ -35,7 +35,7 @@ public final class InterstaffHeadProofTest {
         upper.index = 1;
         lower.index = 2;
         upper.count = lower.count = 3;
-        var probe = OmrScoreInterpreter.class.getDeclaredMethod("supportedDistantOwner",
+        var probe = StaffHeadAssignment.class.getDeclaredMethod("supportedDistantOwner",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, HEAD, upper.getClass(), lower.getClass());
         probe.setAccessible(true);
         byte[] ink = page();
@@ -63,7 +63,7 @@ public final class InterstaffHeadProofTest {
     }
 
     @Test public void aShortLedgerThroughAWideHollowOvalOutweighsItsCentroid() throws Exception {
-        var probe = OmrScoreInterpreter.class.getDeclaredMethod("printedPitchStep", byte[].class,
+        var probe = PrintedPitchSteps.class.getDeclaredMethod("printedPitchStep", byte[].class,
                 byte[].class, int.class, int.class, HEAD, float.class, float.class);
         probe.setAccessible(true);
         byte[] ink = page();
@@ -79,7 +79,7 @@ public final class InterstaffHeadProofTest {
     }
 
     @Test public void maskFlareRequiresBothHollowCentres() throws Exception {
-        var probe = OmrScoreInterpreter.class.getDeclaredMethod("splitStackedHeads", byte[].class,
+        var probe = StackedHeadSplitting.class.getDeclaredMethod("splitStackedHeads", byte[].class,
                 byte[].class, int.class, int.class, List.class, List.class);
         probe.setAccessible(true);
         byte[] labels = new byte[W*H], ink = page();

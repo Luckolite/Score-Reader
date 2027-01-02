@@ -31,7 +31,7 @@ public final class PrintedRhythmOwnershipTest {
         ink(73, 61, joined ? 34 : 22, 6);
         var a = head(64, 107);
         var b = head(96, 107);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("onlyNeighborOwnsBeamHook",
+        var proof = FadedBeamEvidence.class.getDeclaredMethod("onlyNeighborOwnsBeamHook",
                 byte[].class, int.class, int.class, component, List.class, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, W, H, b, List.of(a, b), G);
@@ -51,7 +51,7 @@ public final class PrintedRhythmOwnershipTest {
         ink(67, 100, 17, 3);
         ink(81, 101, 3, 29);
         if (closed) ink(67, 130, 17, 3);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("stemEndsInClosedLetter",
+        var proof = FadedBeamEvidence.class.getDeclaredMethod("stemEndsInClosedLetter",
                 byte[].class, int.class, int.class, component, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, W, H, head(77, 42), G);
@@ -87,7 +87,7 @@ public final class PrintedRhythmOwnershipTest {
         var upper = staff(64, 0);
         var lower = staff(226, 1);
         var bass = head(117, y + 40);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("highQuarterTouchesUpperStaffBeam",
+        var proof = FadedBeamEvidence.class.getDeclaredMethod("highQuarterTouchesUpperStaffBeam",
                 byte[].class, int.class, int.class, component, staff, List.class, List.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, W, H, bass, lower,

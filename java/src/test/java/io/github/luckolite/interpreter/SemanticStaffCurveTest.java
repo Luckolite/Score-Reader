@@ -30,7 +30,7 @@ public class SemanticStaffCurveTest {
                 labels[y * width + x] = (byte) (t > .28f && t < .72f ? 4 : 5);
             }
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

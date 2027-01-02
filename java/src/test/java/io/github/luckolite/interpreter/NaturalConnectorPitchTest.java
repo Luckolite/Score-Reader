@@ -20,7 +20,7 @@ public final class NaturalConnectorPitchTest {
         for (int cy : new int[] {32 + shift, 46 + shift})
             rect(p, 25, cy - thickness / 2, 12, thickness);
         var f =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         f.setAccessible(true);
         List<?> cs = (List<?>) f.invoke(null, p, 100, 100, (byte) 3);
@@ -32,7 +32,7 @@ public final class NaturalConnectorPitchTest {
         ac.setAccessible(true);
         Object a = ac.newInstance(c, (byte) 3);
         var bool =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isNaturalGlyph",
                         byte[].class,
                         int.class,
@@ -42,7 +42,7 @@ public final class NaturalConnectorPitchTest {
         bool.setAccessible(true);
         assertEquals(true, bool.invoke(null, p, 100, 100, a, 14f));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "naturalGlyphPitch",
                         byte[].class,
                         int.class,

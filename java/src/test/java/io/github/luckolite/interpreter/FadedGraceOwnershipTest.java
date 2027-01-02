@@ -58,9 +58,9 @@ public class FadedGraceOwnershipTest {
             detected.add(ctor.newInstance(src.get(i), heads.get(i), 16f));
         var events = new ArrayList<>(src);
         var m = withLabels
-                ? OmrScoreInterpreter.class.getDeclaredMethod(
+                ? ScoreMethodLookup.in(FilledHeadContours.class, GraceNoteOwnership.class).getDeclaredMethod(
                         method, byte[].class, byte[].class, int.class, int.class, List.class, List.class)
-                : OmrScoreInterpreter.class.getDeclaredMethod(
+                : ScoreMethodLookup.in(FilledHeadContours.class, GraceNoteOwnership.class).getDeclaredMethod(
                         method, byte[].class, int.class, int.class, List.class, List.class);
         m.setAccessible(true);
         if (withLabels) m.invoke(null, labels, gray, W, H, detected, events);
@@ -183,7 +183,7 @@ public class FadedGraceOwnershipTest {
         for (int i=0; i<heads.size(); i++)
             observed.add(ctor.newInstance(notes.get(i),heads.get(i),16f));
         var events = new ArrayList<>(notes);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod(method,byte[].class,byte[].class,
+        var m = ScoreMethodLookup.in(FilledHeadContours.class, GraceNoteOwnership.class).getDeclaredMethod(method,byte[].class,byte[].class,
                 int.class,int.class,List.class,List.class,byte[].class);
         m.setAccessible(true);
         m.invoke(null,labels,gray,W,H,observed,events,original);
@@ -216,7 +216,7 @@ public class FadedGraceOwnershipTest {
         var prefix = markTwoPlanes("markSlashedGracePrefixes",heads,src,gray.clone()).get(0);
         assertTrue(grace(prefix));
         assertEquals(1,prefix.stemDirection());
-        var resolve = OmrScoreInterpreter.class.getDeclaredMethod("resolveWrittenStem",
+        var resolve = FilledHeadContours.class.getDeclaredMethod("resolveWrittenStem",
                 ScoreNoteEvent.class,int.class,Class.forName(OmrScoreInterpreter.class.getName()+"$TailChordAttack"));
         resolve.setAccessible(true);
         assertEquals(1,((ScoreNoteEvent)resolve.invoke(null,prefix,0,null)).stemDirection());

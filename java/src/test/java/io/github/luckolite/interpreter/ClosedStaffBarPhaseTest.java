@@ -79,7 +79,7 @@ public class ClosedStaffBarPhaseTest {
         headConstructor.setAccessible(true);
         var head = headConstructor.newInstance(200, 182, 198, 119, 129, x, y);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

@@ -19,7 +19,7 @@ public final class ShadedHalfShaftTest {
     }
 
     private boolean matches() {
-        return OmrScoreInterpreter.shadedHalfShaft(prepared, raw, W, H, X, Y, G,
+        return UpperLedgerEvidence.shadedHalfShaft(prepared, raw, W, H, X, Y, G,
                 new int[]{X - 12, Y + 76, 1}, new int[]{X - 12, Y + 96, 1});
     }
 

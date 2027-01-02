@@ -36,7 +36,7 @@ public class JoinedGraceTailAccidentalTest {
         staffConstructor.setAccessible(true);
         Object staff = staffConstructor.newInstance(292f, 366f, 18.5f);
         var method =
-                interpreter.getDeclaredMethod(
+                LedgerSpaceOwnership.class.getDeclaredMethod(
                         "joinedGraceTailAccidental", type, List.class, List.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, candidate, heads, List.of(staff));

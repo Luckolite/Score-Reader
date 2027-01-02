@@ -28,7 +28,7 @@ public class CaretBeamEvidenceTest {
         if (kind == 0)
             for (int y : new int[] {30, 46}) for (int x = 0; x < w; x++) gray[y * w + x] = 0;
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "caretAboveBeam",
                         byte[].class,
                         int.class,

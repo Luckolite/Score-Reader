@@ -23,7 +23,7 @@ public class DetachedBassQuarterTipTest {
         var headType = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         var makeHead = headType.getDeclaredConstructor(
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
-        var read = OmrScoreInterpreter.class.getDeclaredMethod("bassQuarterBelowDetachedBeam",
+        var read = FadedBeamEvidence.class.getDeclaredMethod("bassQuarterBelowDetachedBeam",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, headType, float.class);
         makeHead.setAccessible(true);
         read.setAccessible(true);

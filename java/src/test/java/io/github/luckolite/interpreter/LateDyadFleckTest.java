@@ -40,7 +40,7 @@ public final class LateDyadFleckTest {
         for (int dy = -2; dy <= 2; dy++)
             for (int dx = -2; dx <= 2; dx++)
                 if (dy * dy + dx * dx <= 5) ink[(90 + dy) * W + dotX + dx] = 0;
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("countAugmentationDots",
+        var method = AugmentationDotCount.class.getDeclaredMethod("countAugmentationDots",
                 List.class, c, float.class, byte[].class, int.class, int.class,
                 boolean.class, List.class, List.class);
         method.setAccessible(true);

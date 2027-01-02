@@ -36,7 +36,7 @@ public class FadedStemDotTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(150, 92, 108, 98, 110, 100f, 104f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         type,

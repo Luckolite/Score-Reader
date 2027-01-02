@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 
 public class SplitRuleBodyTest {
     @Test public void crossingNeedsBothLobesAndAnUnbrokenStaffRule() throws Exception {
-        var probe = OmrScoreInterpreter.class.getDeclaredMethod("splitRuleBody",
+        var probe = LedgerPitchCorrection.class.getDeclaredMethod("splitRuleBody",
                 byte[].class, int.class, int.class, int.class, float.class, float.class);
         probe.setAccessible(true);
         for (int gap : new int[]{10, 14, 19, 24}) {

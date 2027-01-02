@@ -83,7 +83,7 @@ public final class DownstemRailOwnershipTest {
         var stripe = shape.newInstance(30, 85, 91, 181, 185, 88f, 183f);
         var next = shape.newInstance(310, 189, 211, 135, 153, 200f, 144f);
         var method =
-                omr.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "mergedStripBeforeClosedBeam",
                         byte[].class,
                         int.class,

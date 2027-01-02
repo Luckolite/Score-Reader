@@ -73,7 +73,7 @@ public class SlurStemProbeTest {
         sc.setAccessible(true);
         var staff = sc.newInstance(down ? 90f : 10f, down ? 170f : 90f, 20f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

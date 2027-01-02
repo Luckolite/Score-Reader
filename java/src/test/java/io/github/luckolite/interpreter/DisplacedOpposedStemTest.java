@@ -33,7 +33,7 @@ public final class DisplacedOpposedStemTest {
         ctor.setAccessible(true);
         var upperHead = ctor.newInstance(315, upper - 11, upper + 11, 62, 78, (float) upper, 70f);
         var lowerHead = ctor.newInstance(315, lower - 11, lower + 11, 79, 95, (float) lower, 87f);
-        var probe = OmrScoreInterpreter.class.getDeclaredMethod("opposingVoiceStem",
+        var probe = SingleShaftChords.class.getDeclaredMethod("opposingVoiceStem",
                 byte[].class, int.class, int.class, type, float.class, List.class);
         probe.setAccessible(true);
         return (int[]) probe.invoke(null, gray, SIZE, SIZE, lowerHead, 17f,
@@ -50,7 +50,7 @@ public final class DisplacedOpposedStemTest {
         shaft(gray, 60, 87, 131);
         for (int y = 105; y <= 121; y++)
             Arrays.fill(gray, y * SIZE + 75, y * SIZE + 96, (byte) 0);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("bareShortTerminal",
+        var method = OpposedStemTips.class.getDeclaredMethod("bareShortTerminal",
                 byte[].class, int.class, int.class, int[].class, float.class);
         method.setAccessible(true);
         var stem = new int[] {60, 131, 1};

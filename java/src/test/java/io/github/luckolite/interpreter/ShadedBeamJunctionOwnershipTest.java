@@ -66,7 +66,7 @@ public class ShadedBeamJunctionOwnershipTest {
 
     int rejected(boolean owner) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "beamJunctionHeads",
                         byte[].class,
                         byte[].class,

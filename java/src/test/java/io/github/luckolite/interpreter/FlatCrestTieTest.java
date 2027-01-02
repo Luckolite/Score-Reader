@@ -35,7 +35,7 @@ public class FlatCrestTieTest {
                 if (labels[y * width + x] != 4) labels[y * width + x] = 5;
             }
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasFlattenedTieArc",
                         byte[].class,
                         byte[].class,

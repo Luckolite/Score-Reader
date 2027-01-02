@@ -40,7 +40,7 @@ public final class CompactNaturalSeedTest {
         Object head = make("Component", 100, 48, 60, 33, 43, 54f, 38f);
         var cc = head.getClass();
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalRailEvidence.class.getDeclaredMethod(
                         "rawNaturalFromCrossbars",
                         byte[].class,
                         int.class,

@@ -29,7 +29,7 @@ public final class TightBeamDotTest {
         int cy = x == 60 ? 46 : 58;
         var next = constructor.newInstance(140, 65, 79, cy - 6, cy + 6, 72f, (float) cy);
         var dot = constructor.newInstance(6, x - 1, x, y - 1, y + 1, (float) x, (float) y);
-        var owner = OmrScoreInterpreter.class.getDeclaredMethod("followingTripleBeamMark",
+        var owner = AugmentationDotCount.class.getDeclaredMethod("followingTripleBeamMark",
                 byte[].class, byte[].class, int.class, int.class, c, c, List.class, float.class);
         owner.setAccessible(true);
         byte[] paper = new byte[W * H];

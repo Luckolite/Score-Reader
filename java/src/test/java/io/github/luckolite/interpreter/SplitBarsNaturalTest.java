@@ -25,7 +25,7 @@ public class SplitBarsNaturalTest {
         var lower=candidate.newInstance(make.newInstance(86,113,124,103,113,118.5f,108f),(byte)3);
         var foot=candidate.newInstance(make.newInstance(38,120,123,117,129,121.5f,123f),(byte)3);
         var glyphs=List.of(upper,lower,foot);
-        var proof=OmrScoreInterpreter.class.getDeclaredMethod("naturalWithSplitBars",
+        var proof=NaturalSignEvidence.class.getDeclaredMethod("naturalWithSplitBars",
                 byte[].class,byte[].class,int.class,int.class,component,List.class,List.class,float.class);
         proof.setAccessible(true);
         byte[] raw=engraving(226,100), prepared=engraving(246,72);

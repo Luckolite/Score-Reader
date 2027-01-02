@@ -42,14 +42,14 @@ public final class CompactFilledSecondTest {
         }
 
         Object pair() throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("compactFilledPair",
+            var method = MergedHeadGroups.class.getDeclaredMethod("compactFilledPair",
                     byte[].class, byte[].class, byte[].class, int.class, int.class, symbol.getClass(), float.class);
             method.setAccessible(true);
             return method.invoke(null, labels, gray, raw, W, H, symbol, 7f);
         }
 
         List<Object> recover(Object fragment, boolean reserved) throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverCompactFilledChords",
+            var method = MergedHeadGroups.class.getDeclaredMethod("recoverCompactFilledChords",
                     List.class, List.class, List.class, List.class, byte[].class, byte[].class, byte[].class,
                     int.class, int.class, Set.class);
             method.setAccessible(true);
@@ -125,7 +125,7 @@ public final class CompactFilledSecondTest {
             var getter = pair.getClass().getDeclaredMethod("heads");
             getter.setAccessible(true);
             var heads = getter.invoke(pair);
-            var flag = OmrScoreInterpreter.class.getDeclaredMethod("smallSecondFlag",
+            var flag = MergedHeadGroups.class.getDeclaredMethod("smallSecondFlag",
                     byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, float.class, int.class);
             flag.setAccessible(true);
             for (int d = 0; d < 14; d++) {

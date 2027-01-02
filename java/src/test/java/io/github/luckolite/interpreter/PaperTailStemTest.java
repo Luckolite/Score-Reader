@@ -39,7 +39,7 @@ public class PaperTailStemTest {
         constructor.setAccessible(true);
         var head = constructor.newInstance(180, 70, 90, y(50) - 6, y(50) + 6, 80f, (float) y(50));
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OpposedStemTips.class.getDeclaredMethod(
                         "stemBeforePaperTail",
                         byte[].class,
                         byte[].class,
@@ -163,7 +163,7 @@ public class PaperTailStemTest {
         var ctor = type.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var staff = ctor.newInstance(40f, 104f, 16f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("ruleInsideDownFlag",
+        var method = TremoloStrokeEvidence.class.getDeclaredMethod("ruleInsideDownFlag",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, head.getClass(), type, int[].class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, labels, gray, raw, W, H, head, staff, new int[]{1, 1, 88, 80, 116, 1});

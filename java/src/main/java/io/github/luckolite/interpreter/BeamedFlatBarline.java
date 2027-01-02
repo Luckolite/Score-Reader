@@ -765,8 +765,8 @@ final class BeamedFlatBarline {
     private static boolean dottedSharpSeam(
             byte[] plane, int w, int h, int cut, Dyad earlier, Dyad closing, float gap) {
         return joinedByTwoShaftsAndRails(plane, w, h, cut, earlier, closing, gap)
-                && OmrScoreInterpreter.printedTerminalDyadSharp(plane, w, h, closing.x(), closing.upper(), gap, false)
-                && OmrScoreInterpreter.printedTerminalDyadSharp(plane, w, h, closing.x(), closing.lower(), gap, true);
+                && DoubleSharpEvidence.printedTerminalDyadSharp(plane, w, h, closing.x(), closing.upper(), gap, false)
+                && DoubleSharpEvidence.printedTerminalDyadSharp(plane, w, h, closing.x(), closing.lower(), gap, true);
     }
 
 
@@ -1018,7 +1018,7 @@ final class BeamedFlatBarline {
         return left != null
                 && right != null
                 && continuesAcross(gray, width, height, column, left, right, gap)
-                && OmrScoreInterpreter.printedSharpBeforeDyad(
+                && DoubleSharpEvidence.printedSharpBeforeDyad(
                         gray, width, height, column, rightHead.x(), rightHead.upper(), gap);
     }
 

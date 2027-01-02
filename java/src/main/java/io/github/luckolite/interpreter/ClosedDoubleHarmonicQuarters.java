@@ -1029,7 +1029,7 @@ final class ClosedDoubleHarmonicQuarters {
         var region = bars.get(first);
         float gap = (region.bottom() - region.top()) * height / 8.2f;
         var query = new ArtificialHarmonics.TouchHead(firstLower.note(), firstLower.x(), firstLower.y(), gap);
-        var literals = OmrScoreInterpreter.harmonicTouchAccidentals(
+        var literals = WrittenAccidentalSelection.harmonicTouchAccidentals(
                 labels, normalized, raw, width, height, score, List.of(query));
         if (firstLower.note().writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_FLAT
                 && Integer.valueOf(ScoreNoteEvent.ACCIDENTAL_FLAT).equals(literals.get(firstLower.note())))

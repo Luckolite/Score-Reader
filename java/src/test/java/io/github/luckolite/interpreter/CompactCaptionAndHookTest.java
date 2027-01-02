@@ -74,7 +74,7 @@ public final class CompactCaptionAndHookTest {
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var island = ctor.newInstance(20, 56, 61, 74, 79, 58.5f, 76.5f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("thinOpeningHook",
+        var method = LedgerHeadRecovery.class.getDeclaredMethod("thinOpeningHook",
                 byte[].class, int.class, int.class, type, float.class, int.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, raster, WIDTH, HEIGHT, island, GAP, 120);

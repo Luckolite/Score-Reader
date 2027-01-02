@@ -19,7 +19,7 @@ public class PrintedSharpConflictTest {
             st = Class.forName(n + "$Staff");
             g = Class.forName(n + "$SignatureGlyph");
             apply =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    KeySignatureChanges.class.getDeclaredMethod(
                             "corroboratePrintedSharpHeader",
                             List.class,
                             List.class,

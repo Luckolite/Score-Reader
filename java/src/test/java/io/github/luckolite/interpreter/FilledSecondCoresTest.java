@@ -10,7 +10,7 @@ public final class FilledSecondCoresTest {
     @Test public void bothBodiesRequireIndependentInkAndLabelEvidence() throws Exception {
         int w = 100;
         var head = IncomingTieGridScenes.make("Component", 244, 36, 64, 41, 59, 50f, 50f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("filledSecondCores",
+        var method = HollowHeadEvidence.class.getDeclaredMethod("filledSecondCores",
                 byte[].class, byte[].class, int.class, head.getClass(), float.class);
         method.setAccessible(true);
         for (int side : new int[]{-1, 1}) {

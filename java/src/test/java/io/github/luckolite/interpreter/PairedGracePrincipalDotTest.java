@@ -39,7 +39,7 @@ public class PairedGracePrincipalDotTest {
         Object principal = detectedConstructor.newInstance(principalEvent,
                 headConstructor.newInstance(250,142,162,110,126,152f,118f), GAP);
 
-        var prove=OmrScoreInterpreter.class.getDeclaredMethod("principalOwnsCompactGraceDot",
+        var prove=GraceNoteOwnership.class.getDeclaredMethod("principalOwnsCompactGraceDot",
                 byte[].class,byte[].class,int.class,int.class,detected,detected);
         prove.setAccessible(true);
         return (boolean) prove.invoke(null,prepared,original,WIDTH,HEIGHT,tail,principal);

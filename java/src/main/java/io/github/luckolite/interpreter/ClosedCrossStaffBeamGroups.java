@@ -343,7 +343,7 @@ final class ClosedCrossStaffBeamGroups {
                                     * (body.right() - body.left() + 1)
                                     * (body.bottom() - body.top() + 1));
                     if (!attach
-                            || !mergedUnison && !OmrScoreInterpreter.printedFilledComponent(
+                            || !mergedUnison && !PackedHeadRecovery.printedFilledComponent(
                                     gray,
                                     width,
                                     height,

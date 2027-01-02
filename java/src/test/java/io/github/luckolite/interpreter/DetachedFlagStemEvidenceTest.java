@@ -39,7 +39,7 @@ public class DetachedFlagStemEvidenceTest {
         constructor.setAccessible(true);
         Object component = constructor.newInstance(100, 40, 52, 86, 94, 46f, 90f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassClefHeaders.class.getDeclaredMethod(
                         "rawDetachedFlags",
                         byte[].class,
                         byte[].class,
@@ -103,7 +103,7 @@ public class DetachedFlagStemEvidenceTest {
         constructor.setAccessible(true);
         Object component = constructor.newInstance(100, 40, 52, 36, 44, 46f, 40f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassClefHeaders.class.getDeclaredMethod(
                         "rawDetachedFlags",
                         byte[].class,
                         byte[].class,
@@ -137,7 +137,7 @@ public class DetachedFlagStemEvidenceTest {
         var constructor = head.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         Object component = constructor.newInstance(110, 80, 92, 37, 45, 86f, 41f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = BassClefHeaders.class.getDeclaredMethod(
                 "rawDetachedFlags", byte[].class, byte[].class, int.class, int.class, head, float.class);
         method.setAccessible(true);
         assertEquals(0, (int) method.invoke(null, gray, labels, width, height, component, 14f));

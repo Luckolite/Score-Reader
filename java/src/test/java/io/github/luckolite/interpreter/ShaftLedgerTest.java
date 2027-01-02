@@ -26,7 +26,7 @@ public class ShaftLedgerTest {
         create.setAccessible(true);
         var lower = create.newInstance(230,90,110,129,143,100f,136f);
         var upper = create.newInstance(230,90,110,105,119,100f,112f);
-        var test = target.getDeclaredMethod("lowerHeadOnPrintedLedger",staff.getClass(),type,List.class,
+        var test = RegionalPitchFrames.class.getDeclaredMethod("lowerHeadOnPrintedLedger",staff.getClass(),type,List.class,
                 byte[].class,byte[].class,int.class,int.class,MeasureRegion.class,float[].class);
         test.setAccessible(true);
         byte[] ink=new byte[W*H];

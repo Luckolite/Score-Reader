@@ -52,7 +52,7 @@ public final class MeasuredGapDyadTest {
             frame.measuredTail = tail;
             frame.resolvedRegions.put(new MeasureRegion(.25f,.75f,.1f,.65f),true);
             staff.measuredTailFrame = frame;
-            var select = OmrScoreInterpreter.class.getDeclaredMethod("measuredTailHead",
+            var select = PrintedPitchSteps.class.getDeclaredMethod("measuredTailHead",
                     List.class,staff.getClass(),type,List.class,byte[].class,byte[].class,int.class,int.class);
             select.setAccessible(true);
             var assignment = select.invoke(null,List.of(staff),staff,head,List.of(top,head),page(5,true,true),source,W,H);
@@ -61,7 +61,7 @@ public final class MeasuredGapDyadTest {
             phase.setAccessible(true);
             return (float[]) phase.invoke(assignment);
         }
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("measuredGapDyad",
+        var method = PrintedPitchSteps.class.getDeclaredMethod("measuredGapDyad",
                 tail.getClass(),type,List.class,byte[].class,byte[].class,int.class,int.class);
         method.setAccessible(true);
         return (float[]) method.invoke(null,tail,head,partner ? List.of(top,head) : List.of(head),

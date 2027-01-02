@@ -279,7 +279,7 @@ public class UpperLedgerSpaceBeamOwnershipTest {
             parameters.add(Set.class);
             arguments.add(new HashSet<>());
         }
-        var probe = outer.getDeclaredMethod(gate, parameters.toArray(Class<?>[]::new));
+        var probe = ScoreMethodLookup.in(RemoteLedgerEvidence.class, UpperLedgerEvidence.class).getDeclaredMethod(gate, parameters.toArray(Class<?>[]::new));
         probe.setAccessible(true);
         return (boolean) probe.invoke(null, arguments.toArray());
     }

@@ -47,7 +47,7 @@ public class PairedFilledHeadsTest {
         var stack = constructor.newInstance(area, 79, 101, first, last, 90f, 86.5f);
         var top = constructor.newInstance(area / 2, 79, 101, first, 86, 90f, 78f);
         var bottom = constructor.newInstance(area / 2, 79, 101, 87, last, 90f, 95f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("pairedFilledHeads",
+        var method = FilledHeadContours.class.getDeclaredMethod("pairedFilledHeads",
                 byte[].class, byte[].class, int.class, int.class, type, type, type, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, labels, gray, w, h, stack, top, bottom, tipLabels == 0 ? 16f : 14f);

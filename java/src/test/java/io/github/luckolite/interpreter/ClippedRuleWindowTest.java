@@ -30,7 +30,7 @@ public class ClippedRuleWindowTest {
         float y = BOTTOM + gap;
         var head = ctor.newInstance(180, 122, 138, (int) y - 6, (int) y + 6, 130f, y);
         var staff = new OmrScoreInterpreter.Staff(BOTTOM - 4 * gap, BOTTOM, gap);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("localStaffPitch",
+        var method = RegionalPitchFrames.class.getDeclaredMethod("localStaffPitch",
                 byte[].class, byte[].class, int.class, int.class, OmrScoreInterpreter.Staff.class, c);
         method.setAccessible(true);
         return (float[]) method.invoke(null, labels, gray, W, H, staff, head);

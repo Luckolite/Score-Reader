@@ -30,7 +30,7 @@ public class AdjacentFlagRootTest {
     private boolean roots() throws Exception {
         var staff = staff();
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OpposedStemTips.class.getDeclaredMethod(
                         "adjacentFlagRoots",
                         byte[].class,
                         byte[].class,
@@ -48,7 +48,7 @@ public class AdjacentFlagRootTest {
     private boolean tripleRoots() throws Exception {
         var staff = staff();
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "adjacentTripleFlagRoots",
                         byte[].class,
                         byte[].class,
@@ -86,7 +86,7 @@ public class AdjacentFlagRootTest {
         band(102, 105, 55, 60);
         var staff = staff();
         var oldProbe =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,
@@ -174,7 +174,7 @@ public class AdjacentFlagRootTest {
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(240, 99, 119, 22, 38, 109f, 30f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("flagBeforeLettering", byte[].class,
+        var method = BeamCountEvidence.class.getDeclaredMethod("flagBeforeLettering", byte[].class,
                 byte[].class, int.class, int.class, type, frame.getClass(), int[].class);
         method.setAccessible(true);
         return ((int[]) method.invoke(null, labels, gray, W, H, head, frame,

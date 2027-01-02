@@ -23,7 +23,7 @@ public class DetachedFlatPoleTest {
                 }
             }
         }
-        return OmrScoreInterpreter.detachedFlatPole(labels, gray, W, H, 40, 56, 68, 92, 80, 20);
+        return ChordAccidentalEvidence.detachedFlatPole(labels, gray, W, H, 40, 56, 68, 92, 80, 20);
     }
 
     @Test public void splitShaftMustOwnAnOpenBowlAndPrintedFoot() {

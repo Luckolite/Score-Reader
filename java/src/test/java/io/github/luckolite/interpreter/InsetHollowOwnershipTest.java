@@ -21,13 +21,13 @@ public final class InsetHollowOwnershipTest {
             COMPONENT = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
             HEAD = COMPONENT.getDeclaredConstructors()[0];
             HEAD.setAccessible(true);
-            FIND = OmrScoreInterpreter.class.getDeclaredMethod("findStaffs", byte[].class, byte[].class,
+            FIND = PrintedStaffDiscovery.class.getDeclaredMethod("findStaffs", byte[].class, byte[].class,
                     int.class, int.class, List.class);
             FIND.setAccessible(true);
-            OWNER = OmrScoreInterpreter.class.getDeclaredMethod("staffForHead", byte[].class, byte[].class,
+            OWNER = StaffHeadAssignment.class.getDeclaredMethod("staffForHead", byte[].class, byte[].class,
                     int.class, int.class, List.class, COMPONENT);
             OWNER.setAccessible(true);
-            INSET_OWNER = OmrScoreInterpreter.class.getDeclaredMethod("insetStaffLedgerOwner", byte[].class, byte[].class,
+            INSET_OWNER = StaffHeadAssignment.class.getDeclaredMethod("insetStaffLedgerOwner", byte[].class, byte[].class,
                     int.class, int.class, List.class, COMPONENT);
             INSET_OWNER.setAccessible(true);
         } catch (ReflectiveOperationException e) {

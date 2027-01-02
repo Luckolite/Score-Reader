@@ -44,7 +44,7 @@ public class BoundedStaffProofTest {
         hc.setAccessible(true);
         Object head = hc.newInstance(80, x - 5, x + 5, 181, 189, (float) x, 185f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

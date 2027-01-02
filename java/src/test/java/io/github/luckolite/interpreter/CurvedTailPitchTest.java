@@ -97,6 +97,6 @@ public class CurvedTailPitchTest {
     }
 
     private static boolean band(byte[] a, byte[] b) {
-        return OmrScoreInterpreter.singleCurvedBand(a, b, W, H, X, X + 32, FLOOR, FLOOR + 4, GAP);
+        return StemAttachmentEvidence.singleCurvedBand(a, b, W, H, X, X + 32, FLOOR, FLOOR + 4, GAP);
     }
 }

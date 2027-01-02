@@ -114,7 +114,7 @@ public class NarrowStaffNaturalTest {
         var seed = bounds.newInstance(115, X, X + 10, 76, 99, X + 4f, 88f);
         var target = bounds.newInstance(160, X + 13, X + 29, 91, 107, X + 21f, (float) Y);
         var neighbor = bounds.newInstance(160, X - 2, X + 10, 91, 107, X + 4f, (float) Y);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod(method,
+        var proof = NaturalSignEvidence.class.getDeclaredMethod(method,
                 byte[].class, byte[].class, int.class, int.class, component, component, List.class, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, raw, W, H, seed, target,

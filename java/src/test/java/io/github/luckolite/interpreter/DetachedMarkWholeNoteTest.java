@@ -101,14 +101,14 @@ public class DetachedMarkWholeNoteTest {
         byte[] solid = gray.clone();
         for (int y = 43; y <= 48; y++)
             Arrays.fill(gray, y*160+36, y*160+43, (byte) 255);
-        assertFalse(OmrScoreInterpreter.stainedHold(gray, solid, 160, 120, 40, 50, 94, 16));
+        assertFalse(PrintedReleaseRecovery.stainedHold(gray, solid, 160, 120, 40, 50, 94, 16));
         byte[] raw = gray.clone();
-        assertTrue(OmrScoreInterpreter.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
+        assertTrue(PrintedReleaseRecovery.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
         for (int y = 22; y <= 52; y++) gray[y*160+102] = 0;
-        assertFalse(OmrScoreInterpreter.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
+        assertFalse(PrintedReleaseRecovery.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
         gray = raw.clone();
         for (int y = 34; y <= 40; y++)
             Arrays.fill(gray, y*160+86, y*160+98, (byte) 255);
-        assertFalse(OmrScoreInterpreter.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
+        assertFalse(PrintedReleaseRecovery.stainedHold(gray, raw, 160, 120, 40, 50, 94, 16));
     }
 }

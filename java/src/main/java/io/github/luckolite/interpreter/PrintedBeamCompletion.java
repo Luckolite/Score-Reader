@@ -268,8 +268,8 @@ final class PrintedBeamCompletion {
             if (i > 0 && x[i] - x[i-1] > gap * 4) return false;
         }
         for (var ink : List.of(p.raw, p.prepared)) {
-            if (!OmrScoreInterpreter.faintPairedRails(ink, p.width, x[0], x[1], y, gap, 2)
-                    || !OmrScoreInterpreter.faintPairedRails(ink, p.width, x[1], x[2], y, gap, 1)) return false;
+            if (!PrintedPitchSteps.faintPairedRails(ink, p.width, x[0], x[1], y, gap, 2)
+                    || !PrintedPitchSteps.faintPairedRails(ink, p.width, x[1], x[2], y, gap, 1)) return false;
             int clear = Math.round(gap * .42f);
             if (x[0] < clear || x[2] + clear >= p.width) return false;
             for (int row = y - Math.round(4.5f * gap); row < y - 1.75f * gap; row++)

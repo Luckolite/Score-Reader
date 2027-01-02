@@ -38,7 +38,7 @@ public class CompactLedgerMaskTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(48, X - gap / 4, X + gap / 4, Y - gap / 2, Y + 1,
                 (float) X, Y - .20f * gap);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("printedPitchStep",
+        var method = PrintedPitchSteps.class.getDeclaredMethod("printedPitchStep",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class);
         method.setAccessible(true);
         return (int) method.invoke(null, gray, raw, WIDTH, HEIGHT, head, Y + 5.06f * gap, (float) gap);

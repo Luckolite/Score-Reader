@@ -28,11 +28,11 @@ public final class RegisteredOpeningFrameTest {
     }
 
     @Test public void onlyTheMeasuredPrefixOwnsTheRhythmFrame() {
-        var measured = OmrScoreInterpreter.beamStaffFrame(owner, new float[]{162, GAP}, W, X);
+        var measured = BeamCountEvidence.beamStaffFrame(owner, new float[]{162, GAP}, W, X);
         assertEquals(160, measured.bottom, .01f);
         assertSame(track, measured.pitchTrack);
-        assertSame(owner, OmrScoreInterpreter.beamStaffFrame(owner, new float[]{110, 10}, W, X));
-        assertSame(owner, OmrScoreInterpreter.beamStaffFrame(owner, new float[]{160, GAP}, W, 205));
+        assertSame(owner, BeamCountEvidence.beamStaffFrame(owner, new float[]{110, 10}, W, X));
+        assertSame(owner, BeamCountEvidence.beamStaffFrame(owner, new float[]{160, GAP}, W, 205));
     }
 
     private Object lower(float y, byte[] raw) throws Exception {
@@ -41,13 +41,13 @@ public final class RegisteredOpeningFrameTest {
         constructor.setAccessible(true);
         int cy = Math.round(y);
         Object head = constructor.newInstance(160, X - 8, X + 8, cy - 7, cy + 7, (float) X, y);
-        var select = OmrScoreInterpreter.class.getDeclaredMethod("staffForHead", byte[].class, byte[].class,
+        var select = StaffHeadAssignment.class.getDeclaredMethod("staffForHead", byte[].class, byte[].class,
                 int.class, int.class, List.class, component);
         select.setAccessible(true);
         var chosen = select.invoke(null, labels, ink, W, H, List.of(owner), head);
         if (y > 160 + 2 * GAP) assertNull(chosen);
         else assertSame(owner, chosen);
-        var recover = OmrScoreInterpreter.class.getDeclaredMethod("recoveredStaffHead", List.class, List.class,
+        var recover = PrintedPitchSteps.class.getDeclaredMethod("recoveredStaffHead", List.class, List.class,
                 OmrScoreInterpreter.Staff.class, component, List.class, java.util.IdentityHashMap.class, byte[].class, byte[].class,
                 byte[].class, int.class, int.class);
         recover.setAccessible(true);
@@ -68,8 +68,8 @@ public final class RegisteredOpeningFrameTest {
     }
 
     @Test public void projectedLedgerFollowsStaffNormalInBothDirections() {
-        assertEquals(123, OmrScoreInterpreter.ledgerColumn(120, 170, 150, .14f, GAP));
-        assertEquals(117, OmrScoreInterpreter.ledgerColumn(120, 130, 150, .14f, GAP));
-        assertEquals(120, OmrScoreInterpreter.ledgerColumn(120, 170, 150, .35f, GAP));
+        assertEquals(123, PrintedPitchSteps.ledgerColumn(120, 170, 150, .14f, GAP));
+        assertEquals(117, PrintedPitchSteps.ledgerColumn(120, 130, 150, .14f, GAP));
+        assertEquals(120, PrintedPitchSteps.ledgerColumn(120, 170, 150, .35f, GAP));
     }
 }

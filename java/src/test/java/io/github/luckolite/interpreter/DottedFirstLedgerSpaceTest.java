@@ -82,7 +82,7 @@ public final class DottedFirstLedgerSpaceTest {
                 NEXT_Y - 8, NEXT_Y + 8, (float) NEXT_X, (float) NEXT_Y);
         var staff = new OmrScoreInterpreter.Staff(UPPER_TOP, UPPER_BOTTOM, GAP);
         staff.count = 2;
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("pairedDottedFirstLedgerSpace",
+        var proof = LedgerShaftOwnership.class.getDeclaredMethod("pairedDottedFirstLedgerSpace",
                 byte[].class, byte[].class, int.class, int.class, component,
                 type, type, List.class, List.class);
         proof.setAccessible(true);

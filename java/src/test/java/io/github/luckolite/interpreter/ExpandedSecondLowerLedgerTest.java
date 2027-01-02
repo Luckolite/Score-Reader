@@ -83,7 +83,7 @@ public class ExpandedSecondLowerLedgerTest {
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(270, 65, 85, CY - 9, CY + 9, 75f, (float) CY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("expandedSecondLowerLedger",
+        var method = LedgerPitchCorrection.class.getDeclaredMethod("expandedSecondLowerLedger",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class, int.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, decoder, source, WIDTH, HEIGHT, head, BOTTOM, GAP, -5);
@@ -117,7 +117,7 @@ public class ExpandedSecondLowerLedgerTest {
 
     private static boolean offset(byte[] prepared, byte[] source) throws Exception {
         var head = oval();
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("secondLedgerAxis",
+        var method = LedgerPitchCorrection.class.getDeclaredMethod("secondLedgerAxis",
                 byte[].class, byte[].class, int.class, int.class, head.getClass(), float.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, prepared, source, WIDTH, HEIGHT, head, 85f, GAP);
@@ -135,7 +135,7 @@ public class ExpandedSecondLowerLedgerTest {
 
     @Test public void dotWindowUsesTheLineAndPreservesExistingChordAnchors() throws Exception {
         var head = oval();
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("lineDotAnchor", head.getClass(),
+        var method = LedgerPitchCorrection.class.getDeclaredMethod("lineDotAnchor", head.getClass(),
                 head.getClass(), int.class, byte[].class, byte[].class, int.class, int.class, float.class);
         method.setAccessible(true);
         byte[] ink = page(105, 127);

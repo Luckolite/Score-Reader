@@ -10,7 +10,7 @@ import static org.junit.Assert.assertTrue;
 public class WideBassRailTest {
     @Test
     public void thickSingleRailKeepsItsPhaseWithoutMergingASecondRail() throws Exception {
-        var reader = OmrScoreInterpreter.class.getDeclaredMethod("singleBassRailAt",
+        var reader = BassDyadRecovery.class.getDeclaredMethod("singleBassRailAt",
                 byte[].class, int.class, int.class, int.class, int.class, float.class, float.class);
         reader.setAccessible(true);
         byte[] ink = new byte[12 * 76];

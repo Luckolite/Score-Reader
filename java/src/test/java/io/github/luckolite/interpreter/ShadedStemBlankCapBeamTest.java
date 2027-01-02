@@ -71,7 +71,7 @@ public class ShadedStemBlankCapBeamTest {
         sc.setAccessible(true);
         Object staff = sc.newInstance(upward ? 175f : 80f, upward ? 239f : 144f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

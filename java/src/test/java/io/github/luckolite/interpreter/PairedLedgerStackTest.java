@@ -35,7 +35,7 @@ public class PairedLedgerStackTest {
         frame.count = 2;
         frame.index = 1;
         var head = oval(y,r);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("ledgerStack",
+        var method = LedgerPitchCorrection.class.getDeclaredMethod("ledgerStack",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, head.getClass(),
                 OmrScoreInterpreter.Staff.class, int.class);
         method.setAccessible(true);
@@ -73,7 +73,7 @@ public class PairedLedgerStackTest {
         line(115, 10);
         line(127, 10);
         var notes = new ArrayList<>(List.of(note(105,7,0), note(120,5,-2), note(147,7,-7)));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("removeLedgerCrossings",
+        var method = BassClefHeaders.class.getDeclaredMethod("removeLedgerCrossings",
                 List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         method.invoke(null, notes, ink, ink.clone(), W, H);
@@ -89,7 +89,7 @@ public class PairedLedgerStackTest {
         frame.count = 2;
         frame.index = 0;
         var head = oval(78,7);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("pairedTrebleLedger",
+        var m = StaffHeadAssignment.class.getDeclaredMethod("pairedTrebleLedger",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, head.getClass(),
                 OmrScoreInterpreter.Staff.class, OmrScoreInterpreter.Staff.class, List.class);
         m.setAccessible(true);
@@ -123,7 +123,7 @@ public class PairedLedgerStackTest {
         frame.count = 2;
         frame.index = 0;
         var head = oval(78,7);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("unprojectedUpperRules",
+        var m = StaffHeadAssignment.class.getDeclaredMethod("unprojectedUpperRules",
                 OmrScoreInterpreter.Staff.class, head.getClass(), byte[].class, byte[].class,
                 int.class, int.class, float.class);
         m.setAccessible(true);

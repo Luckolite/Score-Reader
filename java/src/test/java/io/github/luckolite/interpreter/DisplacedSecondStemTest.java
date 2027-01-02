@@ -24,7 +24,7 @@ public class DisplacedSecondStemTest {
     }
 
     private boolean stem(int direction, boolean labelled) {
-        return OmrScoreInterpreter.seamStem(labels, gray, source, W, H,
+        return CompactLedgerSteps.seamStem(labels, gray, source, W, H,
                 X, TOP, BOTTOM, 16, direction, labelled);
     }
 
@@ -57,7 +57,7 @@ public class DisplacedSecondStemTest {
     }
     @Test public void croppedStemIsInconclusive() {
         print(-1, 1, 0);
-        assertFalse(OmrScoreInterpreter.seamStem(labels, gray, source, W, H,
+        assertFalse(CompactLedgerSteps.seamStem(labels, gray, source, W, H,
                 X, 18, BOTTOM, 16, -1, true));
     }
 }

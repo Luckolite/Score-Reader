@@ -53,7 +53,7 @@ public class WideCounterMeterHeadTest {
         sc.setAccessible(true);
         Object staff = sc.newInstance(40f, 104f, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedTremoloOwnership.class.getDeclaredMethod(
                         "inlineEightMeterFragment",
                         byte[].class,
                         int.class,

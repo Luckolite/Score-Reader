@@ -37,7 +37,7 @@ public class OpenBowlHollowGuardTest {
         c.setAccessible(true);
         var head = c.newInstance(300, 94, 112, 88, 113, 103f, 100.5f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                HollowHeadEvidence.class.getDeclaredMethod(
                         "fadedEnclosedHeadPocket",
                         byte[].class,
                         int.class,

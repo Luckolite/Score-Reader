@@ -28,7 +28,7 @@ public class StretchedLedgerSpaceTest {
         if (stem) for (int y = 110; y <= 178; y++) gray[y * W + 109] = 30;
         if (secondRule) Arrays.fill(gray, 180 * W + 84, 180 * W + 117, (byte) 30);
         var notes = peer ? List.of(head, component(350, 90, 110, 110, 130)) : List.of(head);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("stretchedOuterSpace",
+        var method = UpperLedgerEvidence.class.getDeclaredMethod("stretchedOuterSpace",
                 head.getClass(), staff.getClass(), staff.getClass(), List.class, byte[].class,
                 byte[].class, int.class, int.class);
         method.setAccessible(true);

@@ -228,7 +228,7 @@ public class TremoloRhythmTest {
         staffCtor.setAccessible(true);
         var staff = staffCtor.newInstance(80f, 128f, 12f);
         var fragmentsMethod =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StemSlashEvidence.class.getDeclaredMethod(
                         "stemSlashFragments",
                         byte[].class,
                         byte[].class,
@@ -245,7 +245,7 @@ public class TremoloRhythmTest {
                 "A genuine chord head remains an independent competitor",
                 fragments.contains(competitor));
         var countMethod =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TremoloStrokeEvidence.class.getDeclaredMethod(
                         "tremoloStrokeCounts",
                         byte[].class,
                         int.class,
@@ -275,7 +275,7 @@ public class TremoloRhythmTest {
     }
 
     @Test public void longObliqueInkOnAStaffRuleIsDifferentFromAFiniteSlash() throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("longCurveOnStrokeRule",
+        var method = TremoloStrokeEvidence.class.getDeclaredMethod("longCurveOnStrokeRule",
                 byte[].class, byte[].class, int.class, int.class, int.class, int.class, float.class);
         method.setAccessible(true);
         byte[] rule = new byte[W * H];

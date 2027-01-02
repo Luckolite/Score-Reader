@@ -19,19 +19,19 @@ public class RegisteredLedgerColumnTest {
     @Test public void sameBarHasTwoMeasuredSides() {
         var pitch = track(200, 140, 10);
         for (int x : new int[]{158, 192, 230})
-            assertTrue(OmrScoreInterpreter.shortRegisteredBreak(pitch, bar, 400, x));
+            assertTrue(PrintedPitchSteps.shortRegisteredBreak(pitch, bar, 400, x));
     }
 
     @Test public void rejectsLongHolesAndDiscontinuousRules() {
-        assertFalse(OmrScoreInterpreter.shortRegisteredBreak(track(210, 140, 10), bar, 400, 160));
-        assertFalse(OmrScoreInterpreter.shortRegisteredBreak(track(200, 120, 10), bar, 400, 160));
-        assertFalse(OmrScoreInterpreter.shortRegisteredBreak(track(200, 140, 12), bar, 400, 160));
+        assertFalse(PrintedPitchSteps.shortRegisteredBreak(track(210, 140, 10), bar, 400, 160));
+        assertFalse(PrintedPitchSteps.shortRegisteredBreak(track(200, 120, 10), bar, 400, 160));
+        assertFalse(PrintedPitchSteps.shortRegisteredBreak(track(200, 140, 12), bar, 400, 160));
     }
 
     @Test public void requiresBoundariesWithinTheSameMeasure() {
         var pitch = track(200, 140, 10);
         var other = new MeasureRegion(.4f, .75f, .6f, .9f);
-        assertFalse(OmrScoreInterpreter.shortRegisteredBreak(pitch, other, 400, 170));
-        assertFalse(OmrScoreInterpreter.shortRegisteredBreak(pitch, bar, 400, 290));
+        assertFalse(PrintedPitchSteps.shortRegisteredBreak(pitch, other, 400, 170));
+        assertFalse(PrintedPitchSteps.shortRegisteredBreak(pitch, bar, 400, 290));
     }
 }

@@ -75,7 +75,7 @@ public class MetricalBeamGraceBoundaryTest {
             events.add(2, e);
         }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "markGraceHeads",
                         byte[].class,
                         byte[].class,

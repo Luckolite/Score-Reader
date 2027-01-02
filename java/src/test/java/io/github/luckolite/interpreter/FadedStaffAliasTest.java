@@ -32,7 +32,7 @@ public class FadedStaffAliasTest {
 
     private float[] geometry(byte[][] a) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         m.setAccessible(true);
         List<MeasureRegion> regions = new ArrayList<>();

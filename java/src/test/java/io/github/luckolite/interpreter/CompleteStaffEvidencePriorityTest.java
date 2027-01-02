@@ -39,7 +39,7 @@ public class CompleteStaffEvidencePriorityTest {
         var staff = sc.newInstance(80f, 136f, 14f);
         var head = cc.newInstance(200, 170, 190, 163, 177, 180f, 170f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

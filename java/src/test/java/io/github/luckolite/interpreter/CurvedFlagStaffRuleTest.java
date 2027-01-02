@@ -16,7 +16,7 @@ public class CurvedFlagStaffRuleTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(100, 99, 119, 49, 61, 110f, 55f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                CurvedFlagEvidence.class.getDeclaredMethod(
                         "hasCurvedFlag",
                         byte[].class,
                         byte[].class,
@@ -57,7 +57,7 @@ public class CurvedFlagStaffRuleTest {
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(100, 82, 101, 131, 149, 92f, 140f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("upFlagTipBelowStaffRule",
+        var method = SplitBeamRecovery.class.getDeclaredMethod("upFlagTipBelowStaffRule",
                 byte[].class, byte[].class, int.class, int.class, type, float.class, int.class, int.class);
         method.setAccessible(true);
         return (int) method.invoke(null, labels, gray, w, h, head, 16f, 100, 73);
@@ -180,7 +180,7 @@ public class CurvedFlagStaffRuleTest {
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(210, 99, 121, 26, 42, 110f, 34f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = SplitBeamRecovery.class.getDeclaredMethod(
                 "extendedLedgerFlag", byte[].class, byte[].class, byte[].class,
                 int.class, int.class, type, float.class, float.class);
         method.setAccessible(true);

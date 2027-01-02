@@ -58,7 +58,7 @@ public class OpeningLowerLedgerQuarterTest {
         head.setAccessible(true);
         Object low = head.newInstance(285, 80, 100, 182, 200, 90f, 191f);
         Object high = head.newInstance(285, 80, 100, 115, 133, 90f, 124f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("openingCenteredLowerLedgerQuarter", byte[].class,
+        var proof = LedgerLineEvidence.class.getDeclaredMethod("openingCenteredLowerLedgerQuarter", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, component, OmrScoreInterpreter.Staff.class,
                 List.class, List.class);
         proof.setAccessible(true);

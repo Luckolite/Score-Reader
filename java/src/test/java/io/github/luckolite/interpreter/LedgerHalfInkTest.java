@@ -52,9 +52,9 @@ public class LedgerHalfInkTest {
             ink[y * W + 51] = 20;
             ink[y * W + 54] = 20;
         }
-        assertTrue(OmrScoreInterpreter.clearDownstemFlank(ink, W, H, 50, 160, 20));
+        assertTrue(LedgerLineEvidence.clearDownstemFlank(ink, W, H, 50, 160, 20));
         Arrays.fill(ink, 158 * W + 50, 158 * W + 56, (byte) 20);
-        assertFalse(OmrScoreInterpreter.clearDownstemFlank(ink, W, H, 50, 160, 20));
+        assertFalse(LedgerLineEvidence.clearDownstemFlank(ink, W, H, 50, 160, 20));
     }
 
     @Test public void dimSplitOvalRequiresBothEnclosuresAndAnUnbrokenLedger() {

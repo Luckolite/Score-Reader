@@ -40,7 +40,7 @@ public class HiddenBeamChordsTest {
         }
         var raw = page.clone();
         if (broken) for (int y = 76; y <= 83; y++) Arrays.fill(raw,y*W+120,y*W+138,(byte)255);
-        var method = cls.getDeclaredMethod("recoverChordBand",List.class,List.class,List.class,List.class,
+        var method = SplitBeamRecovery.class.getDeclaredMethod("recoverChordBand",List.class,List.class,List.class,List.class,
                 byte[].class,byte[].class,byte[].class,int.class,int.class);
         method.setAccessible(true);
         for (int trial = 0; trial < 2; trial++)

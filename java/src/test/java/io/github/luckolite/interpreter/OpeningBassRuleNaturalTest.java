@@ -36,7 +36,7 @@ public class OpeningBassRuleNaturalTest {
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var glyph = constructor.newInstance(280, 45, 57, Y - 29, Y + 21, 50f, (float) Y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("openingBassRuleNaturalInk",
+        var method = NaturalSignEvidence.class.getDeclaredMethod("openingBassRuleNaturalInk",
                 byte[].class, byte[].class, int.class, component, float.class, int.class, int.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, prepared, original, WIDTH, glyph, 18f, Y, 4);

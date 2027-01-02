@@ -37,7 +37,7 @@ public class StaffRuleNaturalEndpointTest {
         var seed = ctor.newInstance(96, 25, 36, 30, 47, 30.5f, 38.5f);
         var head = ctor.newInstance(180, 48, 60, 33, 43, 54f, 38f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalRailEvidence.class.getDeclaredMethod(
                         "rawNaturalAtSeed",
                         byte[].class,
                         int.class,

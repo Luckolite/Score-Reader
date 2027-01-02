@@ -53,7 +53,7 @@ public class DoubleFlatGlyphTest {
     float center() throws Exception {
         Object c = candidate();
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "doubleFlatPitchCenter",
                         byte[].class,
                         int.class,
@@ -72,7 +72,7 @@ public class DoubleFlatGlyphTest {
         for (int y = 70; y <= 73; y++) Arrays.fill(ink, y * 180 + 20, y * 180 + 105, (byte) 22);
         Object sign = make("Component", 215, 40, 52, 30, 73, 44f, 54f);
         Object head = make("Component", 310, 55, 75, 52, 70, 65f, 61f);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("isolatedFlatBowl",
+        var m = AccidentalOwnership.class.getDeclaredMethod("isolatedFlatBowl",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 sign.getClass(), head.getClass(), float.class);
         m.setAccessible(true);
@@ -149,7 +149,7 @@ public class DoubleFlatGlyphTest {
         for (int i = 0; i < ink.length; i++) ink[i] = (byte) (labels[i] == 3 ? 0 : 255);
         Object sign = make("Component", 215, 40, 52, 30, 73, 44f, 54f);
         Object head = make("Component", 310, 56, 76, 52, 70, 66f, 61f);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("pairedFlatBeforeSharp",
+        var m = AccidentalOwnership.class.getDeclaredMethod("pairedFlatBeforeSharp",
                 byte[].class, byte[].class, int.class, int.class, sign.getClass(), head.getClass(), float.class);
         m.setAccessible(true);
         assertTrue((boolean) m.invoke(null, ink, ink.clone(), 180, 140, sign, head, 20f));
@@ -169,7 +169,7 @@ public class DoubleFlatGlyphTest {
         Object left = make("Component", 130, 40, 52, 30, 61, 45f, 47f);
         Object right = make("Component", 205, 56, 68, 30, 73, 61f, 54f);
         Object head = make("Component", 280, 72, 92, 52, 70, 82f, 61f);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("pairedPrintedDoubleFlat",
+        var m = DoubleSharpEvidence.class.getDeclaredMethod("pairedPrintedDoubleFlat",
                 byte[].class, byte[].class, int.class, int.class, List.class,
                 head.getClass(), List.class, float.class, Object.class);
         m.setAccessible(true);

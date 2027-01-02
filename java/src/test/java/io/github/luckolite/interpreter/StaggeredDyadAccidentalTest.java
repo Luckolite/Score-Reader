@@ -64,8 +64,8 @@ public class StaggeredDyadAccidentalTest {
     private boolean proves(byte[] source, int kind, boolean useMembership) throws Exception {
         var interpreter = OmrScoreInterpreter.class;
         var component = Class.forName(interpreter.getName() + "$Component");
-        var collector = OmrScoreInterpreter.tremoloMemberCollector(ink, labels, WIDTH, HEIGHT);
-        var lookup = interpreter.getDeclaredMethod("findComponents", byte[].class, int.class, int.class,
+        var collector = RestTailOwnership.tremoloMemberCollector(ink, labels, WIDTH, HEIGHT);
+        var lookup = ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class, int.class, int.class,
                 byte.class, byte[].class, IdentityHashMap.class, ExactComponentMembers.Collector.class);
         lookup.setAccessible(true);
         var shapes = (List<?>) lookup.invoke(null, labels, WIDTH, HEIGHT, OmrMeasurePostProcessor.CLEF_OR_KEY,
@@ -75,7 +75,7 @@ public class StaggeredDyadAccidentalTest {
         make.setAccessible(true);
         var note = make.newInstance(210, 159, 181, 162, 178, 170f, 170f);
         if (useMembership) {
-            var recover = interpreter.getDeclaredMethod("naturalFromOwnedCrossbarsWithoutStaff",
+            var recover = StackedAccidentalEvidence.class.getDeclaredMethod("naturalFromOwnedCrossbarsWithoutStaff",
                     byte[].class, byte[].class, int.class, int.class,
                     ExactComponentMembers.Collector.class, component, component, float.class);
             recover.setAccessible(true);
@@ -84,7 +84,7 @@ public class StaggeredDyadAccidentalTest {
                     return true;
             return false;
         }
-        var recover = interpreter.getDeclaredMethod("ownedLeftCrossbars", byte[].class, byte[].class,
+        var recover = StackedAccidentalEvidence.class.getDeclaredMethod("ownedLeftCrossbars", byte[].class, byte[].class,
                 int.class, int.class, ExactComponentMembers.Collector.class,
                 component, component, float.class, int.class);
         recover.setAccessible(true);

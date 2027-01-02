@@ -73,7 +73,7 @@ public class StemOwnedBeamletTest {
 
     @Test
     public void terminalHookFlattensOnlyTheInsideOfACrossedRule() throws Exception {
-        var probe = OmrScoreInterpreter.class.getDeclaredMethod("terminalHookOnRule",
+        var probe = TremoloStrokeEvidence.class.getDeclaredMethod("terminalHookOnRule",
                 byte[].class, byte[].class, int.class, int.class, float.class, int[].class);
         probe.setAccessible(true);
         int w = 170, h = 120;
@@ -116,7 +116,7 @@ public class StemOwnedBeamletTest {
 
     @Test
     public void extendedShaftNeedsSeparateClosedRails() throws Exception {
-        var test = OmrScoreInterpreter.class.getDeclaredMethod("closedDownstemRibbon",
+        var test = PrintedTremoloOwnership.class.getDeclaredMethod("closedDownstemRibbon",
                 byte[].class, int.class, int.class, int.class, int.class, int.class, float.class, int.class);
         test.setAccessible(true);
         byte[] gray = new byte[WIDTH * HEIGHT];
@@ -226,12 +226,12 @@ public class StemOwnedBeamletTest {
             if(y>=19 && y<=44) Arrays.fill(ink,at+12,at+15,(byte)18);
         }
         byte[] raw=ink.clone();
-        assertTrue(OmrScoreInterpreter.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
-        assertFalse(OmrScoreInterpreter.ruledFlagReturn(ink,ink,w,h,x,top,top+49,15));
+        assertTrue(BeamCountEvidence.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
+        assertFalse(BeamCountEvidence.ruledFlagReturn(ink,ink,w,h,x,top,top+49,15));
         for (int y=22;y<30;y++) Arrays.fill(ink,(top+y)*w+x,(top+y)*w+x+13,(byte)18);
-        assertFalse(OmrScoreInterpreter.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
-        assertFalse(OmrScoreInterpreter.ruledFlagReturn(raw,ink,w,h,x,top,top+49,15));
+        assertFalse(BeamCountEvidence.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
+        assertFalse(BeamCountEvidence.ruledFlagReturn(raw,ink,w,h,x,top,top+49,15));
         Arrays.fill(ink,(byte)231);
-        assertFalse(OmrScoreInterpreter.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
+        assertFalse(BeamCountEvidence.ruledFlagReturn(ink,raw,w,h,x,top,top+49,15));
     }
 }

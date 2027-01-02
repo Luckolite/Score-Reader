@@ -101,7 +101,7 @@ public class BareQuarterStemTest {
                             head(120, y),
                             G));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "reconcileSingleShaftChords",
                         List.class,
                         byte[].class,
@@ -151,7 +151,7 @@ public class BareQuarterStemTest {
                 construct(
                         staff, new Class[] {float.class, float.class, float.class}, 140f, 204f, G);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

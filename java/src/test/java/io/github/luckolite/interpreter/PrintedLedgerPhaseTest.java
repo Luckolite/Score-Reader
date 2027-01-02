@@ -34,7 +34,7 @@ public class PrintedLedgerPhaseTest {
     private static float reference(byte[] gray, float y) throws Exception {
         Object head = head(y);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "printedLedgerBottom",
                         byte[].class,
                         int.class,

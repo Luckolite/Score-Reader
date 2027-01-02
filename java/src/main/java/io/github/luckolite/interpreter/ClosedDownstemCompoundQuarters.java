@@ -218,7 +218,7 @@ final class ClosedDownstemCompoundQuarters {
         rightOpen.put("clefInferred", false);
         rightOpen.put("tiedFromPrevious", false);
 
-        var literals = OmrScoreInterpreter.harmonicTouchAccidentals(labels, normalized,
+        var literals = WrittenAccidentalSelection.harmonicTouchAccidentals(labels, normalized,
                 raw, width, height, score,
                 List.of(new ArtificialHarmonics.TouchHead(low.note, low.x, low.y, nominal)));
         if (Integer.valueOf(ScoreNoteEvent.ACCIDENTAL_FLAT).equals(literals.get(low.note)))

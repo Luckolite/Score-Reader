@@ -19,7 +19,7 @@ public class LateralFlatRecoveryControl {
     }
 
     static Object call(String n, Object... v) throws Exception {
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ChordAccidentalEvidence.class.getDeclaredMethods())
             if (m.getName().equals(n) && m.getParameterCount() == v.length) {
                 m.setAccessible(true);
                 return m.invoke(null, v);

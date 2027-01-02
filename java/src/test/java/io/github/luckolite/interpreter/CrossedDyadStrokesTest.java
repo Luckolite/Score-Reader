@@ -34,7 +34,7 @@ public final class CrossedDyadStrokesTest {
     }
 
     private boolean passes(byte[] source) {
-        return OmrScoreInterpreter.pairedStemCuts(labels, ink, source, WIDTH, HEIGHT,
+        return HeaderMeterInk.pairedStemCuts(labels, ink, source, WIDTH, HEIGHT,
                 STEM + 1, head, scale, TOP, bottom);
     }
 
@@ -70,7 +70,7 @@ public final class CrossedDyadStrokesTest {
     }
 
     private static boolean dotted(byte[] a, byte[] b, int width, int head) {
-        return OmrScoreInterpreter.dottedDyadCuts(a, b, WIDTH, HEIGHT,
+        return HeaderMeterInk.dottedDyadCuts(a, b, WIDTH, HEIGHT,
                 STEM + 1, head, head + Math.round(1.5f*width), width);
     }
 
@@ -129,7 +129,7 @@ public final class CrossedDyadStrokesTest {
                 create.newInstance(220,56,75,83,97,65f,90f),15f);
         var b=detect.newInstance(new ScoreNoteEvent(0,.3f,-2,0,1,.7f,false,0,0),
                 create.newInstance(220,56,75,121,135,65f,127.5f),15f);
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("printedLedgerPartner",
+        var method=StemAttachmentEvidence.class.getDeclaredMethod("printedLedgerPartner",
                 note,note,byte[].class,byte[].class,int.class,int.class);
         method.setAccessible(true);
         assertEquals(-5,method.invoke(null,a,b,ink,raw,WIDTH,HEIGHT));
@@ -155,7 +155,7 @@ public final class CrossedDyadStrokesTest {
         var group=java.lang.reflect.Array.newInstance(component,2);
         java.lang.reflect.Array.set(group,0,a);
         java.lang.reflect.Array.set(group,1,b);
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("separateDyadCuts",byte[].class,
+        var method=StemSlashEvidence.class.getDeclaredMethod("separateDyadCuts",byte[].class,
                 byte[].class,int.class,int.class,component,component,group.getClass(),int.class,
                 float.class,java.util.Map.class);
         method.setAccessible(true);
@@ -183,7 +183,7 @@ public final class CrossedDyadStrokesTest {
         create.setAccessible(true);
         var upper=create.newInstance(221,58,74,74,86,66f,80f);
         var lower=create.newInstance(221,63,79,123,135,71f,129f);
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("inclinedLedgerOctave",
+        var method=NarrowStackRecovery.class.getDeclaredMethod("inclinedLedgerOctave",
                 byte[].class,byte[].class,int.class,int.class,component,java.util.List.class,float.class);
         method.setAccessible(true);
         var heads=java.util.List.of(upper,lower);
@@ -209,13 +209,13 @@ public final class CrossedDyadStrokesTest {
         for (int i=0; i<4; i++)
             for (int row=111; row<=114; row++)
                 Arrays.fill(a, row*w+x-13+i*8, row*w+x-10+i*8, (byte)20);
-        assertTrue(OmrScoreInterpreter.denseDyadCuts(a,a.clone(),w,w,x,y,100,x,16,0));
+        assertTrue(StemSlashEvidence.denseDyadCuts(a,a.clone(),w,w,x,y,100,x,16,0));
         byte[] blank=a.clone();
         for (int row=111; row<=114; row++)
             Arrays.fill(blank, row*w+x-13, row*w+x-10, (byte)245);
-        assertFalse(OmrScoreInterpreter.denseDyadCuts(blank,blank.clone(),w,w,x,y,100,x,16,0));
+        assertFalse(StemSlashEvidence.denseDyadCuts(blank,blank.clone(),w,w,x,y,100,x,16,0));
         for (int row=53; row<=55; row++) a[row*w+x+5]=(byte)245;
-        assertFalse(OmrScoreInterpreter.denseDyadCuts(a,blank,w,w,x,y,100,x,16,0));
+        assertFalse(StemSlashEvidence.denseDyadCuts(a,blank,w,w,x,y,100,x,16,0));
     }
 
     @Test public void pairedCutsNeedTwoRisingBandsOnBothPlanes() {
@@ -232,10 +232,10 @@ public final class CrossedDyadStrokesTest {
             int y = 46 - Math.round(.6f*i);
             for (int r=-3; r<=3; r++) a[(y+r)*w+x+i] = 20;
         }
-        assertTrue(OmrScoreInterpreter.obliqueDyadCuts(a,a.clone(),w,w,x,0,top,g));
-        assertFalse(OmrScoreInterpreter.obliqueDyadCuts(a,single,w,w,x,0,top,g));
-        assertFalse(OmrScoreInterpreter.obliqueDyadCuts(single,single.clone(),w,w,x,0,top,g));
-        assertFalse(OmrScoreInterpreter.obliqueDyadCuts(a,a.clone(),w,w,x,0,-1,g));
+        assertTrue(StemSlashEvidence.obliqueDyadCuts(a,a.clone(),w,w,x,0,top,g));
+        assertFalse(StemSlashEvidence.obliqueDyadCuts(a,single,w,w,x,0,top,g));
+        assertFalse(StemSlashEvidence.obliqueDyadCuts(single,single.clone(),w,w,x,0,top,g));
+        assertFalse(StemSlashEvidence.obliqueDyadCuts(a,a.clone(),w,w,x,0,-1,g));
     }
 
     @Test public void primaryBeamAndShortMixedHooksStayBeams() {
@@ -251,7 +251,7 @@ public final class CrossedDyadStrokesTest {
                     if (side*i>=0 && side*i<14) a[(y+r+13)*w+x+i] = 20;
                 }
             }
-            assertFalse(OmrScoreInterpreter.obliqueDyadCuts(a,a.clone(),w,w,x,0,top,g));
+            assertFalse(StemSlashEvidence.obliqueDyadCuts(a,a.clone(),w,w,x,0,top,g));
         }
     }
 
@@ -264,8 +264,8 @@ public final class CrossedDyadStrokesTest {
                 a[p] = a[p+13*w] = OmrMeasurePostProcessor.NOTEHEAD;
             }
         }
-        assertTrue(OmrScoreInterpreter.cutMask(a,w,50,40,50,53,6,g,41,59,32,61));
-        assertFalse(OmrScoreInterpreter.cutMask(a,w,50,40,50,53,6,g,41,59,32,45));
+        assertTrue(StemSlashEvidence.cutMask(a,w,50,40,50,53,6,g,41,59,32,61));
+        assertFalse(StemSlashEvidence.cutMask(a,w,50,40,50,53,6,g,41,59,32,45));
         Arrays.fill(a, (byte)0);
         for (int i=-9; i<=9; i++) {
             for (int r=-6; r<=6; r++) {
@@ -274,8 +274,8 @@ public final class CrossedDyadStrokesTest {
                 a[p] = a[p+13*w] = OmrMeasurePostProcessor.NOTEHEAD;
             }
         }
-        assertFalse(OmrScoreInterpreter.cutMask(a,w,50,40,50,53,6,g,41,59,34,59));
-        assertFalse(OmrScoreInterpreter.cutMask(a,w,61,40,61,53,6,g,41,59,34,59));
+        assertFalse(StemSlashEvidence.cutMask(a,w,50,40,50,53,6,g,41,59,34,59));
+        assertFalse(StemSlashEvidence.cutMask(a,w,61,40,61,53,6,g,41,59,34,59));
     }
 
     @Test public void flagCrossingCannotSupplyUpperTieByItself() {
@@ -290,11 +290,11 @@ public final class CrossedDyadStrokesTest {
             int y=Math.round(80-16*(1.5f-3.8f*(t-.55f)*(t-.55f)));
             for (int i=-1;i<=1;i++) p[(y+i)*w+x]=30;
         }
-        assertTrue(OmrScoreInterpreter.pairedFlagBow(p,p.clone(),w,w,40,80,90,80,16));
-        assertFalse(OmrScoreInterpreter.pairedFlagBow(p,bare,w,w,40,80,90,80,16));
-        assertFalse(OmrScoreInterpreter.pairedFlagBow(bare,bare.clone(),w,w,40,80,90,80,16));
+        assertTrue(TieContinuationAnalysis.pairedFlagBow(p,p.clone(),w,w,40,80,90,80,16));
+        assertFalse(TieContinuationAnalysis.pairedFlagBow(p,bare,w,w,40,80,90,80,16));
+        assertFalse(TieContinuationAnalysis.pairedFlagBow(bare,bare.clone(),w,w,40,80,90,80,16));
         for (int y=45;y<=70;y++) Arrays.fill(p,y*w+72,y*w+95,(byte)235);
-        assertFalse(OmrScoreInterpreter.pairedFlagBow(p,p.clone(),w,w,40,80,90,80,16));
+        assertFalse(TieContinuationAnalysis.pairedFlagBow(p,p.clone(),w,w,40,80,90,80,16));
     }
 
     @Test public void eighthHookRequiresDescendingTailInBothExposures() {
@@ -307,9 +307,9 @@ public final class CrossedDyadStrokesTest {
             int x=66-(y-53)/2;
             Arrays.fill(p,y*w+x-1,y*w+x+2,(byte)35);
         }
-        assertTrue(OmrScoreInterpreter.openingDyadHook(p,p.clone(),w,w,60,60,16));
-        assertFalse(OmrScoreInterpreter.openingDyadHook(p,bulb,w,w,60,60,16));
-        assertFalse(OmrScoreInterpreter.openingDyadHook(p,p.clone(),w,w,3,60,16));
+        assertTrue(StemAttachmentEvidence.openingDyadHook(p,p.clone(),w,w,60,60,16));
+        assertFalse(StemAttachmentEvidence.openingDyadHook(p,bulb,w,w,60,60,16));
+        assertFalse(StemAttachmentEvidence.openingDyadHook(p,p.clone(),w,w,3,60,16));
     }
 
     @Test public void loneCutNeedsOpenShouldersAndMatchingSourceInk() {
@@ -322,11 +322,11 @@ public final class CrossedDyadStrokesTest {
             int y=45-Math.round(.55f*i);
             for (int r=-3;r<=3;r++) a[(y+r)*w+x+i]=20;
         }
-        assertTrue(OmrScoreInterpreter.singleDyadCut(a,a.clone(),w,w,x,0,top,g));
-        assertFalse(OmrScoreInterpreter.singleDyadCut(a,bare,w,w,x,0,top,g));
+        assertTrue(FlaggedDyadRails.singleDyadCut(a,a.clone(),w,w,x,0,top,g));
+        assertFalse(FlaggedDyadRails.singleDyadCut(a,bare,w,w,x,0,top,g));
         for (int y=27;y<40;y++) Arrays.fill(a,y*w+x,y*w+x+22,(byte)20);
-        assertFalse(OmrScoreInterpreter.singleDyadCut(a,a.clone(),w,w,x,0,top,g));
-        assertFalse(OmrScoreInterpreter.singleDyadCut(a,a.clone(),w,w,1,0,top,g));
+        assertFalse(FlaggedDyadRails.singleDyadCut(a,a.clone(),w,w,x,0,top,g));
+        assertFalse(FlaggedDyadRails.singleDyadCut(a,a.clone(),w,w,1,0,top,g));
     }
 
     @Test public void claimedShaftRequiresBothCutsOnTheSameParent() throws Exception {
@@ -361,7 +361,7 @@ public final class CrossedDyadStrokesTest {
         var owners=new java.util.HashMap<Object,Integer>();
         owners.put(high,1);
         owners.put(low,1);
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",byte[].class,byte[].class,
+        var method=StemSlashEvidence.class.getDeclaredMethod("stemSlashFragments",byte[].class,byte[].class,
                 int.class,int.class,java.util.List.class,java.util.List.class,java.util.Map.class,byte[].class,java.util.Map.class);
         method.setAccessible(true);
         var result=(java.util.List<?>)method.invoke(null,ink,raw,150,150,java.util.List.of(high,low,part,tip),
@@ -390,7 +390,7 @@ public final class CrossedDyadStrokesTest {
         var a=create.newInstance(220,56,75,head,head+14,66f,head+7f);
         var b=create.newInstance(220,56,75,head+19,head+33,66f,head+26f);
         if (count == -1) {
-            var claim=OmrScoreInterpreter.class.getDeclaredMethod("stemSlashFragments",byte[].class,byte[].class,
+            var claim=StemSlashEvidence.class.getDeclaredMethod("stemSlashFragments",byte[].class,byte[].class,
                     int.class,int.class,java.util.List.class,java.util.List.class,java.util.Map.class,byte[].class,java.util.Map.class);
             claim.setAccessible(true);
             var owners=new java.util.IdentityHashMap<>();
@@ -401,7 +401,7 @@ public final class CrossedDyadStrokesTest {
         var group=java.lang.reflect.Array.newInstance(component,2);
         java.lang.reflect.Array.set(group,0,a);
         java.lang.reflect.Array.set(group,1,b);
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("separateDyadCuts",byte[].class,
+        var method=StemSlashEvidence.class.getDeclaredMethod("separateDyadCuts",byte[].class,
                 byte[].class,int.class,int.class,component,component,group.getClass(),int.class,
                 float.class,java.util.Map.class);
         method.setAccessible(true);
@@ -421,11 +421,11 @@ public final class CrossedDyadStrokesTest {
             }
         }
         for (int y=40; y<=49; y++) a[y*w+54] = OmrMeasurePostProcessor.NOTEHEAD;
-        assertTrue(OmrScoreInterpreter.cutMask(a,w,50,40,50,52,5,16,51,58,34,53));
-        assertFalse(OmrScoreInterpreter.cutMask(a,w,53,40,53,52,5,16,51,58,34,53));
+        assertTrue(StemSlashEvidence.cutMask(a,w,50,40,50,52,5,16,51,58,34,53));
+        assertFalse(StemSlashEvidence.cutMask(a,w,53,40,53,52,5,16,51,58,34,53));
         Arrays.fill(a,(byte)0);
         for (int y=34; y<=53; y++)
             Arrays.fill(a,y*w+51,y*w+59,OmrMeasurePostProcessor.NOTEHEAD);
-        assertFalse(OmrScoreInterpreter.cutMask(a,w,50,40,50,52,5,16,51,58,34,53));
+        assertFalse(StemSlashEvidence.cutMask(a,w,50,40,50,52,5,16,51,58,34,53));
     }
 }

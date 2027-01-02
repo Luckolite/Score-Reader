@@ -19,12 +19,12 @@ public class LedgerSecondInkTest {
     }
 
     @Test public void outerInkAndUpstemCanCompleteTheSeed() {
-        assertTrue(OmrScoreInterpreter.ledgerSecondInk(page(true, true), W, H, 40, 80, 58, 96, 20));
+        assertTrue(LedgerHeadRecovery.ledgerSecondInk(page(true, true), W, H, 40, 80, 58, 96, 20));
     }
 
     @Test public void ledgerAloneCannotConfirmAHead() {
-        assertFalse(OmrScoreInterpreter.ledgerSecondInk(page(true, false), W, H, 40, 80, 58, 96, 20));
-        assertFalse(OmrScoreInterpreter.ledgerSecondInk(page(false, true), W, H, 40, 80, 58, 96, 20));
-        assertFalse(OmrScoreInterpreter.ledgerSecondInk(page(true, true), W, H, 40, 80, 58, 140, 20));
+        assertFalse(LedgerHeadRecovery.ledgerSecondInk(page(true, false), W, H, 40, 80, 58, 96, 20));
+        assertFalse(LedgerHeadRecovery.ledgerSecondInk(page(false, true), W, H, 40, 80, 58, 96, 20));
+        assertFalse(LedgerHeadRecovery.ledgerSecondInk(page(true, true), W, H, 40, 80, 58, 140, 20));
     }
 }

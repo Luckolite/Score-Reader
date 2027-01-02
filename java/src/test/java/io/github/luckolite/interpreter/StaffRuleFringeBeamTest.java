@@ -24,7 +24,7 @@ public class StaffRuleFringeBeamTest {
         ctor.setAccessible(true);
         var staff = ctor.newInstance(80f, 136f, 14f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,
@@ -89,7 +89,7 @@ public class StaffRuleFringeBeamTest {
         ctor.setAccessible(true);
         var staff = ctor.newInstance(80f, 146f, 16.5f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,

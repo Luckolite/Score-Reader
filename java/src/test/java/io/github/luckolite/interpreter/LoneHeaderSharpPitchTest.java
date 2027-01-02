@@ -30,7 +30,7 @@ public class LoneHeaderSharpPitchTest {
         var interpreter = OmrScoreInterpreter.class;
         var staff = nested("Staff");
         var frame = constructor(staff, float.class, float.class, float.class).newInstance(32f, 96f, 16f);
-        var check = interpreter.getDeclaredMethod("offPitchLoneHeaderSharp", byte[].class, int.class,
+        var check = KeySignatureChanges.class.getDeclaredMethod("offPitchLoneHeaderSharp", byte[].class, int.class,
                 int.class, staff, float.class, Map.class, List.class, nested("Component"));
         check.setAccessible(true);
         return (boolean) check.invoke(null, new byte[100 * 120], 100, 120, frame, 60f, glyphs, List.of(), null);

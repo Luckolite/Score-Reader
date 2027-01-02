@@ -43,7 +43,7 @@ public class PairedFlatBowlsTest {
         Object lower = component.newInstance(250, 69, 89, Math.round(lowerY) - 8,
                 Math.round(lowerY) + 8, 79f, lowerY);
         Object glyph = component.newInstance(members.length, 48, 68, 68, 151, 54f, 111f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("twoFlatShapes", byte[].class,
+        var method = StackedAccidentalEvidence.class.getDeclaredMethod("twoFlatShapes", byte[].class,
                 int.class, int.class, c, int[].class, c, c, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, ink, WIDTH, HEIGHT, glyph, members, upper, lower, GAP);

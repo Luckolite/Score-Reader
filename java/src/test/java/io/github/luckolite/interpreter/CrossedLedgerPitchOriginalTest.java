@@ -11,7 +11,7 @@ public class CrossedLedgerPitchOriginalTest {
     static final int W = 440, H = 380;
 
     static Object call(String name, Object... args) throws Exception {
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(PrintedPitchSteps.class, RegionalPitchFrames.class, UpperLedgerChains.class).getDeclaredMethods())
             if (m.getName().equals(name) && m.getParameterCount() == args.length) {
                 try {
                     m.setAccessible(true);

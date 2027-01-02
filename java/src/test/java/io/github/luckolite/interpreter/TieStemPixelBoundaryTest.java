@@ -20,7 +20,7 @@ public class TieStemPixelBoundaryTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(169, 44, 56, 74, 86, (float) cx, (float) cy);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "tieVoiceStemDirections",
                         byte[].class,
                         int.class,

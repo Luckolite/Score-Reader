@@ -38,7 +38,7 @@ public class FadedRuleDotTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(150, 92, 108, headY - 6, headY + 6, 100f, (float) headY);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         type,

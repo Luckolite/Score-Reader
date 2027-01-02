@@ -48,7 +48,7 @@ public class MixedVerticalVoiceTest {
     boolean mixed() throws Exception {
         Object a = head(120), b = head(136);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StackedHeadSplitting.class.getDeclaredMethod(
                         "mixedStemmedVerticalVoices",
                         byte[].class,
                         byte[].class,

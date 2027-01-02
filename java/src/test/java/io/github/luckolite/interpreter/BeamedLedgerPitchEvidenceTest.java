@@ -85,7 +85,7 @@ public final class BeamedLedgerPitchEvidenceTest {
     private static boolean expandedUpper(byte[] a, byte[] b, int y, int bottom)
             throws Exception {
         var h = head(y);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("expandedUpperLedgerLine",
+        var m = UpperLedgerChains.class.getDeclaredMethod("expandedUpperLedgerLine",
                 byte[].class, byte[].class, int.class, int.class, h.getClass(),
                 float.class, float.class, int.class);
         m.setAccessible(true);
@@ -159,7 +159,7 @@ public final class BeamedLedgerPitchEvidenceTest {
         var count = type.getDeclaredField("count");
         count.setAccessible(true);
         count.setInt(staff, 2);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("expandedTrebleLedgerDyad",
+        var method = StaffHeadAssignment.class.getDeclaredMethod("expandedTrebleLedgerDyad",
                 byte[].class, byte[].class, int.class, int.class, h.getClass(),
                 type, type, java.util.List.class);
         method.setAccessible(true);
@@ -176,7 +176,7 @@ public final class BeamedLedgerPitchEvidenceTest {
 
     private static boolean paired(String name, byte[] a, byte[] b, int y, int bottom) throws Exception {
         var h = head(y);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod(name, byte[].class, byte[].class,
+        var m = ScoreMethodLookup.in(LedgerShaftOwnership.class, StaffHeadAssignment.class, UpperLedgerChains.class).getDeclaredMethod(name, byte[].class, byte[].class,
                 int.class, int.class, h.getClass(), float.class, float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, a, b, W, H, h, (float) bottom, GAP);
@@ -184,7 +184,7 @@ public final class BeamedLedgerPitchEvidenceTest {
 
     private static boolean pairedFlat(byte[] a, byte[] b) throws Exception {
         var h = head(102);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("pairedLedgerFlat", byte[].class, byte[].class,
+        var m = LedgerShaftOwnership.class.getDeclaredMethod("pairedLedgerFlat", byte[].class, byte[].class,
                 int.class, int.class, h.getClass(), float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, a, b, W, H, h, GAP);
@@ -192,7 +192,7 @@ public final class BeamedLedgerPitchEvidenceTest {
 
     private static boolean lower(byte[] a, byte[] b) throws Exception {
         var h = head(285);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("pairedLowerLedgerSpace", byte[].class, byte[].class,
+        var m = LedgerShaftOwnership.class.getDeclaredMethod("pairedLowerLedgerSpace", byte[].class, byte[].class,
                 int.class, int.class, h.getClass(), float.class, float.class, int.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, a, b, W, H, h, 240f, GAP, 2);
@@ -254,7 +254,7 @@ public final class BeamedLedgerPitchEvidenceTest {
 
     private static boolean octave(byte[] a, byte[] b, int top) throws Exception {
         var h = head(285);
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("octaveLedgerSpace", byte[].class, byte[].class,
+        var m = LedgerShaftOwnership.class.getDeclaredMethod("octaveLedgerSpace", byte[].class, byte[].class,
                 int.class, int.class, h.getClass(), java.util.List.class, float.class, float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, a, b, W, H, h, java.util.List.of(h, head(top)), 240f, GAP);

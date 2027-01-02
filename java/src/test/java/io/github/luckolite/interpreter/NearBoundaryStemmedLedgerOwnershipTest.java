@@ -18,7 +18,7 @@ public final class NearBoundaryStemmedLedgerOwnershipTest {
             Class<?> component = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
             HEAD = component.getDeclaredConstructors()[0];
             HEAD.setAccessible(true);
-            EVIDENCE = OmrScoreInterpreter.class.getDeclaredMethod("nearBoundaryStemmedLedgerEvidence",
+            EVIDENCE = UpperLedgerChains.class.getDeclaredMethod("nearBoundaryStemmedLedgerEvidence",
                     byte[].class, int.class, int.class, component, float.class, float.class,
                     int.class, float.class, float.class);
             EVIDENCE.setAccessible(true);

@@ -80,11 +80,11 @@ public class FloatingTremoloStrokesTest {
                 raw[y * WIDTH + x] = (byte) 164;
                 corrected[y * WIDTH + x] = (byte) 200;
             }
-        org.junit.Assert.assertTrue(OmrScoreInterpreter.pairedFloatingPocket(raw, corrected, WIDTH, HEIGHT, 100, 81, 16));
-        org.junit.Assert.assertFalse(OmrScoreInterpreter.pairedFloatingPocket(raw, raw, WIDTH, HEIGHT, 100, 81, 16));
-        org.junit.Assert.assertFalse(OmrScoreInterpreter.pairedFloatingPocket(new byte[raw.length], corrected, WIDTH, HEIGHT, 100, 81, 16));
+        org.junit.Assert.assertTrue(FloatingTremoloPairs.pairedFloatingPocket(raw, corrected, WIDTH, HEIGHT, 100, 81, 16));
+        org.junit.Assert.assertFalse(FloatingTremoloPairs.pairedFloatingPocket(raw, raw, WIDTH, HEIGHT, 100, 81, 16));
+        org.junit.Assert.assertFalse(FloatingTremoloPairs.pairedFloatingPocket(new byte[raw.length], corrected, WIDTH, HEIGHT, 100, 81, 16));
         for (int y = 82; y <= 84; y++)
             Arrays.fill(raw, y * WIDTH + 107, y * WIDTH + 110, (byte) 205);
-        org.junit.Assert.assertFalse(OmrScoreInterpreter.pairedFloatingPocket(raw, corrected, WIDTH, HEIGHT, 100, 81, 16));
+        org.junit.Assert.assertFalse(FloatingTremoloPairs.pairedFloatingPocket(raw, corrected, WIDTH, HEIGHT, 100, 81, 16));
     }
 }

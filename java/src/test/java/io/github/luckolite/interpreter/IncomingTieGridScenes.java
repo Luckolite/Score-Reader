@@ -84,7 +84,7 @@ final class IncomingTieGridScenes {
     static boolean incoming(int c, int s, float b) throws Exception {
         var p = pixels(c, s, b);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasSystemEndTieArc",
                         byte[].class,
                         byte[].class,

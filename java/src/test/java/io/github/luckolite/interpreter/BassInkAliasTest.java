@@ -27,10 +27,10 @@ public class BassInkAliasTest {
             for (int r = 4; r <= 15; r++)
                 disc(X + (int) Math.round(r * Math.cos(angle)), Y + (int) Math.round(r * Math.sin(angle)),
                         r == 15 ? 4 : 1);
-            if (i == 6) assertFalse(OmrScoreInterpreter.pedalPetalInk(ink, W, H, X - 10, Y + 10, 18));
+            if (i == 6) assertFalse(FragmentedHeadRecovery.pedalPetalInk(ink, W, H, X - 10, Y + 10, 18));
         }
-        assertTrue(OmrScoreInterpreter.pedalPetalInk(ink, W, H, X - 10, Y + 10, 18));
-        assertFalse(OmrScoreInterpreter.pedalPetalInk(ink, W, H, X + 28, Y, 18));
+        assertTrue(FragmentedHeadRecovery.pedalPetalInk(ink, W, H, X - 10, Y + 10, 18));
+        assertFalse(FragmentedHeadRecovery.pedalPetalInk(ink, W, H, X + 28, Y, 18));
     }
 
     @Test public void lowerRailNeedsAllThreeShafts() {
@@ -39,13 +39,13 @@ public class BassInkAliasTest {
             for (int dy = -6; dy <= 6; dy++) ink[(y + dy) * W + X + dx] = 42;
         }
         for (int dx : new int[]{-50, -20, 8}) {
-            if (dx == 8) assertFalse(OmrScoreInterpreter.risingBassBeamInk(ink, W, H, X, Y, 20));
+            if (dx == 8) assertFalse(FragmentedHeadRecovery.risingBassBeamInk(ink, W, H, X, Y, 20));
             int y = Y - Math.round(dx * .43f);
             for (int dy = 0; dy < 44; dy++) ink[(y - dy) * W + X + dx] = 42;
         }
-        assertTrue(OmrScoreInterpreter.risingBassBeamInk(ink, W, H, X, Y, 20));
+        assertTrue(FragmentedHeadRecovery.risingBassBeamInk(ink, W, H, X, Y, 20));
         disc(X, Y, 16);
-        assertFalse(OmrScoreInterpreter.risingBassBeamInk(ink, W, H, X, Y, 20));
+        assertFalse(FragmentedHeadRecovery.risingBassBeamInk(ink, W, H, X, Y, 20));
     }
     @Test public void repeatedLetterNeedsMatchingSymbolInkAndClearStemBands() {
         int w = 120, h = 100, x = 75, y = 42;
@@ -61,16 +61,16 @@ public class BassInkAliasTest {
             }
         }
         byte[] raw = gray.clone();
-        assertTrue(OmrScoreInterpreter.repeatedDirectionGlyph(labels, gray, raw, w, h, x, y, 20));
+        assertTrue(FragmentedHeadRecovery.repeatedDirectionGlyph(labels, gray, raw, w, h, x, y, 20));
         byte[] withoutPeer = raw.clone();
         for (int dy = -6; dy <= 13; dy++)
             java.util.Arrays.fill(withoutPeer, (y + dy) * w + x - 26, (y + dy) * w + x - 13, (byte) 240);
-        assertFalse(OmrScoreInterpreter.repeatedDirectionGlyph(labels, gray, withoutPeer, w, h, x, y, 20));
+        assertFalse(FragmentedHeadRecovery.repeatedDirectionGlyph(labels, gray, withoutPeer, w, h, x, y, 20));
         byte[] shaft = raw.clone();
         for (int dy = -24; dy <= 0; dy++) shaft[(y + dy) * w + x + 4] = 40;
-        assertFalse(OmrScoreInterpreter.repeatedDirectionGlyph(labels, gray, shaft, w, h, x, y, 20));
+        assertFalse(FragmentedHeadRecovery.repeatedDirectionGlyph(labels, gray, shaft, w, h, x, y, 20));
         for (int i = 0; i < labels.length; i++) if (labels[i] == 5) labels[i] = 2;
-        assertFalse(OmrScoreInterpreter.repeatedDirectionGlyph(labels, gray, raw, w, h, x, y, 20));
+        assertFalse(FragmentedHeadRecovery.repeatedDirectionGlyph(labels, gray, raw, w, h, x, y, 20));
     }
 
     @Test public void crossingLineNeedsThreeRegularSymbolDashesAndNoIndependentStem() {
@@ -112,7 +112,7 @@ public class BassInkAliasTest {
     }
 
     private static boolean directionDash(byte[] labels, byte[] gray, byte[] raw, int x) {
-        return OmrScoreInterpreter.repeatedDirectionDash(labels, gray, raw, W, H, x, Y, 16);
+        return FragmentedHeadRecovery.repeatedDirectionDash(labels, gray, raw, W, H, x, Y, 16);
     }
 
     @Test public void tipNeedsSmallMaskConfinedToTheTerminalRail() {

@@ -54,7 +54,7 @@ public final class WideReturningSystemTieTest {
         var second = detection.newInstance(note(1, LAST_Y, nextStep, nextDuration),
                 head.newInstance(120, LAST_X - 10, LAST_X + 10, LAST_Y - 7, LAST_Y + 7,
                         (float) LAST_X, (float) LAST_Y), (float) GAP);
-        var proof = type.getDeclaredMethod("hasTieArc", byte[].class, byte[].class,
+        var proof = TieArcEvidence.class.getDeclaredMethod("hasTieArc", byte[].class, byte[].class,
                 int.class, int.class, noteClass, noteClass);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, labels, gray, W, H, first, second);

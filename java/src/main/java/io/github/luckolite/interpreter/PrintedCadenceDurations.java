@@ -766,7 +766,7 @@ final class PrintedCadenceDurations extends PrintedCadenceEvidence {
         // Read both natural spines and connectors, never just the blocking dark columns.
         int from = outermost - Math.max(1, Math.round(gap * .08f));
         int to = Math.min(Math.round((float) first - gap * .95f), innermost + Math.round(gap * .45f));
-        return OmrScoreInterpreter.provesNaturalMeterInk(gray, width, height,
+        return AccidentalPitchCenters.provesNaturalMeterInk(gray, width, height,
                 from, to, a.pageY() * height, gap, Math.round(staff.top()));
     }
 

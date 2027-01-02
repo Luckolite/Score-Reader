@@ -111,7 +111,7 @@ public final class CloseHeaderAccidentalTest {
         fixture.sharp(168, 116);
         var inline = component.newInstance(248, 160, 175, 94, 138, 168f, 116f);
         candidates.add(candidate.newInstance(inline, OmrMeasurePostProcessor.CLEF_OR_KEY));
-        var detect = interpreter.getDeclaredMethod("retainRepeatedHeaderAcrossBarEdge", byte[].class,
+        var detect = KeySignatureChanges.class.getDeclaredMethod("retainRepeatedHeaderAcrossBarEdge", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class,
                 staffType, int.class, float.class, float.class);
         detect.setAccessible(true);

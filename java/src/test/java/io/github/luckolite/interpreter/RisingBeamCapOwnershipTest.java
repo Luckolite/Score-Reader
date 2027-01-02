@@ -34,7 +34,7 @@ public final class RisingBeamCapOwnershipTest {
     }
 
     private static boolean owned(byte[] gray, int[] members) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("risingPairCapOwns",
+        var method = BeamMaskEvidence.class.getDeclaredMethod("risingPairCapOwns",
                 byte[].class, int.class, int.class, int[].class, int[].class, int[].class,
                 float.class, float.class);
         method.setAccessible(true);

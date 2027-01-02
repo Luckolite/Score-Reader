@@ -52,7 +52,7 @@ public class LedgerTouchingDoubleSharpTest extends TouchingChordAccidentalTest {
         var head = body.newInstance(230, 230, 244, 132, 140, 237f, 136f);
         var cross = body.newInstance(220, 204, 228, 127, 145, 216f, 136f);
         var seed = candidate.newInstance(cross, (byte) 0);
-        var shape = OmrScoreInterpreter.class.getDeclaredMethod("isolatedWrittenDoubleSharp",
+        var shape = ChordAccidentalEvidence.class.getDeclaredMethod("isolatedWrittenDoubleSharp",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 java.util.List.class, component, java.util.List.class, float.class, boolean.class);
         shape.setAccessible(true);

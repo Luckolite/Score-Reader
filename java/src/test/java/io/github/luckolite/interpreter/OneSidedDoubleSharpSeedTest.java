@@ -51,7 +51,7 @@ public final class OneSidedDoubleSharpSeedTest {
         wrapper.setAccessible(true);
         Object glyph = rect.newInstance(count, 44, 53, 31, 48, 49f, 39.5f);
         Object head = rect.newInstance(300, 57, 79, 31, 48, 68f, 39.5f);
-        var method = decoder.getDeclaredMethod("rawCompactDoubleSharp", byte[].class, byte[].class,
+        var method = ChordAccidentalEvidence.class.getDeclaredMethod("rawCompactDoubleSharp", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, List.class, component, float.class, List.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, labels, decoded, source, WIDTH, HEIGHT,

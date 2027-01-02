@@ -29,7 +29,7 @@ public class TieLetterBranchTest {
 
     private static boolean tie(byte[] gray) throws Exception {
         Method method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

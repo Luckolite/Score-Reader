@@ -37,7 +37,7 @@ public final class UnprintedPairAliasTest {
         if (extra) print(raw, 120, 8, small ? 48 : W-16);
         var systems = List.of(List.of(frame(50),frame(180)), List.of(frame(350),frame(480)),
                 paired ? List.of(frame(650),frame(780)) : List.of(frame(650)));
-        OmrScoreInterpreter.rejectUnprintedPairAliases(rows, systems, raw, prepared, W, H);
+        PhysicalStaffOwnership.rejectUnprintedPairAliases(rows, systems, raw, prepared, W, H);
         return rows.size();
     }
 

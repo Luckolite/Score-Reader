@@ -83,7 +83,7 @@ public class CompactDownstemBeamBodyAliasTest {
         boolean alias(Object candidate) throws Exception {
             var staff = new OmrScoreInterpreter.Staff(56, 136, GAP);
             staff.count = 2;
-            var proof = OmrScoreInterpreter.class.getDeclaredMethod(
+            var proof = RailJunctionHeads.class.getDeclaredMethod(
                     "compactDownstemBeamBodyAlias", byte[].class, byte[].class, byte[].class,
                     int.class, int.class, component, OmrScoreInterpreter.Staff.class, List.class);
             proof.setAccessible(true);

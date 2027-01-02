@@ -16,7 +16,7 @@ public final class RuledHalfBodyTest {
     public void bothRastersAnchorTheTiltedHollowOnTheRule() {
         var source = page(242, true, true);
         var prepared = page(255, true, true);
-        var body = OmrScoreInterpreter.pairedRuledHalfBody(prepared, source, W, H, X - 3, RULE, GAP);
+        var body = HollowChordRecovery.pairedRuledHalfBody(prepared, source, W, H, X - 3, RULE, GAP);
         assertNotNull(body);
         assertEquals(X, body[0], 2);
         assertEquals(RULE, body[1], 2);
@@ -26,8 +26,8 @@ public final class RuledHalfBodyTest {
     public void missingStaffRuleOrHollowInEitherPlaneRejectsPitchEvidence() {
         var source = page(242, true, true);
         var prepared = page(255, true, true);
-        assertNull(OmrScoreInterpreter.pairedRuledHalfBody(prepared, page(242, false, true), W, H, X - 3, RULE, GAP));
-        assertNull(OmrScoreInterpreter.pairedRuledHalfBody(page(255, true, false), source, W, H, X - 3, RULE, GAP));
+        assertNull(HollowChordRecovery.pairedRuledHalfBody(prepared, page(242, false, true), W, H, X - 3, RULE, GAP));
+        assertNull(HollowChordRecovery.pairedRuledHalfBody(page(255, true, false), source, W, H, X - 3, RULE, GAP));
     }
 
     private static byte[] page(int paper, boolean ruled, boolean hollow) {

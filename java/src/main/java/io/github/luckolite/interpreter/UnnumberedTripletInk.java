@@ -311,7 +311,7 @@ final class UnnumberedTripletInk {
         }
         if (owner == null) return false;
         if (owner.accidental() == ScoreNoteEvent.ACCIDENTAL_SHARP)
-            return OmrScoreInterpreter.printedSharpBeforeDyad(
+            return DoubleSharpEvidence.printedSharpBeforeDyad(
                     source, width, height, glyph.left, owner.x(), owner.y(), gap);
         if (owner.accidental() != ScoreNoteEvent.ACCIDENTAL_NATURAL || staff == null) return false;
         float[] frame = staff.at(owner.x());
@@ -319,7 +319,7 @@ final class UnnumberedTripletInk {
         float collar = Math.round(gap * .25f);
         for (float vertical : new float[] {0, -collar, collar})
             for (int offset = -1; offset <= 1; offset++)
-                if (OmrScoreInterpreter.provesNaturalMeterInk(source, width, height,
+                if (AccidentalPitchCenters.provesNaturalMeterInk(source, width, height,
                         glyph.left + offset, glyph.right + offset, owner.y() + vertical, gap, topRule))
                     return true;
         return false;

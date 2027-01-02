@@ -43,7 +43,7 @@ public final class HookPocketTest {
             var pocket = IncomingTieGridScenes.make("Component", 54, X - 2, X + 8, TIP + 4, TIP + 15,
                     X + 3f, TIP + offset);
             var head = IncomingTieGridScenes.make("Component", 40, X - 8, X, Y - 3, Y + 3, X - 4f, (float) Y);
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("recoveredHookPocket", byte[].class,
+            var method = LedgerSpaceOwnership.class.getDeclaredMethod("recoveredHookPocket", byte[].class,
                     byte[].class, byte[].class, int.class, int.class, head.getClass(), List.class, float.class);
             method.setAccessible(true);
             return (boolean) method.invoke(null, labels, ink, raw, W, H, pocket, List.of(head), (float) G);

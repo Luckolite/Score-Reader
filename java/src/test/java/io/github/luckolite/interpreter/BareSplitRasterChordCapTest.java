@@ -31,7 +31,7 @@ public class BareSplitRasterChordCapTest {
         int upperY = TOP + 3 * GAP, lowerY = upperY + GAP;
         Object head = headCtor.newInstance(570, X - 18, X + 19, upperY - 13, upperY + 13, (float) X, (float) upperY);
         Object mate = headCtor.newInstance(570, X - 18, X + 19, lowerY - 13, lowerY + 13, (float) X, (float) lowerY);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("bareSplitRasterChordCap",
+        var method = FadedBeamEvidence.class.getDeclaredMethod("bareSplitRasterChordCap",
                 byte[].class, byte[].class, int.class, int.class, component, staff, List.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, draw(analysisWing), draw(sourceWing),

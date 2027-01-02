@@ -36,7 +36,7 @@ public class ClippedFlatRecoveryTest {
         Object seed = make("Component", 55, 30, 41, 49, 64, 34f, 56f);
         Object candidate = make("AccidentalCandidate", seed, (byte) 3);
         Object head = make("Component", 120, 53, 69, 49, 61, 61f, 55f);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : ScoreMethodLookup.in(AccidentalOwnership.class, ChordAccidentalEvidence.class, LedgerShaftOwnership.class).getDeclaredMethods())
             if (m.getName().equals("rawFlatFromBowl")) {
                 m.setAccessible(true);
                 return (boolean) m.invoke(null, gray, W, H, List.of(candidate), head, 16f);
@@ -66,7 +66,7 @@ public class ClippedFlatRecoveryTest {
     private boolean pairedUpperLedgerFlat(byte[] prepared, byte[] original) throws Exception {
         var glyph = make("Component", 170, 30, 41, 25, 64, 34f, 48f);
         var head = make("Component", 120, 46, 62, 49, 61, 54f, 55f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = LedgerShaftOwnership.class.getDeclaredMethod(
                 "pairedUpperLedgerFlatAtNatural", byte[].class, byte[].class, int.class, int.class,
                 glyph.getClass(), head.getClass(), float.class);
         method.setAccessible(true);
@@ -80,7 +80,7 @@ public class ClippedFlatRecoveryTest {
         var whole = make("AccidentalCandidate",
                 make("Component", 180, 30, 41, 25, wholeBottom, 33f, 47f), (byte) 3);
         var head = make("Component", 120, 46, 62, 49, 61, 54f, 55f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = AccidentalOwnership.class.getDeclaredMethod(
                 "croppedFlatBowlOwnsNaturalCandidate", byte[].class, int.class, int.class, List.class,
                 clipped.getClass(), head.getClass(), float.class);
         method.setAccessible(true);

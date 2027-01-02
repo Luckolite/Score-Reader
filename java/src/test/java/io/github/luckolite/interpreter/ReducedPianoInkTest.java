@@ -20,12 +20,12 @@ public class ReducedPianoInkTest {
         rect(gray,42,26,2,29,64);
         rect(gray,34,32,13,4,46);
         rect(gray,34,44,13,4,46);
-        assertFalse(OmrScoreInterpreter.smallSharp(labels,gray,gray.clone(),80,80,40,40,12));
+        assertFalse(PairedPulseEvidence.smallSharp(labels,gray,gray.clone(),80,80,40,40,12));
         rect(labels,35,26,10,28,OmrMeasurePostProcessor.CLEF_OR_KEY);
-        assertTrue(OmrScoreInterpreter.smallSharp(labels,gray,gray.clone(),80,80,40,40,12));
+        assertTrue(PairedPulseEvidence.smallSharp(labels,gray,gray.clone(),80,80,40,40,12));
         var raw=gray.clone();
         rect(raw,34,44,13,4,250);
-        assertFalse(OmrScoreInterpreter.smallSharp(labels,gray,raw,80,80,40,40,12));
+        assertFalse(PairedPulseEvidence.smallSharp(labels,gray,raw,80,80,40,40,12));
     }
 
     @Test public void ruleAndPartialStemCannotFillAChord() {
@@ -33,27 +33,27 @@ public class ReducedPianoInkTest {
         rect(gray,34,18,2,25,43);
         var raw=gray.clone();
         rect(gray,34,36,13,9,43);
-        assertFalse(OmrScoreInterpreter.filledGrip(gray,raw,80,80,40,40,12));
-        assertTrue(OmrScoreInterpreter.filledGrip(gray,gray.clone(),80,80,40,40,12));
-        assertFalse(OmrScoreInterpreter.filledGrip(gray,raw,80,80,1,40,12));
+        assertFalse(PrintedReleaseRecovery.filledGrip(gray,raw,80,80,40,40,12));
+        assertTrue(PrintedReleaseRecovery.filledGrip(gray,gray.clone(),80,80,40,40,12));
+        assertFalse(PrintedReleaseRecovery.filledGrip(gray,raw,80,80,1,40,12));
     }
 
     @Test public void printedFlagsAreDistinctFromHeadInk() {
         rect(gray,35,34,8,6,50);
         rect(gray,42,38,2,14,50);
-        assertTrue(OmrScoreInterpreter.shortRestInk(labels,gray,gray.clone(),80,80,40,40,12,false));
-        assertFalse(OmrScoreInterpreter.shortRestInk(labels,gray,gray.clone(),80,80,40,40,12,true));
+        assertTrue(PairedPulseEvidence.shortRestInk(labels,gray,gray.clone(),80,80,40,40,12,false));
+        assertFalse(PairedPulseEvidence.shortRestInk(labels,gray,gray.clone(),80,80,40,40,12,true));
         rect(gray,34,44,10,6,50);
-        assertTrue(OmrScoreInterpreter.shortRestInk(labels,gray,gray.clone(),80,80,40,40,12,true));
+        assertTrue(PairedPulseEvidence.shortRestInk(labels,gray,gray.clone(),80,80,40,40,12,true));
         rect(labels,35,43,10,7,OmrMeasurePostProcessor.NOTEHEAD);
-        assertFalse(OmrScoreInterpreter.shortRestInk(labels,gray,gray.clone(),80,80,40,40,12,true));
+        assertFalse(PairedPulseEvidence.shortRestInk(labels,gray,gray.clone(),80,80,40,40,12,true));
     }
     @Test public void twoDotsRequireWhitePaperBetweenThem() {
         rect(gray,33,38,5,5,45);
-        assertFalse(OmrScoreInterpreter.pairedDots(gray,80,80,20,40,12));
+        assertFalse(PairedPulseEvidence.pairedDots(gray,80,80,20,40,12));
         rect(gray,43,38,5,5,45);
-        assertTrue(OmrScoreInterpreter.pairedDots(gray,80,80,20,40,12));
+        assertTrue(PairedPulseEvidence.pairedDots(gray,80,80,20,40,12));
         rect(gray,38,38,5,5,45);
-        assertFalse(OmrScoreInterpreter.pairedDots(gray,80,80,20,40,12));
+        assertFalse(PairedPulseEvidence.pairedDots(gray,80,80,20,40,12));
     }
 }

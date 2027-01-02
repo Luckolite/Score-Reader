@@ -30,7 +30,7 @@ public class OpposedQuarterInkTest {
     }
 
     private static boolean proves(byte[] gray, byte[] raw, int y) {
-        return OmrScoreInterpreter.opposedQuarterInk(gray, raw, W, H, X, y, 20);
+        return LedgerPitchCorrection.opposedQuarterInk(gray, raw, W, H, X, y, 20);
     }
 
     @Test public void eitherLobeCanBeMistakenForAHead() {

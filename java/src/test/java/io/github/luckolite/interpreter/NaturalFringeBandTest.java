@@ -41,7 +41,7 @@ public class NaturalFringeBandTest {
                         .getDeclaredConstructors()[0];
         candidate.setAccessible(true);
         Object a = candidate.newInstance(c, (byte) 3);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : AccidentalPitchCenters.class.getDeclaredMethods())
             if (m.getName().equals("isNaturalGlyph")) {
                 m.setAccessible(true);
                 return (boolean) m.invoke(null, labels, w, h, a, 16f);

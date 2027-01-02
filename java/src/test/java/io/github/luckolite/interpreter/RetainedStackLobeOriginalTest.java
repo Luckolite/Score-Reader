@@ -66,7 +66,7 @@ public class RetainedStackLobeOriginalTest {
 
         List<?> split(Object head, ExactComponentMembers.Collector c) throws Exception {
             var m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    StackedHeadSplitting.class.getDeclaredMethod(
                             "splitStackedHeads",
                             byte[].class,
                             byte[].class,
@@ -81,7 +81,7 @@ public class RetainedStackLobeOriginalTest {
 
         List<?> split() throws Exception {
             var m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    StackedHeadSplitting.class.getDeclaredMethod(
                             "splitStackedHeads",
                             byte[].class,
                             byte[].class,
@@ -166,7 +166,7 @@ public class RetainedStackLobeOriginalTest {
         assertEquals(3, parts.size());
         Arrays.fill(s.gray, (byte) 255);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StackedHeadSplitting.class.getDeclaredMethod(
                         "provedRetainedHeadPair",
                         byte[].class,
                         int.class,
@@ -278,7 +278,7 @@ public class RetainedStackLobeOriginalTest {
         for (int y = 128; y <= 131; y++) for (int x = 175; x <= 196; x++) s.gray[y * s.w + x] = 0;
         for (int y = 144; y <= 146; y++) for (int x = 176; x <= 192; x++) s.gray[y * s.w + x] = 0;
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StackedHeadSplitting.class.getDeclaredMethod(
                         "provedRetainedHeadPair",
                         byte[].class,
                         int.class,
@@ -456,7 +456,7 @@ public class RetainedStackLobeOriginalTest {
                     new int[]{80, 96, 112, 128, 144}, 16, start, 340, 0, null);
             frame.resolvedRegions.put(new MeasureRegion(.1f, .9f, .2f, .8f), true);
             var rows = List.of(frame);
-            var bind = OmrScoreInterpreter.class.getDeclaredMethod("bindRegionalPitchFrames",
+            var bind = RegionalPitchFrames.class.getDeclaredMethod("bindRegionalPitchFrames",
                     List.class, List.class, int.class, byte[].class, byte[].class);
             bind.setAccessible(true);
             bind.invoke(null, List.of(owner), ambiguous ? List.of(rows, rows) : List.of(rows),
@@ -495,7 +495,7 @@ public class RetainedStackLobeOriginalTest {
             Arrays.fill(scene.gray, y * scene.w + 180 - half, y * scene.w + 181 + half, (byte) 8);
         }
         var head = scene.head();
-        var split = OmrScoreInterpreter.class.getDeclaredMethod("darkCoreThird",
+        var split = HollowHeadEvidence.class.getDeclaredMethod("darkCoreThird",
                 byte[].class, byte[].class, byte[].class, int.class, int.class,
                 head.getClass(), List.class, ExactComponentMembers.Collector.class);
         split.setAccessible(true);
@@ -521,7 +521,7 @@ public class RetainedStackLobeOriginalTest {
                 Arrays.fill(s.labels, y * s.w + x - 1, y * s.w + x + 2, (byte) 2);
         }
         Object fragment = s.head();
-        var test = OmrScoreInterpreter.class.getDeclaredMethod("separatorFragment", byte[].class,
+        var test = DoubleSharpEvidence.class.getDeclaredMethod("separatorFragment", byte[].class,
                 byte[].class, int.class, int.class, fragment.getClass(), float.class, List.class);
         test.setAccessible(true);
         var bars = List.of(new MeasureRegion(.1f, .48f, .1f, .8f), new MeasureRegion(.52f, .9f, .1f, .8f));
@@ -540,21 +540,21 @@ public class RetainedStackLobeOriginalTest {
             for (int j = y + gap; j <= y + gap + gap / 4; j++)
                 Arrays.fill(ink, j*w+x-1, j*w+x+2, (byte) 90);
             byte[] raw = ink.clone();
-            assertTrue(OmrScoreInterpreter.detachedSpaceDot(ink, raw, w, w, x, y, gap));
+            assertTrue(TieContinuationAnalysis.detachedSpaceDot(ink, raw, w, w, x, y, gap));
             for (int j = y + gap; j <= y + gap + gap / 4; j++)
                 Arrays.fill(raw, j*w+x, j*w+x+gap, (byte) 90);
-            assertFalse(OmrScoreInterpreter.detachedSpaceDot(ink, raw, w, w, x, y, gap));
-            assertFalse(OmrScoreInterpreter.detachedSpaceDot(raw, ink, w, w, x, y, gap));
+            assertFalse(TieContinuationAnalysis.detachedSpaceDot(ink, raw, w, w, x, y, gap));
+            assertFalse(TieContinuationAnalysis.detachedSpaceDot(raw, ink, w, w, x, y, gap));
         }
     }
     @Test public void dotLikeEndsOfAnArcRemainTied() {
         byte[] a = new byte[10000];
         Arrays.fill(a, (byte) 255);
         var b = a.clone();
-        assertTrue(OmrScoreInterpreter.clearDotInterval(a,b,100,30,22,60,22,15));
+        assertTrue(TieContinuationAnalysis.clearDotInterval(a,b,100,30,22,60,22,15));
         for (int x = 39; x <= 51; x++) b[40*100+x] = 45;
-        assertFalse(OmrScoreInterpreter.clearDotInterval(a,b,100,30,22,60,22,15));
-        assertFalse(OmrScoreInterpreter.clearDotInterval(b,a,100,30,22,60,22,15));
+        assertFalse(TieContinuationAnalysis.clearDotInterval(a,b,100,30,22,60,22,15));
+        assertFalse(TieContinuationAnalysis.clearDotInterval(b,a,100,30,22,60,22,15));
     }
 
 
@@ -573,12 +573,12 @@ public class RetainedStackLobeOriginalTest {
             labels[(y + dy) * w + x + 6] = OmrMeasurePostProcessor.STEM_OR_REST;
             labels[(y + dy + 13) * w + x] = OmrMeasurePostProcessor.NOTEHEAD;
         }
-        assertTrue(OmrScoreInterpreter.tiePocket(labels, ink, ink.clone(), w, h, x, y, 10));
+        assertTrue(LedgerSpaceOwnership.tiePocket(labels, ink, ink.clone(), w, h, x, y, 10));
         byte[] dark = ink.clone();
         Arrays.fill(dark, y * w + x - 2, y * w + x + 3, (byte) 70);
-        assertFalse(OmrScoreInterpreter.tiePocket(labels, ink, dark, w, h, x, y, 10));
+        assertFalse(LedgerSpaceOwnership.tiePocket(labels, ink, dark, w, h, x, y, 10));
         Arrays.fill(labels, (y - 4) * w, (y - 3) * w, (byte) 0);
-        assertFalse(OmrScoreInterpreter.tiePocket(labels, ink, ink.clone(), w, h, x, y, 10));
+        assertFalse(LedgerSpaceOwnership.tiePocket(labels, ink, ink.clone(), w, h, x, y, 10));
     }
 
     @Test public void interiorSymbolNeedsBothChordsBothRailsAndAContinuousStem() throws Exception {
@@ -600,7 +600,7 @@ public class RetainedStackLobeOriginalTest {
         ctor.setAccessible(true);
         for (int x : new int[]{140, 220}) for (int y : new int[]{120, 136})
             heads.add(ctor.newInstance(200, x-9, x+9, y-7, y+7, (float) x, (float) y));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverInteriorDyad", mark.getClass(),
+        var method = FragmentedHeadRecovery.class.getDeclaredMethod("recoverInteriorDyad", mark.getClass(),
                 List.class, float.class, byte[].class, byte[].class, byte[].class, int.class, int.class, List.class);
         method.setAccessible(true);
         var filled = new ArrayList<>();
@@ -667,11 +667,11 @@ public class RetainedStackLobeOriginalTest {
             labels[(y+j)*w+x-8]=OmrMeasurePostProcessor.STEM_OR_REST;
             labels[(y+j+16)*w+x-13]=OmrMeasurePostProcessor.NOTEHEAD;
         }
-        assertTrue(OmrScoreInterpreter.tiePocket(labels,ink,ink.clone(),w,h,x,y+.5f,13,true));
+        assertTrue(LedgerSpaceOwnership.tiePocket(labels,ink,ink.clone(),w,h,x,y+.5f,13,true));
         byte[] dark=ink.clone();
         Arrays.fill(dark,y*w+x-3,y*w+x+4,(byte)50);
-        assertFalse(OmrScoreInterpreter.tiePocket(labels,ink,dark,w,h,x,y+.5f,13,true));
+        assertFalse(LedgerSpaceOwnership.tiePocket(labels,ink,dark,w,h,x,y+.5f,13,true));
         for (int j=-3; j<=8; j++) labels[(y+j+16)*w+x-13]=0;
-        assertFalse(OmrScoreInterpreter.tiePocket(labels,ink,ink.clone(),w,h,x,y+.5f,13,true));
+        assertFalse(LedgerSpaceOwnership.tiePocket(labels,ink,ink.clone(),w,h,x,y+.5f,13,true));
     }
 }

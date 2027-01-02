@@ -18,7 +18,7 @@ public class CurvedColumnOwnershipTest {
     }
 
     private boolean pocket() {
-        return OmrScoreInterpreter.singleReturnPocket(labels, gray, raw, W, H, 36, 30, 10);
+        return LedgerSpaceOwnership.singleReturnPocket(labels, gray, raw, W, H, 36, 30, 10);
     }
 
     @Test public void dimReturnNeedsAnOwnedContinuousShaft() {
@@ -38,11 +38,11 @@ public class CurvedColumnOwnershipTest {
     }
 
     @Test public void compressedOwnerCanRequestProofWithoutAuthorizingATransfer() {
-        assertTrue(OmrScoreInterpreter.displacedColumnFrame(10, 12, 8, true));
-        assertFalse(OmrScoreInterpreter.displacedColumnFrame(10, 12, 8, false));
-        assertFalse(OmrScoreInterpreter.displacedColumnFrame(10, 12, 11, true));
-        assertFalse(OmrScoreInterpreter.displacedColumnFrame(7, 12, 8, true));
-        assertTrue(OmrScoreInterpreter.displacedColumnFrame(12, 12, 11, false));
+        assertTrue(PrintedPitchSteps.displacedColumnFrame(10, 12, 8, true));
+        assertFalse(PrintedPitchSteps.displacedColumnFrame(10, 12, 8, false));
+        assertFalse(PrintedPitchSteps.displacedColumnFrame(10, 12, 11, true));
+        assertFalse(PrintedPitchSteps.displacedColumnFrame(7, 12, 8, true));
+        assertTrue(PrintedPitchSteps.displacedColumnFrame(12, 12, 11, false));
     }
 
     private void wideReturn(int direction) {
@@ -72,10 +72,10 @@ public class CurvedColumnOwnershipTest {
     }
 
     @Test public void bothMembersMustLandOnInteriorPitchSlots() {
-        assertTrue(OmrScoreInterpreter.interiorDyadSteps(45,55,55,10));
-        assertTrue(OmrScoreInterpreter.interiorDyadSteps(30,50,55,10));
-        assertFalse(OmrScoreInterpreter.interiorDyadSteps(40,60,55,10));
-        assertFalse(OmrScoreInterpreter.interiorDyadSteps(32,50,55,10));
-        assertFalse(OmrScoreInterpreter.interiorDyadSteps(35,50,55,10));
+        assertTrue(PrintedPitchSteps.interiorDyadSteps(45,55,55,10));
+        assertTrue(PrintedPitchSteps.interiorDyadSteps(30,50,55,10));
+        assertFalse(PrintedPitchSteps.interiorDyadSteps(40,60,55,10));
+        assertFalse(PrintedPitchSteps.interiorDyadSteps(32,50,55,10));
+        assertFalse(PrintedPitchSteps.interiorDyadSteps(35,50,55,10));
     }
 }

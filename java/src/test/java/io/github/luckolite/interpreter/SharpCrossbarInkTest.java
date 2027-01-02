@@ -19,13 +19,13 @@ public class SharpCrossbarInkTest {
                 }
             }
         }
-        assertTrue(OmrScoreInterpreter.crossbarInk(labels, ink, ink.clone(), 80, 80, 40, 40, 20));
-        assertFalse(OmrScoreInterpreter.crossbarInk(new byte[ink.length], ink, ink, 80, 80, 40, 40, 20));
+        assertTrue(WrittenAccidentalSelection.crossbarInk(labels, ink, ink.clone(), 80, 80, 40, 40, 20));
+        assertFalse(WrittenAccidentalSelection.crossbarInk(new byte[ink.length], ink, ink, 80, 80, 40, 40, 20));
         byte[] oneSpine = ink.clone(), oneBar = ink.clone();
         for (int y = 15; y <= 65; y++) Arrays.fill(oneSpine, y*80+44, y*80+47, (byte) 255);
         for (int y = 46; y <= 52; y++) Arrays.fill(oneBar, y*80+30, y*80+51, (byte) 255);
-        assertFalse(OmrScoreInterpreter.crossbarInk(labels, ink, oneSpine, 80, 80, 40, 40, 20));
-        assertFalse(OmrScoreInterpreter.crossbarInk(labels, oneBar, ink, 80, 80, 40, 40, 20));
+        assertFalse(WrittenAccidentalSelection.crossbarInk(labels, ink, oneSpine, 80, 80, 40, 40, 20));
+        assertFalse(WrittenAccidentalSelection.crossbarInk(labels, oneBar, ink, 80, 80, 40, 40, 20));
     }
 
     @Test public void staffRuleThroughSharpDoesNotCreateAnAttack() throws Exception {
@@ -61,7 +61,7 @@ public class SharpCrossbarInkTest {
         ctor.setAccessible(true);
         var bar = ctor.newInstance(160, 40, 60, 59, 73, 50f, 66f);
         var note = ctor.newInstance(410, 68, 92, 46, 66, 80f, 56f);
-        var detect = owner.getDeclaredMethod("pairedSharpBars", byte[].class, byte[].class,
+        var detect = OpeningSignatureRuns.class.getDeclaredMethod("pairedSharpBars", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, java.util.List.class, java.util.List.class,
                 java.util.List.class);
         detect.setAccessible(true);

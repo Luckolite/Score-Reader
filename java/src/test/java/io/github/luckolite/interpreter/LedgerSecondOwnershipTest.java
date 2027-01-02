@@ -34,7 +34,7 @@ public class LedgerSecondOwnershipTest {
     }
 
     private boolean accepts(byte[] raw) {
-        return OmrScoreInterpreter.bassLedgerSecond(labels,image,raw,W,H,80,36,82,16);
+        return BassLedgerEvidence.bassLedgerSecond(labels,image,raw,W,H,80,36,82,16);
     }
 
     @Test public void bothPrintedRulesAndTheSharedShaftMustBeVisible() {
@@ -51,7 +51,7 @@ public class LedgerSecondOwnershipTest {
     @Test public void aSingleColumnDoesNotDisplaceTheLowHead() {
         rect(labels,48,73,22,18,0);
         assertFalse(accepts(image.clone()));
-        assertFalse(OmrScoreInterpreter.bassLedgerSecond(labels,image,image.clone(),W,H,5,36,82,16));
+        assertFalse(BassLedgerEvidence.bassLedgerSecond(labels,image,image.clone(),W,H,5,36,82,16));
     }
     @Test public void aFlatAtTheOutsideSecondCannotBeATwoSpineNatural() {
         Arrays.fill(image,(byte)245);
@@ -60,9 +60,9 @@ public class LedgerSecondOwnershipTest {
         rect(image,43,51,3,43,32);
         rect(labels,50,70,5,13,OmrMeasurePostProcessor.CLEF_OR_KEY);
         rect(image,50,70,5,13,32);
-        assertTrue(OmrScoreInterpreter.displacedBassFlat(labels,image,image.clone(),W,H,72,80,16));
+        assertTrue(BassLedgerEvidence.displacedBassFlat(labels,image,image.clone(),W,H,72,80,16));
         rect(labels,50,51,5,18,OmrMeasurePostProcessor.CLEF_OR_KEY);
         rect(image,50,51,5,18,32);
-        assertFalse(OmrScoreInterpreter.displacedBassFlat(labels,image,image.clone(),W,H,72,80,16));
+        assertFalse(BassLedgerEvidence.displacedBassFlat(labels,image,image.clone(),W,H,72,80,16));
     }
 }

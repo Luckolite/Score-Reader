@@ -71,7 +71,7 @@ public class MetricalBeamGraceEndpointTest {
             detected.add(dc.newInstance(event, head, 16f));
         }
         var mark =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "markPairedGraces",
                         byte[].class,
                         int.class,
@@ -123,7 +123,7 @@ public class MetricalBeamGraceEndpointTest {
         Object first = ctor.newInstance(260, 59, 81, 143, 157, 70f, 150f),
                 next = ctor.newInstance(65, 115, 125, 146, 154, 120f, 150f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                UpperLedgerEvidence.class.getDeclaredMethod(
                         "graceStemsShareBeam",
                         byte[].class,
                         byte[].class,

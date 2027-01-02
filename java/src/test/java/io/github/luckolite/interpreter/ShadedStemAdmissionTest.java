@@ -57,11 +57,11 @@ public final class ShadedStemAdmissionTest {
                         float.class);
         component.setAccessible(true);
         defaultStem =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StemAttachmentEvidence.class.getDeclaredMethod(
                         "attachedRawStem", byte[].class, int.class, int.class, c, float.class);
         defaultStem.setAccessible(true);
         explicitStem =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StemAttachmentEvidence.class.getDeclaredMethod(
                         "attachedRawStem",
                         byte[].class,
                         int.class,

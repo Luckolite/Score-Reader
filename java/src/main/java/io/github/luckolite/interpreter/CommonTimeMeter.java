@@ -311,7 +311,7 @@ final class CommonTimeMeter {
         for (int step = 2; step <= 6; step++) {
             float y = crop.firstLine() + step * gap * .5f;
             for (int x = center - reach; x <= center + reach; x++) {
-                if (OmrScoreInterpreter.provesBoundedSharpInk(gray, width, height, x, y, gap,
+                if (PrintedClefChanges.provesBoundedSharpInk(gray, width, height, x, y, gap,
                         Math.max(crop.left(), x - radius), Math.min(crop.right() - 1, x + radius)))
                     return true;
             }

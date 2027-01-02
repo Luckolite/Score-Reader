@@ -65,7 +65,7 @@ public class OwnHeadPrintedRuleRowsOriginalTest {
                     }
             Object head = cc.newInstance(n, L, R, T, B, xx / (float) n, yy / (float) n);
             Method m =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    BeamCountEvidence.class.getDeclaredMethod(
                             "detectBeamCount",
                             byte[].class,
                             byte[].class,

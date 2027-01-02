@@ -17,7 +17,7 @@ public class TieAccidentalSlurTest {
     private List<ScoreNoteEvent> guard(List<ScoreNoteEvent> notes, List<ScoreKeyChange> keys)
             throws Exception {
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "withoutPitchChangedTies", List.class, List.class, boolean[].class);
         method.setAccessible(true);
         return (List<ScoreNoteEvent>) method.invoke(null, notes, keys, new boolean[] {false, true});
@@ -33,11 +33,11 @@ public class TieAccidentalSlurTest {
         var heads = List.of(new Object(), new Object(), new Object(), new Object());
         var sources = new java.util.IdentityHashMap<Object, Object>();
         sources.put(heads.get(3), heads.get(1));
-        var corrected = OmrScoreInterpreter.clearGraceSourceTies(notes, heads, sources);
+        var corrected = TieContinuationAnalysis.clearGraceSourceTies(notes, heads, sources);
         assertEquals(List.of(earlier, grace, chord, principal.withoutIncomingTie()), corrected);
         assertTrue(principal.tiedFromPrevious());
         sources.put(heads.get(3), heads.get(0));
-        assertSame(notes, OmrScoreInterpreter.clearGraceSourceTies(notes, heads, sources));
+        assertSame(notes, TieContinuationAnalysis.clearGraceSourceTies(notes, heads, sources));
     }
 
     @Test
@@ -76,7 +76,7 @@ public class TieAccidentalSlurTest {
                         note(2, .50f, false, ScoreNoteEvent.ACCIDENTAL_FROM_KEY),
                         note(2, .59f, true, ScoreNoteEvent.ACCIDENTAL_SHARP));
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "withoutPitchChangedTies", List.class, List.class, boolean[].class);
         method.setAccessible(true);
         @SuppressWarnings("unchecked")

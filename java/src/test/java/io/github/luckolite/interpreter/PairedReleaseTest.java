@@ -23,19 +23,19 @@ public class PairedReleaseTest {
 
     @Test public void shortReleaseRequiresShouldersAndClearEnds() {
         rect(58, 31, 4, 26);
-        assertEquals(-1, OmrScoreInterpreter.releaseCenter(page, W, 96, 48, 12, 60, false));
+        assertEquals(-1, PrintedReleaseRecovery.releaseCenter(page, W, 96, 48, 12, 60, false));
         rect(59, 33, 6, 10);
         rect(54, 50, 8, 5);
-        assertEquals(59, OmrScoreInterpreter.releaseCenter(page, W, 96, 48, 12, 60, false), 3);
+        assertEquals(59, PrintedReleaseRecovery.releaseCenter(page, W, 96, 48, 12, 60, false), 3);
         rect(57, 14, 5, 20);
-        assertEquals(-1, OmrScoreInterpreter.releaseCenter(page, W, 96, 48, 12, 60, false));
+        assertEquals(-1, PrintedReleaseRecovery.releaseCenter(page, W, 96, 48, 12, 60, false));
     }
 
     @Test public void halfRestPlateMustSitOnTheMiddleRule() {
         rect(52, 42, 16, 6);
-        assertEquals(59, OmrScoreInterpreter.releaseCenter(page, W, 96, 48, 12, 60, true), 2);
-        assertEquals(-1, OmrScoreInterpreter.releaseCenter(page, W, 96, 48, 12, 60, false));
+        assertEquals(59, PrintedReleaseRecovery.releaseCenter(page, W, 96, 48, 12, 60, true), 2);
+        assertEquals(-1, PrintedReleaseRecovery.releaseCenter(page, W, 96, 48, 12, 60, false));
         rect(52, 48, 16, 9);
-        assertEquals(-1, OmrScoreInterpreter.releaseCenter(page, W, 96, 48, 12, 60, true));
+        assertEquals(-1, PrintedReleaseRecovery.releaseCenter(page, W, 96, 48, 12, 60, true));
     }
 }

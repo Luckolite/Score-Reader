@@ -28,7 +28,7 @@ public class TieScratchIsolationTest {
             gray[y*width+x]=0;
             if(labels[y*width+x]!=4)labels[y*width+x]=5;
         }
-        Method method=OmrScoreInterpreter.class.getDeclaredMethod("hasContinuousTieArc",
+        Method method=TieArcEvidence.class.getDeclaredMethod("hasContinuousTieArc",
                 byte[].class,byte[].class,int.class,int.class,int.class,int.class,float.class,
                 float.class,Class.forName(OmrScoreInterpreter.class.getName()+"$Component"),int.class,int.class,
                 boolean.class,boolean.class);

@@ -33,7 +33,7 @@ public class ResolvedAugmentationInkTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(120, 94, 106, 75, 85, 100f, 80f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         hc,

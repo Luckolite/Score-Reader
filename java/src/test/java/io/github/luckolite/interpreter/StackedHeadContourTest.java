@@ -83,7 +83,7 @@ public class StackedHeadContourTest {
         for (int y : new int[] {100, 116, 132}) semanticWidth(y, 18);
         var owner = OmrScoreInterpreter.class;
         var components =
-                owner.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var all = (List<?>) components.invoke(null, labels, W, H, (byte) 2);
@@ -92,7 +92,7 @@ public class StackedHeadContourTest {
         var ctor = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         ctor.setAccessible(true);
         var split =
-                owner.getDeclaredMethod(
+                StackedHeadSplitting.class.getDeclaredMethod(
                         "splitRegularStack",
                         byte[].class,
                         int.class,
@@ -128,7 +128,7 @@ public class StackedHeadContourTest {
             Arrays.fill(gray, y*W+200-r, y*W+201+r, (byte)30);
         }
         var owner = OmrScoreInterpreter.class;
-        var components = owner.getDeclaredMethod("findComponents", byte[].class, int.class, int.class, byte.class);
+        var components = ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var all = (List<?>) components.invoke(null, labels, W, H, (byte)2);
         var staffType = Class.forName(owner.getName() + "$Staff");
@@ -139,7 +139,7 @@ public class StackedHeadContourTest {
         track.setAccessible(true);
         track.set(staff, StaffPitchTrack.fromVerifiedSamples(List.of(
                 new float[]{150,144,16}, new float[]{250,144,16})));
-        var split = owner.getDeclaredMethod("splitStackedHeads", byte[].class, byte[].class,
+        var split = StackedHeadSplitting.class.getDeclaredMethod("splitStackedHeads", byte[].class, byte[].class,
                 int.class, int.class, List.class, List.class);
         split.setAccessible(true);
         var heads = (List<?>) split.invoke(null, labels, gray, W, H, all, List.of(staff));

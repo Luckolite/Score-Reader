@@ -22,21 +22,21 @@ public class PackedLedgerSpaceTest {
     @Test public void twoIndependentLedgersSurroundSolidInk() {
         for (int gap : new int[]{10,12,16,24}) {
             print(gap,true,true);
-            assertTrue(OmrScoreInterpreter.packedSpace(ink,W,H,X,Y,gap));
+            assertTrue(PackedHeadRecovery.packedSpace(ink,W,H,X,Y,gap));
         }
     }
 
     @Test public void aHoleOrSingleBorderDoesNotProveAnotherHead() {
         print(16,true,false);
-        assertFalse(OmrScoreInterpreter.packedSpace(ink,W,H,X,Y,16));
+        assertFalse(PackedHeadRecovery.packedSpace(ink,W,H,X,Y,16));
         print(16,true,true);
         for (int y=Y-3; y<=Y+3; y++) Arrays.fill(ink,y*W+X-4,y*W+X+4,(byte)255);
-        assertFalse(OmrScoreInterpreter.packedSpace(ink,W,H,X,Y,16));
+        assertFalse(PackedHeadRecovery.packedSpace(ink,W,H,X,Y,16));
     }
 
     @Test public void continuousWideBeamIsNotAStack() {
         print(16,true,true);
         for (int y=Y-4; y<=Y+4; y++) Arrays.fill(ink,y*W+X,y*W+X+32,(byte)0);
-        assertFalse(OmrScoreInterpreter.packedSpace(ink,W,H,X,Y,16));
+        assertFalse(PackedHeadRecovery.packedSpace(ink,W,H,X,Y,16));
     }
 }

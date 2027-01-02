@@ -122,7 +122,7 @@ public class StretchedLowerLedgerSpaceTest {
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         Object head = constructor.newInstance(300, X - 10, X + 10, Y - 9, Y + 9, (float) X, (float) Y);
-        Method method = OmrScoreInterpreter.class.getDeclaredMethod("firstLowerLedgerSpace",
+        Method method = LedgerShaftOwnership.class.getDeclaredMethod("firstLowerLedgerSpace",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, gray, original, WIDTH, HEIGHT, head, 59f, GAP);
@@ -160,7 +160,7 @@ public class StretchedLowerLedgerSpaceTest {
                 int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         Object head = constructor.newInstance(300, X - 10, X + 10, Y - 9, Y + 9, (float) X, (float) Y);
-        Method method = OmrScoreInterpreter.class.getDeclaredMethod("printedPitchStep",
+        Method method = PrintedPitchSteps.class.getDeclaredMethod("printedPitchStep",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class);
         method.setAccessible(true);
         return (int) method.invoke(null, gray, original, WIDTH, HEIGHT, head, BOTTOM, GAP);

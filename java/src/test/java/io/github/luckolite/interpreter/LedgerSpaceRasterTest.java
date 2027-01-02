@@ -49,7 +49,7 @@ public class LedgerSpaceRasterTest {
         rule(76, 124, 180);
         if (continued) rule(30, 180, 200);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedPitchSteps.class.getDeclaredMethod(
                         "printedPitchStep",
                         byte[].class,
                         int.class,
@@ -66,7 +66,7 @@ public class LedgerSpaceRasterTest {
         rule(76, 124, Math.round(cy) - 15);
         if (stemmed) stem(100 + (small ? 7 : 13), Math.round(cy) - 65, Math.round(cy));
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                UpperLedgerEvidence.class.getDeclaredMethod(
                         "hasLedgerInk",
                         byte[].class,
                         int.class,

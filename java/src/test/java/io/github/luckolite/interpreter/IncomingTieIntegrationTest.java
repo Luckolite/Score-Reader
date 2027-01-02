@@ -60,7 +60,7 @@ public class IncomingTieIntegrationTest {
 
     int previous(List<Object> notes) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch",
                         List.class,
                         int.class,
@@ -75,7 +75,7 @@ public class IncomingTieIntegrationTest {
     @SuppressWarnings("unchecked")
     List<Object> marked(List<Object> notes) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,
@@ -303,13 +303,13 @@ public class IncomingTieIntegrationTest {
         var input = List.of(changingStaffEndpoint(0, 750, 210, beforeCount, beforeAccidental),
                 changingStaffEndpoint(1, 240, 560, afterCount, afterAccidental));
         var changingStaffTies = new IdentityHashMap<>();
-        var mark = OmrScoreInterpreter.class.getDeclaredMethod("markTieContinuations",
+        var mark = TieContinuationAnalysis.class.getDeclaredMethod("markTieContinuations",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class,
                 byte[].class, byte[].class, Map.class, Map.class, Map.class, Map.class);
         mark.setAccessible(true);
         var marked = (List<?>) mark.invoke(null, labels, gray, W, H, input, List.of(),
                 gray, gray, Map.of(), new IdentityHashMap<>(), Map.of(), changingStaffTies);
-        var apply = OmrScoreInterpreter.class.getDeclaredMethod("applyAccidentalState",
+        var apply = AccidentalState.class.getDeclaredMethod("applyAccidentalState",
                 List.class, Set.class, Set.class, Set.class, IdentityHashMap.class, Map.class);
         apply.setAccessible(true);
         var resolved = (List<?>) apply.invoke(null, marked, Set.of(), Set.of(), Set.of(),

@@ -43,7 +43,7 @@ public final class OpenLedgerHeadTest {
         ctor.setAccessible(true);
         var mask = ctor.newInstance(area, X + offset - halfWidth, X + offset + halfWidth,
                 Y - 9, Y + 9, (float) (X + offset), (float) Y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("distantOpenHead",
+        var method = LedgerShaftOwnership.class.getDeclaredMethod("distantOpenHead",
                 byte[].class, byte[].class, int.class, int.class, type, OmrScoreInterpreter.Staff.class);
         method.setAccessible(true);
         var staff = new OmrScoreInterpreter.Staff(Y + 3 * G, Y + 7 * G, G);
@@ -119,7 +119,7 @@ public final class OpenLedgerHeadTest {
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var mask = ctor.newInstance(330, X - G, X + G, Y - 9, Y + 9, (float) X, (float) Y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("firstSpaceWhole",
+        var method = LedgerShaftOwnership.class.getDeclaredMethod("firstSpaceWhole",
                 byte[].class, byte[].class, int.class, int.class, type, OmrScoreInterpreter.Staff.class);
         method.setAccessible(true);
         var staff = new OmrScoreInterpreter.Staff(Y + 26, Y + 26 + 4 * G, G);

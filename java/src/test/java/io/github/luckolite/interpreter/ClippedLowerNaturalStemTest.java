@@ -19,7 +19,7 @@ public class ClippedLowerNaturalStemTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(350,135,155,89,111,145f,100f);
         Object mask = ctor.newInstance(220,117,130,72,113,123f,97f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("naturalWithClippedLowerStem",
+        var proof = NaturalSignEvidence.class.getDeclaredMethod("naturalWithClippedLowerStem",
                 byte[].class,byte[].class,int.class,int.class,type,type,List.class,float.class);
         proof.setAccessible(true);
         byte[] raw = sign(225,100), prepared = sign(246,65);

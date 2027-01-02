@@ -22,7 +22,7 @@ public class PianoScanEvidenceTest {
     }
 
     @Test public void tiedEighthIgnoresUnpitchedPredecessor() throws Exception {
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("inclinedHeldTie", byte[].class,
+        var m = TieContinuationAnalysis.class.getDeclaredMethod("inclinedHeldTie", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, List.class, int.class);
         m.setAccessible(true);
         assertEquals(-1, m.invoke(null, new byte[48000], new byte[48000], new byte[48000],
@@ -40,14 +40,14 @@ public class PianoScanEvidenceTest {
                 labels[p] = labels[p + 6400] = OmrMeasurePostProcessor.SYMBOL;
             }
         }
-        assertTrue(OmrScoreInterpreter.repeatedMeterInk(labels, gray, 64, 200, crop, 100));
-        assertFalse(OmrScoreInterpreter.repeatedMeterInk(labels, gray, 64, 200, crop, 0));
+        assertTrue(KeySignatureChanges.repeatedMeterInk(labels, gray, 64, 200, crop, 100));
+        assertFalse(KeySignatureChanges.repeatedMeterInk(labels, gray, 64, 200, crop, 0));
         Arrays.fill(gray, 142 * 64, gray.length, (byte)255);
-        assertFalse(OmrScoreInterpreter.repeatedMeterInk(labels, gray, 64, 200, crop, 100));
+        assertFalse(KeySignatureChanges.repeatedMeterInk(labels, gray, 64, 200, crop, 100));
     }
 
     @Test public void twoHollowCountersRejectTheApparentCrossAtTheirJoin() throws Exception {
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("stackedCounters", byte[].class,
+        var m = LedgerSpaceOwnership.class.getDeclaredMethod("stackedCounters", byte[].class,
                 int.class, int.class, int.class, int.class, float.class);
         m.setAccessible(true);
         byte[] gray = new byte[64 * 64];

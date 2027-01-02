@@ -37,7 +37,7 @@ public final class ScaledPairedBeamAdmissionTest {
             staff = s.getDeclaredConstructor(float.class, float.class, float.class);
             staff.setAccessible(true);
             filter =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    BeamJunctionOwnership.class.getDeclaredMethod(
                             "beamJunctionHeads",
                             byte[].class,
                             byte[].class,

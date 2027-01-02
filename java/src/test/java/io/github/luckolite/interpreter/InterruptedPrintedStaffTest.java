@@ -46,7 +46,7 @@ public class InterruptedPrintedStaffTest {
                         gray[(Math.round(540 + line * 14 + slope * (x - w * .5f)) + dy) * w + x] =
                                 (byte) 100;
         var find =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         find.setAccessible(true);
         for (Object s : (List<?>) find.invoke(null, labels, gray, w, h, regions)) {

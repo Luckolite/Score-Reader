@@ -1302,7 +1302,7 @@ final class StaffRestSilhouette {
         if (Math.abs(mid-center) > .28f*g || mid < 4*g || mid >= h-4*g) return null;
         if (strong || heads > .08f*gap*gap) {
             if (!(classify(ink,w,cx,mid,g) == 1 && classify(raw,w,cx,q[0]-2*q[1],q[1]) == 1)
-                    && !OmrScoreInterpreter.printedQuarterTurn(ink,raw,w,h,cx,Math.round(mid),g)) return null;
+                    && !StaffHeadAssignment.printedQuarterTurn(ink,raw,w,h,cx,Math.round(mid),g)) return null;
             return new LowerTurn(cx,mid,g,b-t+1);
         }
         float pos = Float.NaN;

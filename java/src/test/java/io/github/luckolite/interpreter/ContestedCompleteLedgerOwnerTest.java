@@ -135,7 +135,7 @@ public class ContestedCompleteLedgerOwnerTest {
         var h = hc.getDeclaredConstructors()[0];
         h.setAccessible(true);
         Object head = h.newInstance(300, 169, 191, 180, 198, 180f, 189f);
-        for (var m : OmrScoreInterpreter.class.getDeclaredMethods())
+        for (var m : UpperLedgerChains.class.getDeclaredMethods())
             if (m.getName().equals("printedLedgerOwner")) {
                 m.setAccessible(true);
                 assertSame(

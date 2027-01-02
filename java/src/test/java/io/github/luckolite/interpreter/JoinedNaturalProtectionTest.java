@@ -24,7 +24,7 @@ public class JoinedNaturalProtectionTest {
         ac.setAccessible(true);
         Object candidate = ac.newInstance(union, label);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalOwnership.class.getDeclaredMethod(
                         "containsCompleteNatural",
                         byte[].class,
                         int.class,
@@ -80,7 +80,7 @@ public class JoinedNaturalProtectionTest {
         ac.setAccessible(true);
         Object candidate = ac.newInstance(union, (byte) 0);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalOwnership.class.getDeclaredMethod(
                         "containsPrintedNatural",
                         byte[].class,
                         int.class,
@@ -119,7 +119,7 @@ public class JoinedNaturalProtectionTest {
         var earlier = box.newInstance(220, 76, 94, 44, 60, 85f, 52f);
         var later = box.newInstance(220, 104, 122, 36, 52, 113f, 44f);
         var close = box.newInstance(220, 92, 110, 36, 52, 101f, 44f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("previousHeadOwnsJoinedNatural",
+        var method = AccidentalOwnership.class.getDeclaredMethod("previousHeadOwnsJoinedNatural",
                 byte[].class, byte[].class, int.class, int.class, List.class,
                 List.class, type, type, float.class);
         method.setAccessible(true);

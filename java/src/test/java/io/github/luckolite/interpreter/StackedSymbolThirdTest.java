@@ -24,7 +24,7 @@ public class StackedSymbolThirdTest {
     }
 
     private boolean third() {
-        return OmrScoreInterpreter.stackedSymbolThird(labels,ink,raw,W,H,45,60,10);
+        return FragmentedHeadRecovery.stackedSymbolThird(labels,ink,raw,W,H,45,60,10);
     }
 
     @Test public void needsTwoBodiesAndSharedShaft() {
@@ -48,6 +48,6 @@ public class StackedSymbolThirdTest {
     }
 
     private boolean rail() {
-        return OmrScoreInterpreter.backwardStackRail(labels,ink,raw,W,H,45,40,10);
+        return FragmentedHeadRecovery.backwardStackRail(labels,ink,raw,W,H,45,40,10);
     }
 }

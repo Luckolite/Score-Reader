@@ -62,7 +62,7 @@ public class CompactHeadGapTieTest {
             }
         }
         var mark =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,
@@ -192,7 +192,7 @@ public class CompactHeadGapTieTest {
                 gray[(y + dy) * width + x] = 0;
             }
         }
-        var mark = OmrScoreInterpreter.class.getDeclaredMethod("markTieContinuations",
+        var mark = TieContinuationAnalysis.class.getDeclaredMethod("markTieContinuations",
                 byte[].class, byte[].class, int.class, int.class, List.class);
         mark.setAccessible(true);
         var result = (List<?>) mark.invoke(null, labels, raw ? gray : null, width, height,

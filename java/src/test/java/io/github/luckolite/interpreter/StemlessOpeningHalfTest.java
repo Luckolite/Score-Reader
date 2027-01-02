@@ -60,7 +60,7 @@ public class StemlessOpeningHalfTest {
             var h = makeHead.newInstance(270, x-10, x+10, y-8, y+8, (float) x, (float) y);
             heads.add(makePrinted.newInstance(n, h, GAP));
         }
-        var restore = owner.getDeclaredMethod("retainStemlessOpeningHalfHeads", List.class,
+        var restore = BeamHeadRecovery.class.getDeclaredMethod("retainStemlessOpeningHalfHeads", List.class,
                 List.class, List.class, byte[].class, int.class, int.class);
         restore.setAccessible(true);
         restore.invoke(null, notes, heads, List.of(), gray, WIDTH, HEIGHT);

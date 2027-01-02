@@ -29,7 +29,7 @@ public class SharedBareStemTest {
         frame.setAccessible(true);
         var shape = head.newInstance(250, 108, 130, 112, 125, 120f, 120f);
         var staffFrame = frame.newInstance(88f, 152f, 16f);
-        var touches = OmrScoreInterpreter.class.getDeclaredMethod("sharedBeamTouchesHead", byte[].class,
+        var touches = FloatingTremoloPairs.class.getDeclaredMethod("sharedBeamTouchesHead", byte[].class,
                 int.class, int.class, component, staff, float.class, int[].class);
         touches.setAccessible(true);
         int[] shaft = {x, 70, -1};
@@ -63,7 +63,7 @@ public class SharedBareStemTest {
                         80, cx - gap / 2, cx + gap / 2, cy - gap / 3, cy + gap / 3, (float) cx,
                         (float) cy);
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                FloatingTremoloPairs.class.getDeclaredMethod(
                         "sharedBareStemClear",
                         byte[].class,
                         int.class,

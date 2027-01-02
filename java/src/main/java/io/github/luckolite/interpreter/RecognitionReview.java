@@ -1045,7 +1045,7 @@ final class RecognitionReview {
         var stem = PairedTremoloInk.stem(detail.source(), w, h, x * w - direction * .6 * gap, y * h, gap, direction);
         return stem != null && Math.abs(stem.x() - x * w) <= .24 * gap
                 && (n.beamCount() == 1
-                        ? OmrScoreInterpreter.printedFlag(detail.source(), w, h, stem, gap, direction > 0)
+                        ? FloatingTremoloPairs.printedFlag(detail.source(), w, h, stem, gap, direction > 0)
                         : PairedTremoloInk.flagRibbons(detail.source(), w, h, stem, gap, direction,
                                 Math.max(2, Math.round(.24f * gap)), n.beamCount() == 3));
     }
@@ -1058,12 +1058,12 @@ final class RecognitionReview {
         if (n.stemDirection() < 0) {
             var down = PairedTremoloInk.stem(detail.source(), w, h, x * w, n.pageY() * h, gap, -1);
             return down != null && Math.abs(down.x() - x * w + .55 * gap) < .22 * gap
-                    && OmrScoreInterpreter.printedFlag(detail.source(), w, h, down, gap, false);
+                    && FloatingTremoloPairs.printedFlag(detail.source(), w, h, down, gap, false);
         }
         for (int offset = 0; offset <= 1; offset++) {
             var stem = PairedTremoloInk.stem(detail.source(), w, h, x * w - offset * .6 * gap,
                     n.pageY() * h, gap, 1);
-            if (stem != null && OmrScoreInterpreter.printedUpFlag(detail.source(), w, h, stem, gap))
+            if (stem != null && FloatingTremoloPairs.printedUpFlag(detail.source(), w, h, stem, gap))
                 return true;
             // A staff line can extend a shaft by one row. Move to the first
             // dark shaft pixel only when the preceding row is a thin rule.
@@ -1072,7 +1072,7 @@ final class RecognitionReview {
                     && (detail.source()[stem.endY() * w + stem.x()] & 255) > 120
                     && (detail.source()[(stem.endY() + 1) * w + stem.x()] & 255) < 100
                     && ruleAtTip(detail.source(), w, stem.endY(), stem.x(), gap)
-                    && OmrScoreInterpreter.printedUpFlag(detail.source(), w, h,
+                    && FloatingTremoloPairs.printedUpFlag(detail.source(), w, h,
                             new PairedTremoloInk.Stem(stem.x(), stem.headY(), stem.endY() + 1), gap))
                 return true;
         }
@@ -2302,7 +2302,7 @@ final class RecognitionReview {
         if (next.beamCount() != 1 || next.stemDirection() == 0) return false;
         float gap = frame.unitX() * w;
         var stem = PairedTremoloInk.stem(gray, w, h, x * w, next.pageY() * h, gap, next.stemDirection());
-        return stem != null && OmrScoreInterpreter.printedFlag(gray, w, h, stem, gap, next.stemDirection() > 0);
+        return stem != null && FloatingTremoloPairs.printedFlag(gray, w, h, stem, gap, next.stemDirection() > 0);
     }
 
     private static boolean splitFlag(ScoreNoteEvent a, ScoreNoteEvent b, ScoreNoteEvent owner, float dx,
@@ -2326,7 +2326,7 @@ final class RecognitionReview {
         if (owner.beamCount() != 1) return false;
         float g = frame.unitX() * w;
         var stem = PairedTremoloInk.stem(gray, w, h, x * w, owner.pageY() * h, g, owner.stemDirection());
-        return stem != null && OmrScoreInterpreter.printedFlag(gray, w, h, stem, g, owner.stemDirection() > 0);
+        return stem != null && FloatingTremoloPairs.printedFlag(gray, w, h, stem, g, owner.stemDirection() > 0);
     }
 
     private static boolean splitOval(ScoreNoteEvent a, ScoreNoteEvent b,

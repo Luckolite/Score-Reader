@@ -91,7 +91,7 @@ public class StaffAnchoredLedgerHeadTest {
             var count = staffClass.getDeclaredField("count");
             count.setAccessible(true);
             count.setInt(staff, 2);
-            var method = interpreter.getDeclaredMethod("fixedPhaseUpperLedgerShaft",
+            var method = RemoteLedgerEvidence.class.getDeclaredMethod("fixedPhaseUpperLedgerShaft",
                     byte[].class, byte[].class, byte[].class, int.class, int.class, component, staffClass, staffClass);
             method.setAccessible(true);
             return (boolean) method.invoke(null, labels, gray, original, WIDTH, HEIGHT, head, staff, staff);

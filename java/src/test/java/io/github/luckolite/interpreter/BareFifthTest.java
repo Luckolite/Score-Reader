@@ -34,7 +34,7 @@ public class BareFifthTest {
     boolean bare(byte[] raw, boolean third) throws Exception {
         Object a = mark(Y), b = mark(Z);
         var heads = third ? List.of(a, b, mark(Y + G)) : List.of(a, b);
-        var test = OmrScoreInterpreter.class.getDeclaredMethod("bareFifth",
+        var test = BeamCountEvidence.class.getDeclaredMethod("bareFifth",
                 byte[].class, byte[].class, int.class, int.class, a.getClass(), List.class, float.class);
         test.setAccessible(true);
         boolean top = (boolean) test.invoke(null, ink, raw, W, H, a, heads, (float) G);
@@ -104,7 +104,7 @@ public class BareFifthTest {
     }
     private boolean shortThird(byte[] raw) throws Exception {
         Object a = mark(Y + G), b = mark(Z);
-        var test = OmrScoreInterpreter.class.getDeclaredMethod("sharedDownstem",
+        var test = BeamCountEvidence.class.getDeclaredMethod("sharedDownstem",
                 byte[].class, byte[].class, int.class, int.class, a.getClass(), List.class,
                 float.class, boolean.class);
         test.setAccessible(true);
@@ -128,12 +128,12 @@ public class BareFifthTest {
             rect(ink, X + 3 - y / 2, bottom - G * 2 + y, 5 + y / 2, 1);
             rect(ink, X - y / 2, bottom - G + y, 5 + y / 2, 1);
         }
-        assertTrue(OmrScoreInterpreter.lowQuarterShape(ink, W, H, X, bottom, G));
+        assertTrue(SingleStaffRecovery.lowQuarterShape(ink, W, H, X, bottom, G));
         var blank = ink.clone();
         rect(blank, X + 2, bottom - G, 3, 2 * G);
-        assertFalse(OmrScoreInterpreter.lowQuarterShape(blank, W, H, X, bottom, G));
+        assertFalse(SingleStaffRecovery.lowQuarterShape(blank, W, H, X, bottom, G));
         rect(ink, X - 6, bottom - G * 2, 13, 2 * G);
-        assertFalse(OmrScoreInterpreter.lowQuarterShape(ink, W, H, X, bottom, G));
+        assertFalse(SingleStaffRecovery.lowQuarterShape(ink, W, H, X, bottom, G));
     }
 
     @Test public void unsupportedLowerVoiceNeedsBothTurnsAndClearMargins() {
@@ -142,15 +142,15 @@ public class BareFifthTest {
         for (int y = 0; y <= 4 * G; y += G) rect(ink, 0, bottom - y, W, 2);
         for (int y = 0; y < G; y++)
             rect(ink, X + 2 - y / 2, bottom - G * 2 + y, 5 + y / 2, 1);
-        assertFalse(OmrScoreInterpreter.lowerVoiceTurn(ink, W, H, X, bottom, G));
+        assertFalse(SingleStaffRecovery.lowerVoiceTurn(ink, W, H, X, bottom, G));
         for (int y = 0; y < G; y++)
             rect(ink, X - y / 2, bottom - G + y, 7 + y / 2, 1);
-        assertTrue(OmrScoreInterpreter.lowerVoiceTurn(ink, W, H, X, bottom, G));
+        assertTrue(SingleStaffRecovery.lowerVoiceTurn(ink, W, H, X, bottom, G));
         var stemmed = ink.clone();
         rect(stemmed, X + 5, bottom - G * 2, 2, G * 3);
-        assertFalse(OmrScoreInterpreter.lowerVoiceTurn(stemmed, W, H, X, bottom, G));
+        assertFalse(SingleStaffRecovery.lowerVoiceTurn(stemmed, W, H, X, bottom, G));
         for (int y = 0; y < G; y++)
             System.arraycopy(ink, (bottom - G + y) * W, ink, (bottom - 2 * G + y) * W, W);
-        assertFalse(OmrScoreInterpreter.lowerVoiceTurn(ink, W, H, X, bottom, G));
+        assertFalse(SingleStaffRecovery.lowerVoiceTurn(ink, W, H, X, bottom, G));
     }
 }

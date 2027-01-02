@@ -16,7 +16,7 @@ public class AdjacentLedgerWingTest {
             for (int dx = 0; dx <= 21; dx++)
                 if (dx < 10 || dx >= 10 + paper) ink[y * W + 60 + direction * dx] = 30;
         }
-        return OmrScoreInterpreter.shortUpperLedgerWing(ink, W, H, 60, direction, Y - 5, Y + 4, 18);
+        return UpperLedgerChains.shortUpperLedgerWing(ink, W, H, 60, direction, Y - 5, Y + 4, 18);
     }
 
     @Test public void separateStrokeBeyondLedgerDoesNotInvalidateIt() {

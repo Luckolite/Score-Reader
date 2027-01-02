@@ -98,19 +98,19 @@ public final class LocallyFramedEighthRestTest {
                 new MeasureRegion(.25f, .75f, .1f, .95f), new MeasureRegion(0, .5f, .1f, .95f));
         var n = new ScoreNoteEvent(0, .6f, 2, 0, 2, .3f, false, 0, 1, 0, 0);
         var raw = gray.clone();
-        var actual = OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(n), bars,
+        var actual = FadedBeamEvidence.alignedPickupRest(List.of(), List.of(n), bars,
                 staffs, labels, gray, raw, WIDTH, HEIGHT);
         assertEquals(1, actual.size());
         assertEquals(.5, actual.get(0).durationBeats(), 0);
         assertEquals(1, actual.get(0).staffIndex());
-        assertTrue(OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(n, n), bars,
+        assertTrue(FadedBeamEvidence.alignedPickupRest(List.of(), List.of(n, n), bars,
                 staffs, labels, gray, raw, WIDTH, HEIGHT).isEmpty());
         Arrays.fill(labels, LOWER_MIDDLE * WIDTH + 72, LOWER_MIDDLE * WIDTH + 76, (byte) OmrMeasurePostProcessor.NOTEHEAD);
-        assertTrue(OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(n), bars,
+        assertTrue(FadedBeamEvidence.alignedPickupRest(List.of(), List.of(n), bars,
                 staffs, labels, gray, raw, WIDTH, HEIGHT).isEmpty());
         Arrays.fill(labels, LOWER_MIDDLE * WIDTH + 72, LOWER_MIDDLE * WIDTH + 76, (byte) 0);
         Arrays.fill(raw, (byte) 255);
-        assertTrue(OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(n), bars,
+        assertTrue(FadedBeamEvidence.alignedPickupRest(List.of(), List.of(n), bars,
                 staffs, labels, gray, raw, WIDTH, HEIGHT).isEmpty());
     }
 
@@ -132,7 +132,7 @@ public final class LocallyFramedEighthRestTest {
                     ink[p] = 0;
                 }
             }
-            var rests = OmrScoreInterpreter.alignedPickupRest(List.of(), List.of(attack), bars,
+            var rests = FadedBeamEvidence.alignedPickupRest(List.of(), List.of(attack), bars,
                     staffs, mask, ink, ink.clone(), WIDTH, HEIGHT);
             if (middle == 210) assertTrue(rests.isEmpty());
             else assertEquals(1, rests.get(0).durationBeats(), 0);

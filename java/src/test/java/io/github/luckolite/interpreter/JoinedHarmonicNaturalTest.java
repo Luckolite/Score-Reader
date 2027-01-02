@@ -69,7 +69,7 @@ public final class JoinedHarmonicNaturalTest {
             make.setAccessible(true);
             stop = make.newInstance(273, X - 11, X + 11, Y - 8, Y + 8, (float) X, (float) Y);
             signs = make.newInstance(600, X - 42, X - 8, Y - 48, Y + 23, X - 24f, Y - 13f);
-            recovery = owner.getDeclaredMethod("naturalBelowJoinedHarmonicTouch",
+            recovery = WrittenAccidentalSelection.class.getDeclaredMethod("naturalBelowJoinedHarmonicTouch",
                     byte[].class, byte[].class, byte[].class, int.class, int.class,
                     component, float.class, List.class);
             recovery.setAccessible(true);

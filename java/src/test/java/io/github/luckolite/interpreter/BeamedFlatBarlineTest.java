@@ -133,7 +133,7 @@ public final class BeamedFlatBarlineTest {
     }
 
     private static boolean terminalSharp(Plate plate, int x, int y, boolean lower) {
-        return OmrScoreInterpreter.printedTerminalDyadSharp(
+        return DoubleSharpEvidence.printedTerminalDyadSharp(
                 plate.gray, WIDTH, HEIGHT, x, y, GAP, lower);
     }
 

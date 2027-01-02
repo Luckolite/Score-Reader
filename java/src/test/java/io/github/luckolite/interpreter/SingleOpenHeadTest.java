@@ -43,7 +43,7 @@ public final class SingleOpenHeadTest {
         }
 
         void recover() throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverIsolatedOpenHeads",
+            var method = HollowChordRecovery.class.getDeclaredMethod("recoverIsolatedOpenHeads",
                     byte[].class, byte[].class, byte[].class, int.class, int.class,
                     List.class, List.class, List.class, Map.class);
             method.setAccessible(true);

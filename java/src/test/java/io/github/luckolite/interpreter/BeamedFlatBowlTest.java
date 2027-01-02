@@ -58,7 +58,7 @@ public class BeamedFlatBowlTest {
     boolean read() throws Exception {
         Object head = make("Component", 180, 88, 108, 58, 74, 98f, 65f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ChordAccidentalEvidence.class.getDeclaredMethod(
                         "flatBowlWithCrossingInk",
                         byte[].class,
                         byte[].class,

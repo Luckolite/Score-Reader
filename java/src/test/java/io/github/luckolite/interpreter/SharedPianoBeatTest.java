@@ -219,7 +219,7 @@ public final class SharedPianoBeatTest {
             var h = component.newInstance(155, x - 10, x + 10, y - 8, y + 8, (float) x, (float) y);
             heads.add(printed.newInstance(n, h, 18f));
         }
-        var method = owner.getDeclaredMethod("sharedChordQuarter", List.class, List.class, int.class,
+        var method = FloatingTremoloPairs.class.getDeclaredMethod("sharedChordQuarter", List.class, List.class, int.class,
                 byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, notes, heads, 0, image, raw, 200, 200);

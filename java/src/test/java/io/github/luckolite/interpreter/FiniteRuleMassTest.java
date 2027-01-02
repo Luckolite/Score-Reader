@@ -33,7 +33,7 @@ public class FiniteRuleMassTest {
         var c = s.getDeclaredConstructor(float.class, float.class, float.class);
         c.setAccessible(true);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamBandEvidence.class.getDeclaredMethod(
                         "finiteBeamOverRule",
                         byte[].class,
                         int.class,

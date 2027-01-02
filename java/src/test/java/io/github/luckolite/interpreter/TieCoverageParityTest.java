@@ -84,10 +84,9 @@ public final class TieCoverageParityTest {
 
     @Test
     public void returningCurvesAndRuleFragmentsKeepTheirCompleteDecisions() throws Exception {
-        Class<?> owner = Class.forName("io.github.luckolite.interpreter.OmrScoreInterpreter");
-        Class<?> component = Class.forName(owner.getName() + "$Component");
+        Class<?> component = OmrScoreInterpreter.Component.class;
         detector =
-                owner.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

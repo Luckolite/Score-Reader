@@ -51,7 +51,7 @@ public class PaleFlagRootTest {
         st.setAccessible(true);
         Object staff = st.newInstance(70f, 134f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

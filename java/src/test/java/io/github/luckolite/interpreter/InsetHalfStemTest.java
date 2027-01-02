@@ -22,7 +22,7 @@ public final class InsetHalfStemTest extends IndependentTieVoiceTest {
         for (int i = 0; i < length; i++)
             for (int j = 0; j < columns; j++)
                 gray[(96 + side * i) * W + 222 + j] = 0;
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = DisplacedChordAlignment.class.getDeclaredMethod(
                 "alignDisplacedSeconds", List.class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         var rows = (List<?>) method.invoke(null, pair, gray, W, H);

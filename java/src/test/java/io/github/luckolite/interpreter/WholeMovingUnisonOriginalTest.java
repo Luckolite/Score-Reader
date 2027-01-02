@@ -256,7 +256,7 @@ public class WholeMovingUnisonOriginalTest {
                 ctor.newInstance(
                         area, minX, maxX, minY, maxY, sx / (float) area, sy / (float) area);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                FilledHeadContours.class.getDeclaredMethod(
                         "stemlessWholeUnison",
                         byte[].class,
                         byte[].class,

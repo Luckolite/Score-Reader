@@ -53,7 +53,7 @@ public class DetachedFingeringAccidentalTest {
         var sign = shape.newInstance(102, 65, 76, 72, 90, 70f, 81f);
         var first = shape.newInstance(208, 61, 79, 101, 114, 70f, 108f);
         var second = shape.newInstance(208, 101, 119, 85, 98, 110f, 92f);
-        var guard = decoder.getDeclaredMethod("detachedOneOverOwnedBeam",
+        var guard = NaturalSignEvidence.class.getDeclaredMethod("detachedOneOverOwnedBeam",
                 byte[].class, int.class, int.class, component, component, component, float.class);
         guard.setAccessible(true);
         return (boolean) guard.invoke(null, image, WIDTH, HEIGHT, sign, first, second, 16f);

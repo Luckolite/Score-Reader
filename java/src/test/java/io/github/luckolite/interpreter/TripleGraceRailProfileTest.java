@@ -23,7 +23,7 @@ public class TripleGraceRailProfileTest {
     }
 
     private static boolean qualifies(byte[] image) throws Exception {
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("tripleGraceRailColumn",
+        var proof = GraceNoteOwnership.class.getDeclaredMethod("tripleGraceRailColumn",
                 byte[].class, int.class, int.class, int.class, float.class, float.class, int.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, image, SIZE, SIZE, COLUMN, 20f, 21f, 3);

@@ -21,19 +21,19 @@ public class DisplacedRestPairTest {
     }
 
     @Test public void requiresTheEntireMeasuredBarAndItsPhysicalOwner() {
-        assertTrue(OmrScoreInterpreter.displacedRestBar(row, bar, 105, 127, 200, 220));
+        assertTrue(RestTailOwnership.displacedRestBar(row, bar, 105, 127, 200, 220));
         var alias = new MeasureRegion(.2f, .6f, .3f, .7f);
-        assertFalse(OmrScoreInterpreter.displacedRestBar(row, alias, 105, 127, 200, 220));
+        assertFalse(RestTailOwnership.displacedRestBar(row, alias, 105, 127, 200, 220));
         row.verifiedSuffix = new SelectedMeasureOrigins.RegisteredPitch(track,
                 List.of(new SelectedMeasureOrigins.StaffSpan(55, 130)));
-        assertFalse(OmrScoreInterpreter.displacedRestBar(row, bar, 105, 127, 200, 220));
+        assertFalse(RestTailOwnership.displacedRestBar(row, bar, 105, 127, 200, 220));
     }
 
     @Test public void rejectsOtherRowsAndNonterminalContours() {
-        assertFalse(OmrScoreInterpreter.displacedRestBar(row, bar, 105, 100, 200, 220));
-        assertFalse(OmrScoreInterpreter.displacedRestBar(row, bar, 105, 155, 200, 220));
-        assertFalse(OmrScoreInterpreter.displacedRestBar(row, bar, 80, 132, 200, 220));
+        assertFalse(RestTailOwnership.displacedRestBar(row, bar, 105, 100, 200, 220));
+        assertFalse(RestTailOwnership.displacedRestBar(row, bar, 105, 155, 200, 220));
+        assertFalse(RestTailOwnership.displacedRestBar(row, bar, 80, 132, 200, 220));
         row.continuationStart = 100;
-        assertFalse(OmrScoreInterpreter.displacedRestBar(row, bar, 105, 127, 200, 220));
+        assertFalse(RestTailOwnership.displacedRestBar(row, bar, 105, 127, 200, 220));
     }
 }

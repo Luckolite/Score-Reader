@@ -38,7 +38,7 @@ public class BoundedPaleFlagTest extends PaleFlagRootTest {
         st.setAccessible(true);
         Object staff = st.newInstance(70f, 134f, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                FadedBeamEvidence.class.getDeclaredMethod(
                         "paleStemToSupportedBeam",
                         byte[].class,
                         byte[].class,

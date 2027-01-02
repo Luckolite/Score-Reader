@@ -321,8 +321,8 @@ final class PianoHookAndBeamAliases {
                     if (distance < .82f * gap || distance > 1.38f * gap) continue;
                     for (int g = Math.round(.8f * gap); g <= gap; g++) {
                         int a = Math.round(x - 1.65f * g), b = Math.round(x - .5f * g);
-                        if (!OmrScoreInterpreter.provesBoundedSharpInk(gray, width, height, x, y, g, a, b)
-                                || !OmrScoreInterpreter.provesBoundedSharpInk(raw, width, height, x, y, g, a, b)) continue;
+                        if (!PrintedClefChanges.provesBoundedSharpInk(gray, width, height, x, y, g, a, b)
+                                || !PrintedClefChanges.provesBoundedSharpInk(raw, width, height, x, y, g, a, b)) continue;
                         removed.set(i);
                         changed.put(lane.get(2), before.withFollowingRest(0));
                         break;

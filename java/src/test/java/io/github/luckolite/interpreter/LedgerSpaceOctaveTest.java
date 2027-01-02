@@ -26,7 +26,7 @@ public final class LedgerSpaceOctaveTest {
         staff.setAccessible(true);
         var frame = staff.newInstance(118f, 182f, (float) GAP);
         var owner = staff.newInstance(119f, 183f, (float) GAP);
-        var admit = OmrScoreInterpreter.class.getDeclaredMethod("shortLedgerSpaceOctave",
+        var admit = UpperLedgerEvidence.class.getDeclaredMethod("shortLedgerSpaceOctave",
                 byte[].class, byte[].class, int.class, int.class, c, s, s, List.class);
         admit.setAccessible(true);
         var first = head(component, 80, 78);
@@ -68,7 +68,7 @@ public final class LedgerSpaceOctaveTest {
         var upper = head(component, 80, 58);
         var lower = head(component, 80, 118);
         var heads = List.of(upper, lower);
-        var correct = OmrScoreInterpreter.class.getDeclaredMethod("expandedLedgerDyadPitch",
+        var correct = LedgerLineEvidence.class.getDeclaredMethod("expandedLedgerDyadPitch",
                 byte[].class, byte[].class, int.class, int.class, componentType, List.class,
                 float.class, float.class, int.class);
         correct.setAccessible(true);
@@ -102,7 +102,7 @@ public final class LedgerSpaceOctaveTest {
         var upper = head(component, 80, 46);
         var lower = head(component, 80, 102);
         var pair = List.of(upper, lower);
-        var recover = interpreter.getDeclaredMethod("filledLedgerLineOctave",
+        var recover = LedgerLineEvidence.class.getDeclaredMethod("filledLedgerLineOctave",
                 byte[].class, byte[].class, int.class, int.class, componentType, staffType,
                 staffType, List.class);
         recover.setAccessible(true);

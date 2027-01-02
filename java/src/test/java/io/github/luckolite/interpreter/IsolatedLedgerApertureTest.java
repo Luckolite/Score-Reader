@@ -22,12 +22,12 @@ public class IsolatedLedgerApertureTest {
     }
     @Test public void requiresEnclosedUpperPocketAndSecondLedgerInBothViews() {
         byte[] a = ruled(true), b = a.clone();
-        assertTrue(OmrScoreInterpreter.pairedLedgerPocket(a,b,W,80,60,20));
-        assertFalse(OmrScoreInterpreter.pairedLedgerPocket(a,ruled(false),W,80,60,20));
+        assertTrue(HollowHeadEvidence.pairedLedgerPocket(a,b,W,80,60,20));
+        assertFalse(HollowHeadEvidence.pairedLedgerPocket(a,ruled(false),W,80,60,20));
         Arrays.fill(b,78*W,82*W,(byte)240);
-        assertFalse(OmrScoreInterpreter.pairedLedgerPocket(a,b,W,80,60,20));
+        assertFalse(HollowHeadEvidence.pairedLedgerPocket(a,b,W,80,60,20));
         for (int y=53; y<57; y++) Arrays.fill(a,y*W+86,y*W+99,(byte)205);
-        assertFalse(OmrScoreInterpreter.pairedLedgerPocket(a,a.clone(),W,80,60,20));
+        assertFalse(HollowHeadEvidence.pairedLedgerPocket(a,a.clone(),W,80,60,20));
     }
     private static boolean borrowed(int step, float x, float y, int direction, double duration) {
         var bars = List.of(new MeasureRegion(.1f,.9f,.2f,.4f,0),new MeasureRegion(.3f,.7f,.45f,.7f,0));

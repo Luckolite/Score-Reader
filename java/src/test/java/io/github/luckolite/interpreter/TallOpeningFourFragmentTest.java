@@ -44,7 +44,7 @@ public class TallOpeningFourFragmentTest {
         var staff = Class.forName(OmrScoreInterpreter.class.getName() + "$Staff");
         var constructor = staff.getDeclaredConstructor(float.class, float.class, float.class);
         constructor.setAccessible(true);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("tallOpeningFourFragments",
+        var method = PrintedTremoloOwnership.class.getDeclaredMethod("tallOpeningFourFragments",
                 byte[].class, int.class, int.class, List.class, List.class, List.class);
         method.setAccessible(true);
         return (List<?>) method.invoke(null, gray, WIDTH, HEIGHT, heads,

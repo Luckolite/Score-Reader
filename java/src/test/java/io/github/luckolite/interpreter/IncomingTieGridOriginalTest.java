@@ -30,7 +30,7 @@ public final class IncomingTieGridOriginalTest {
         if (interrupt) notes.add(IncomingTieGridScenes.note(0, 490, 80, 1, 0, 2));
         notes.add(after);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

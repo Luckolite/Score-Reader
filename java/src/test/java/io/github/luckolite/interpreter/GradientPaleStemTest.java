@@ -67,7 +67,7 @@ public class GradientPaleStemTest {
 
     int count() throws Exception {
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

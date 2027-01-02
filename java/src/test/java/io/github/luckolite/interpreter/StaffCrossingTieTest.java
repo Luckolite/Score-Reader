@@ -30,7 +30,7 @@ public class StaffCrossingTieTest {
                 if (y != 60) labels[y * W + x] = OmrMeasurePostProcessor.SYMBOL;
             }
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

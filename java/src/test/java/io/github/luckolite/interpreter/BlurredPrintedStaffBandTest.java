@@ -42,7 +42,7 @@ public class BlurredPrintedStaffBandTest {
         c.setAccessible(true);
         var staff = c.newInstance(40f, 104f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "thickNonHeadBands",
                         byte[].class,
                         byte[].class,

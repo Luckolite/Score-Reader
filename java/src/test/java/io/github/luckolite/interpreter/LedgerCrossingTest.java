@@ -21,12 +21,12 @@ public class LedgerCrossingTest {
         Arrays.fill(page, (byte)255);
         block(40, 44, 52, 6);
         block(40, 56, 52, 6);
-        assertFalse(OmrScoreInterpreter.throughDoubleBeam(page, W, H, 60, 100, 16));
+        assertFalse(SplitBeamRecovery.throughDoubleBeam(page, W, H, 60, 100, 16));
         block(65, 44, 3, 56);
-        assertTrue(OmrScoreInterpreter.throughDoubleBeam(page, W, H, 60, 100, 16));
+        assertTrue(SplitBeamRecovery.throughDoubleBeam(page, W, H, 60, 100, 16));
         block(40, 44, 52, 18);
-        assertFalse(OmrScoreInterpreter.throughDoubleBeam(page, W, H, 60, 100, 16));
-        assertFalse(OmrScoreInterpreter.throughDoubleBeam(page, W, H, 60, 40, 16));
+        assertFalse(SplitBeamRecovery.throughDoubleBeam(page, W, H, 60, 100, 16));
+        assertFalse(SplitBeamRecovery.throughDoubleBeam(page, W, H, 60, 40, 16));
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -47,8 +47,8 @@ public class LedgerCrossingTest {
         if (!complete) Arrays.fill(original, (byte)255);
         var bars = split ? List.of(new MeasureRegion(0,.5f,0,1), new MeasureRegion(.5f,1,0,1))
                 : List.of(new MeasureRegion(0,1,0,1));
-        OmrScoreInterpreter.recoverLedgerCrossings(List.of(staff),heads,recovered,bars,labels,page,original,W,H);
-        OmrScoreInterpreter.recoverLedgerCrossings(List.of(staff),heads,recovered,bars,labels,page,original,W,H);
+        SplitBeamRecovery.recoverLedgerCrossings(List.of(staff),heads,recovered,bars,labels,page,original,W,H);
+        SplitBeamRecovery.recoverLedgerCrossings(List.of(staff),heads,recovered,bars,labels,page,original,W,H);
         return recovered.size();
     }
 

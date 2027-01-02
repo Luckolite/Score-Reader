@@ -26,7 +26,7 @@ public class CueClefFragmentsTest {
     }
 
     private Object treble(Object body, List<?> parts) throws Exception {
-        Method m = OmrScoreInterpreter.class.getDeclaredMethod("joinCueTreble", hc, List.class, sc);
+        Method m = PrintedClefChanges.class.getDeclaredMethod("joinCueTreble", hc, List.class, sc);
         m.setAccessible(true);
         return m.invoke(null, body, parts, staff.newInstance(100f, 180f, 20f));
     }
@@ -63,7 +63,7 @@ public class CueClefFragmentsTest {
                 tail = h(15, 94, 100, 145, 149),
                 dot = h(20, 130, 134, 114, 119);
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod("joinCueBassTail", hc, List.class, sc);
+                PrintedClefChanges.class.getDeclaredMethod("joinCueBassTail", hc, List.class, sc);
         m.setAccessible(true);
         Object result =
                 m.invoke(null, body, List.of(body, tail, dot), staff.newInstance(108f, 160f, 13f));

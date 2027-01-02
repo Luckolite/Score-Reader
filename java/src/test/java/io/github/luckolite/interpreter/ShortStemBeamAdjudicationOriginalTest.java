@@ -198,7 +198,7 @@ public final class ShortStemBeamAdjudicationOriginalTest {
         Object own = ctor.newInstance(117, 146, 158, 61, 73, 152f, 67f),
                 peer = ctor.newInstance(117, 208, 220, 40, 52, 214f, 46f);
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                StemAttachmentEvidence.class.getDeclaredMethod(
                         "attachedRawStem", byte[].class, int.class, int.class, c, float.class);
         m.setAccessible(true);
         assertNull(m.invoke(null, i.g, W, H, own, 14f));

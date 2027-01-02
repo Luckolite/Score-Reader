@@ -41,7 +41,7 @@ public class MergedBeamInteriorHeadTest {
         sc.setAccessible(true);
         var line = sc.newInstance(80f, 136f, 14f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassRailContinuity.class.getDeclaredMethod(
                         "mergedBeamInteriorHeads",
                         byte[].class,
                         int.class,
@@ -111,7 +111,7 @@ public class MergedBeamInteriorHeadTest {
         labels[70 * w + 100] = 2;
         labels[118 * w + 94] = 4;
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamJunctionOwnership.class.getDeclaredMethod(
                         "withoutBeamHeadIslands", byte[].class, int.class, List.class);
         method.setAccessible(true);
         byte[] clean = (byte[]) method.invoke(null, labels, w, List.of(fragment));

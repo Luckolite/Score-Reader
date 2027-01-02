@@ -32,7 +32,7 @@ public class WhiteStaffEdgeTest {
         hc.setAccessible(true);
         Object head = hc.newInstance(100, 203, 217, 115, 125, 210f, 120f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                RegionalPitchFrames.class.getDeclaredMethod(
                         "localStaffPitch",
                         byte[].class,
                         byte[].class,

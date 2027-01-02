@@ -57,7 +57,7 @@ public final class PairedStaccatoAugmentationTest {
         Object firstDot = body(box, 139, orientedY(91, direction), 4, 4, 49);
         Object secondDot = body(box, 161, orientedY(92, direction), 3, 3, 29);
         Method method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DetachedDotEvidence.class.getDeclaredMethod(
                         "widelySpacedStaccatoPair",
                         byte[].class,
                         int.class,
@@ -117,7 +117,7 @@ public final class PairedStaccatoAugmentationTest {
         Object head = body(box, 120, 144, 9, 8, 228);
         Object peer = body(box, 151, 126, 9, 8, 228);
         Object dot = body(box, 151, 144, 3, 3, 29);
-        var test = OmrScoreInterpreter.class.getDeclaredMethod("pairedLowerMarks",
+        var test = AugmentationDotCount.class.getDeclaredMethod("pairedLowerMarks",
                 byte[].class, byte[].class, int.class, int.class, component, component,
                 List.class, float.class, boolean.class);
         test.setAccessible(true);

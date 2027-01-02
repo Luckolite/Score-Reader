@@ -56,7 +56,7 @@ public final class TallGraceRailTest {
             notes.add(dc.newInstance(event, head, 12f));
             events.add(event);
         }
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("markPairedGraces",
+        var m = GraceNoteOwnership.class.getDeclaredMethod("markPairedGraces",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, byte[].class);
         m.setAccessible(true);
         m.invoke(null, labels, gray, W, H, notes, events, raw);

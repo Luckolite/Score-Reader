@@ -947,7 +947,7 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
                         || WrappedTripletDotInk.uniqueCore(plane, width, height, proof.x()[1],
                                 mid.pageY() * height, proof.x()[2], gap) != null) return null;
                 for (int j : new int[]{0, 2})
-                    if (!OmrScoreInterpreter.centerOwnedLowerStaccato(plane, width, height, proof.x()[j],
+                    if (!DetachedDotEvidence.centerOwnedLowerStaccato(plane, width, height, proof.x()[j],
                             notes.get(owners.get(j)).pageY() * height, gap, .70f, 1.35f, .68)) return null;
                 unnumbered = new WrappedTripletMeasure.Half(owners.subList(3, owners.size()),
                         java.util.Arrays.copyOfRange(proof.x(), 3, owners.size()));
@@ -1030,8 +1030,8 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
             float ay = undotted.get(owners.get(0)).pageY() * height;
             float by = undotted.get(owners.get(1)).pageY() * height;
             float cy = undotted.get(owners.get(2)).pageY() * height;
-            if (!OmrScoreInterpreter.centerOwnedLowerStaccato(plane, width, height, b, by, gap, 1.14f, 1.62f, .68)
-                    || !OmrScoreInterpreter.centerOwnedLowerStaccato(plane, width, height, c, cy, gap, 1.14f, 1.62f, .68)
+            if (!DetachedDotEvidence.centerOwnedLowerStaccato(plane, width, height, b, by, gap, 1.14f, 1.62f, .68)
+                    || !DetachedDotEvidence.centerOwnedLowerStaccato(plane, width, height, c, cy, gap, 1.14f, 1.62f, .68)
                     || WrappedTripletDotInk.uniqueCore(plane, width, height, a, ay, b, gap) != null
                     || WrappedTripletDotInk.uniqueCore(plane, width, height, b, by, c, gap) != null
                     || !largeTripletOpeningThree(plane, labels, width, height, b, by, gap)
@@ -2600,8 +2600,8 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
         float ay = first.pageY() * height, by = middle.pageY() * height, cy = last.pageY() * height;
         if (gap < 10 || gap > 25 || ay - by < gap * .7f || ay - by > gap * 1.3f
                 || by - cy < gap * .7f || by - cy > gap * 1.3f
-                || !OmrScoreInterpreter.centerOwnedLowerStaccato(original,width,height,b,by,gap,1.14f,1.62f,.68)
-                || !OmrScoreInterpreter.centerOwnedLowerStaccato(original,width,height,c,cy,gap,1.14f,1.62f,.68))
+                || !DetachedDotEvidence.centerOwnedLowerStaccato(original,width,height,b,by,gap,1.14f,1.62f,.68)
+                || !DetachedDotEvidence.centerOwnedLowerStaccato(original,width,height,c,cy,gap,1.14f,1.62f,.68))
             return notes;
         var dot = WrappedTripletDotInk.uniqueCore(original, width, height, a, ay, b, gap);
         if (dot != null && !headConnectedLedger(original, width, height, a, ay, dot, gap)) return notes;
@@ -3983,7 +3983,7 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
             }
             if (above >= minimum
                     && below >= minimum
-                    && OmrScoreInterpreter.printedSharpBeforeDyad(
+                    && DoubleSharpEvidence.printedSharpBeforeDyad(
                             gray, width, height, seam, x, y, gap)) return true;
         }
         return false;
@@ -4268,7 +4268,7 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
                     float nextY = next.pageY() * height;
                     if (rival.left() > x[i] + gap * .55f
                             && rival.right() < nextX - gap * .85f
-                            && OmrScoreInterpreter.printedSharpBeforeDyad(
+                            && DoubleSharpEvidence.printedSharpBeforeDyad(
                                     gray, width, height, rival.left(), nextX, nextY, gap)) {
                         source = source.stream().filter(shaft -> shaft != rival).toList();
                     }
@@ -4620,7 +4620,7 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
             }
         }
         return support >= localGap * localGap * .16f
-                && OmrScoreInterpreter.provesNaturalMeterInk(
+                && AccidentalPitchCenters.provesNaturalMeterInk(
                         gray, width, height, left, right, nextY,
                         localGap, Math.round(rails[0] - 4 * localGap));
     }
@@ -4660,7 +4660,7 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
             }
         }
         for (int last = Math.round(gap * .85f); last < w; last++) {
-            if (OmrScoreInterpreter.provesNaturalMeterInk(ink, w, h, 0, last, nextY - top, gap, h + 1))
+            if (AccidentalPitchCenters.provesNaturalMeterInk(ink, w, h, 0, last, nextY - top, gap, h + 1))
                 return true;
         }
         return false;
@@ -5576,7 +5576,7 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
     private static boolean mixedAccidentalPixelSpan(byte[] ink, int width, int height,
             float x, float y, float gap, float distance, float limit, ScoreNoteEvent note, boolean eligible) {
         return eligible && distance <= limit + .5f && note.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
-                && OmrScoreInterpreter.provesBoundedSharpInk(ink, width, height, x, y, gap,
+                && PrintedClefChanges.provesBoundedSharpInk(ink, width, height, x, y, gap,
                         Math.round(x - 2 * gap), Math.round(x - .65f * gap));
     }
 
@@ -5621,7 +5621,7 @@ final class WrappedEighthTriplets extends WrappedTripletRailInk {
             return WrappedTripletDotInk.singleFlatOwns(gray, width, height, dot, x, y, gap);
         if (note.writtenAccidental() != 0 || x - dot.x() < .7f * gap || x - dot.x() > 2.2f * gap)
             return false;
-        return OmrScoreInterpreter.provesNaturalMeterInk(gray, width, height,
+        return AccidentalPitchCenters.provesNaturalMeterInk(gray, width, height,
                 Math.round(x - 2.5f * gap), Math.round(x - .58f * gap), y, gap, height);
     }
 

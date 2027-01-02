@@ -40,10 +40,10 @@ public class LedgerTransferTest {
         fill(ink, 162, 40, 6, 6, (byte) 0);
         var partial = ink.clone();
         fill(ink, 162, 55, 6, 6, (byte) 0);
-        assertTrue(OmrScoreInterpreter.brokenTrebleReturn(mask, ink, ink, W, H, 90, frame));
-        assertFalse(OmrScoreInterpreter.brokenTrebleReturn(mask, ink, partial, W, H, 90, frame));
+        assertTrue(PrintedClefChanges.brokenTrebleReturn(mask, ink, ink, W, H, 90, frame));
+        assertFalse(PrintedClefChanges.brokenTrebleReturn(mask, ink, partial, W, H, 90, frame));
         fill(mask, 42, 120, 14, 11, (byte) 0);
-        assertFalse(OmrScoreInterpreter.brokenTrebleReturn(mask, ink, ink, W, H, 90, frame));
+        assertFalse(PrintedClefChanges.brokenTrebleReturn(mask, ink, ink, W, H, 90, frame));
     }
 
     @Test public void wideFirstGapDoesNotAddASpaceToTheLowerRules() throws Exception {
@@ -56,7 +56,7 @@ public class LedgerTransferTest {
         var ctor = c.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(380, 79, 101, 145, 165, 90f, 156f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("expandedBassStep", byte[].class,
+        var method = LedgerPitchCorrection.class.getDeclaredMethod("expandedBassStep", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, c, OmrScoreInterpreter.Staff.class, int.class);
         method.setAccessible(true);
         for (int y : new int[]{135, 155}) {

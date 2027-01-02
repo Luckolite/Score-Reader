@@ -62,7 +62,7 @@ public class SplitBassClefTest {
         staffFactory.setAccessible(true);
         var glyph = glyphFactory.newInstance(bounds);
         var frame = staffFactory.newInstance(80f, 160f, 20f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("splitBassClef", component,
+        var proof = PrintedClefChanges.class.getDeclaredMethod("splitBassClef", component,
                 byte[].class, byte[].class, int.class, int.class, staff);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, glyph, labels, raster, WIDTH, HEIGHT, frame);

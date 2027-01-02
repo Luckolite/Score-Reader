@@ -31,7 +31,7 @@ public final class OpeningBassFlagChordTest {
         var lower = ctor.newInstance(300, 87, 105, LOW - 8, LOW + 8, 96f, (float) LOW);
         var middle = ctor.newInstance(320, 106, 126, MIDDLE - 8, MIDDLE + 8, 115f, (float) MIDDLE);
         var upper = ctor.newInstance(320, 106, 126, HIGH - 8, HIGH + 8, 115f, (float) HIGH);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("openingBassFlagShaft", byte[].class,
+        var proof = HollowChordRecovery.class.getDeclaredMethod("openingBassFlagShaft", byte[].class,
                 byte[].class, byte[].class, int.class, int.class, type, type, type, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, new byte[W * H], gray, raw, W, H,

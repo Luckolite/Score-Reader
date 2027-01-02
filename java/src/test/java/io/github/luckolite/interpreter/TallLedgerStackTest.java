@@ -44,7 +44,7 @@ public final class TallLedgerStackTest {
         var heads = new java.util.ArrayList<>();
         for (int y : new int[]{50, 85, 115, 134})
             heads.add(ctor.newInstance(117, 54, 66, y - 4, y + 4, 60f, (float) y));
-        var m = OmrScoreInterpreter.class.getDeclaredMethod("bareLedgerStack",
+        var m = PrintedPitchSteps.class.getDeclaredMethod("bareLedgerStack",
                 byte[].class, byte[].class, int.class, int.class, c, List.class, float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, gray, raw, W, H, heads.get(3), heads, 10f);

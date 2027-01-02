@@ -65,7 +65,7 @@ public class ExpandedUpperLedgerSpaceTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(225, X - 11, X + 11, 166, 182, (float) X, 174f);
-        var reader = OmrScoreInterpreter.class.getDeclaredMethod("detachedFilledLedgerFlanks",
+        var reader = LedgerLineEvidence.class.getDeclaredMethod("detachedFilledLedgerFlanks",
                 byte[].class, int.class, int.class, headType, float.class, List.class);
         reader.setAccessible(true);
         return (int) reader.invoke(null, ink, WIDTH, HEIGHT, head, (float) GAP, List.of(216f, 200f, 184f, 172f));
@@ -86,7 +86,7 @@ public class ExpandedUpperLedgerSpaceTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(180, X - 11, X + 11, 143, 159, (float) X, 151f);
-        var reader = OmrScoreInterpreter.class.getDeclaredMethod("disconnectedHollowLedgerWing",
+        var reader = LedgerLineEvidence.class.getDeclaredMethod("disconnectedHollowLedgerWing",
                 byte[].class, int.class, int.class, headType, float.class, List.class);
         reader.setAccessible(true);
         return (boolean) reader.invoke(null, ink, WIDTH, HEIGHT, head, (float) GAP, List.of(178f, 161f, 148f));
@@ -132,7 +132,7 @@ public class ExpandedUpperLedgerSpaceTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(260, X - 11, X + 11, 196, 212, (float) X, 204f);
-        var reader = OmrScoreInterpreter.class.getDeclaredMethod("detachedOuterLedgerWings",
+        var reader = LedgerLineEvidence.class.getDeclaredMethod("detachedOuterLedgerWings",
                 byte[].class, int.class, int.class, headType, float.class, List.class);
         reader.setAccessible(true);
         return (boolean) reader.invoke(null, source, WIDTH, HEIGHT, head, (float) GAP,
@@ -145,7 +145,7 @@ public class ExpandedUpperLedgerSpaceTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(220, X - 11, X + 11, 143, 159, (float) X, 151f);
-        var reader = OmrScoreInterpreter.class.getDeclaredMethod("stemCrossedUpperSpaceIn",
+        var reader = LedgerLineEvidence.class.getDeclaredMethod("stemCrossedUpperSpaceIn",
                 byte[].class, int.class, int.class, headType, float.class, float.class, int.class, int.class);
         reader.setAccessible(true);
         return (float) reader.invoke(null, source, WIDTH, HEIGHT, head, (float) FLOOR, (float) GAP, 20, X - 11);
@@ -183,7 +183,7 @@ public class ExpandedUpperLedgerSpaceTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(260, X - 11, X + 11, y - 8, y + 8, (float) X, (float) y);
-        var detector = OmrScoreInterpreter.class.getDeclaredMethod("compressedUpperLedgerPitch",
+        var detector = LedgerLineEvidence.class.getDeclaredMethod("compressedUpperLedgerPitch",
                 byte[].class, byte[].class, int.class, int.class, headType, float.class, float.class,
                 int.class, boolean.class);
         detector.setAccessible(true);

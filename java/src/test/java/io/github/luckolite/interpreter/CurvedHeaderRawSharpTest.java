@@ -108,7 +108,7 @@ public class CurvedHeaderRawSharpTest {
         List<ScoreKeyChange> keys() throws Exception {
             Class<?> root = OmrScoreInterpreter.class;
             Method components =
-                    root.getDeclaredMethod(
+                    ComponentExtraction.class.getDeclaredMethod(
                             "findComponents", byte[].class, int.class, int.class, byte.class);
             components.setAccessible(true);
             List<Object> heads = (List<Object>) components.invoke(null, labels, W, H, (byte) 2);
@@ -125,7 +125,7 @@ public class CurvedHeaderRawSharpTest {
                 for (Object c : (List<Object>) components.invoke(null, labels, W, H, label))
                     candidates.add(ctor.newInstance(c, label));
             Method detect =
-                    root.getDeclaredMethod(
+                    KeySignatureChanges.class.getDeclaredMethod(
                             "detectKeyChanges",
                             byte[].class,
                             byte[].class,

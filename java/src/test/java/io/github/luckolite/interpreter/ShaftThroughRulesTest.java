@@ -21,13 +21,13 @@ public class ShaftThroughRulesTest {
     }
 
     private static boolean shaft(byte[] a) {
-        return OmrScoreInterpreter.shaftThroughRules(a, W, H, X, 20, 56, G);
+        return OpposedStemTips.shaftThroughRules(a, W, H, X, 20, 56, G);
     }
 
     @Test public void continuousAxisWithOnlyTwoExteriorStaffRules() {
         assertTrue(shaft(ink(G, 3)));
         assertTrue(shaft(ink(G + 1, 4)));
-        assertFalse(OmrScoreInterpreter.shaftThroughRules(ink(G, 3), W, H, W - 1, 20, 56, G));
+        assertFalse(OpposedStemTips.shaftThroughRules(ink(G, 3), W, H, W - 1, 20, 56, G));
     }
 
     @Test public void preservesSeparateRootsAndGenuineExteriorInk() {

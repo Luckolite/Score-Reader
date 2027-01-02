@@ -62,9 +62,9 @@ public final class DisplacedNaturalOwnerTest {
         wrapper.setAccessible(true);
         var glyph = rect.newInstance(320, 19, 31, 22, 74, 25f, 48f);
         var candidates = List.of(wrapper.newInstance(glyph, ink));
-        var choose = decoder.getDeclaredMethod("chooseWrittenAccidental",
+        var choose = AccidentalOwnership.class.getDeclaredMethod("chooseWrittenAccidental",
                 byte[].class, int.class, int.class, List.class, component, float.class, List.class, byte[].class);
-        var fallback = decoder.getDeclaredMethod("naturalOwnedByDisplacedHead",
+        var fallback = WrittenAccidentalSelection.class.getDeclaredMethod("naturalOwnedByDisplacedHead",
                 byte[].class, byte[].class, int.class, int.class, List.class, component, List.class, float.class);
         choose.setAccessible(true);
         fallback.setAccessible(true);

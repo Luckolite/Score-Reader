@@ -38,7 +38,7 @@ public class PrintedHeadCenterTest {
                         100f,
                         semanticY);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedPitchSteps.class.getDeclaredMethod(
                         "printedPitchStep",
                         byte[].class,
                         int.class,

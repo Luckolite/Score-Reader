@@ -72,7 +72,7 @@ public class KeyFlatCueBassTest {
                                 head,
                                 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedClefChanges.class.getDeclaredMethod(
                         "applyPrintedClefs",
                         List.class,
                         List.class,

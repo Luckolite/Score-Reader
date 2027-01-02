@@ -47,7 +47,7 @@ public class ShortMeterTieTest {
         if (intervening) notes.add(detected(0, .70f, 2, 180, 0, 1));
         notes.add(detected(1, .10f, step, 240, 0, 0));
         var mark =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

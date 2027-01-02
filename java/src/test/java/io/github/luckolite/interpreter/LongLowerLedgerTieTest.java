@@ -59,7 +59,7 @@ public final class LongLowerLedgerTieTest {
 
     private static boolean upperLedger(byte[] prepared, byte[] raw) throws Exception {
         var a = head(LEFT, 227);
-        var helper = OmrScoreInterpreter.class.getDeclaredMethod("pairedCenteredFirstLedger",
+        var helper = LedgerShaftOwnership.class.getDeclaredMethod("pairedCenteredFirstLedger",
                 byte[].class, byte[].class, int.class, int.class, a.getClass(), float.class, float.class);
         helper.setAccessible(true);
         return (boolean) helper.invoke(null, prepared, raw, WIDTH, HEIGHT, a, (float) BOTTOM, GAP);
@@ -67,7 +67,7 @@ public final class LongLowerLedgerTieTest {
 
     private static boolean upperArc(byte[] prepared, byte[] raw) throws Exception {
         var a = head(LEFT, 227);
-        var helper = OmrScoreInterpreter.class.getDeclaredMethod("returningUpperLedgerArc",
+        var helper = LedgerShaftOwnership.class.getDeclaredMethod("returningUpperLedgerArc",
                 byte[].class, byte[].class, int.class, int.class, a.getClass(), a.getClass(),
                 float.class, float.class, float.class);
         helper.setAccessible(true);
@@ -106,7 +106,7 @@ public final class LongLowerLedgerTieTest {
 
     private static boolean ledgers(byte[] prepared, byte[] original) throws Exception {
         var a = head(LEFT);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("tripleLowerLedgerSpace",
+        var method = LedgerShaftOwnership.class.getDeclaredMethod("tripleLowerLedgerSpace",
                 byte[].class, byte[].class, int.class, int.class, a.getClass(), float.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, prepared, original, WIDTH, HEIGHT, a, (float) BOTTOM, GAP);
@@ -114,7 +114,7 @@ public final class LongLowerLedgerTieTest {
 
     private static boolean tie(byte[] prepared, byte[] original) throws Exception {
         var a = head(LEFT);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("longReturningLowerTie",
+        var method = LedgerShaftOwnership.class.getDeclaredMethod("longReturningLowerTie",
                 byte[].class, byte[].class, int.class, int.class, a.getClass(), a.getClass(), float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, prepared, original, WIDTH, HEIGHT, a, head(RIGHT), GAP);

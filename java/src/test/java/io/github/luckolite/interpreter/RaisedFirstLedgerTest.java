@@ -15,7 +15,7 @@ public class RaisedFirstLedgerTest {
         Class<?> type=Class.forName(OmrScoreInterpreter.class.getName()+"$Component");
         var ctor=type.getDeclaredConstructors()[0]; ctor.setAccessible(true);
         var head=ctor.newInstance(306,90,110,42,60,100f,51f);
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("pairedRaisedFirstUpperLedger",
+        var method=UpperLedgerChains.class.getDeclaredMethod("pairedRaisedFirstUpperLedger",
                 byte[].class,byte[].class,int.class,int.class,type,float.class,float.class);
         method.setAccessible(true);
         assertTrue((boolean)method.invoke(null,prepared,raw,W,H,head,152f,18f));

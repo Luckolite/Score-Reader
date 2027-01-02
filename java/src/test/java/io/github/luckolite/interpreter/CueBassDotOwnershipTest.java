@@ -38,7 +38,7 @@ public class CueBassDotOwnershipTest {
         var event = new ScoreNoteEvent(0, .8f, 2, 0, 1, .71f, false, 0, 0, 0);
         var detected = construct(note, event, head, 20f);
         var frame = construct(staff, 100f, 180f, 20f);
-        var apply = OmrScoreInterpreter.class.getDeclaredMethod("applyPrintedClefs",
+        var apply = PrintedClefChanges.class.getDeclaredMethod("applyPrintedClefs",
                 List.class, List.class, List.class, byte[].class, byte[].class, int.class, int.class);
         apply.setAccessible(true);
         var interpreted = (List<?>) apply.invoke(null, List.of(detected), List.of(frame),

@@ -284,7 +284,7 @@ final class MeasureHeaderEvidence {
         // Read the key beyond them, retaining the entire tail for the music checks.
         int keyLeft = Math.max(left, bars.get(bars.size() - 1) + 1);
         var sharp =
-                OmrScoreInterpreter.verifiedSmallCourtesySharp(
+                PackedHeadRecovery.verifiedSmallCourtesySharp(
                         labels,
                         gray,
                         width,
@@ -313,7 +313,7 @@ final class MeasureHeaderEvidence {
                 }
             }
             sharp =
-                    OmrScoreInterpreter.verifiedSmallCourtesySharp(
+                    PackedHeadRecovery.verifiedSmallCourtesySharp(
                             labels,
                             isolated,
                             width,

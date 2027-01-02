@@ -77,7 +77,7 @@ public class SingleBeamAboveTopRuleTest {
                 heads[i] = component.newInstance(
                         160, shaft - 15, shaft, 162, 171, shaft - 7f, 166.5f);
             }
-            var detector = OmrScoreInterpreter.class.getDeclaredMethod(
+            var detector = FadedBeamEvidence.class.getDeclaredMethod(
                     "oneBeamOnStaffRule",
                     byte[].class, byte[].class, int.class, int.class, headType, staffType, List.class);
             detector.setAccessible(true);

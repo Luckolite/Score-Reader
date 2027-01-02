@@ -27,7 +27,7 @@ public class ClippedBassBodyTest {
         Object body = cc.newInstance(150, x, x + 17, 42, 67, x + 9f, 55f),
                 staff = sc.newInstance(40f, 104f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassClefHeaders.class.getDeclaredMethod(
                         "rawBassClef", c, byte[].class, int.class, int.class, s);
         m.setAccessible(true);
         return (boolean) m.invoke(null, body, gray, w, h, staff);

@@ -65,7 +65,7 @@ public final class ShadedLedgerCrossingTest {
         staff = s.getDeclaredConstructor(float.class, float.class, float.class);
         staff.setAccessible(true);
         inner =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                LedgerHeadRecovery.class.getDeclaredMethod(
                         "hasInnerLedgerInk",
                         byte[].class,
                         int.class,

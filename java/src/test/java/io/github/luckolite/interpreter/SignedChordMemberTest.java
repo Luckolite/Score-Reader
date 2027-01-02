@@ -19,7 +19,7 @@ public final class SignedChordMemberTest {
     }
 
     private static Object call(String name, Object... args) throws Exception {
-        var method = Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+        var method = Arrays.stream(ScoreMethodLookup.in(ChordBeamSupport.class, ComponentExtraction.class).getDeclaredMethods())
                 .filter(m -> m.getName().equals(name) && m.getParameterCount() == args.length)
                 .findFirst().orElseThrow();
         method.setAccessible(true);

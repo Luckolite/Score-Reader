@@ -128,7 +128,7 @@ public class WrittenRailCompanionTest {
                     l[y * w + x] = 1;
                 }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

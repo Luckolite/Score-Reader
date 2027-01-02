@@ -73,7 +73,7 @@ public class UnrelatedPitchTieScanTest {
 
     int previous(List<Object> n) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SystemTieEvidence.class.getDeclaredMethod(
                         "previousSamePitch",
                         List.class,
                         int.class,

@@ -30,7 +30,7 @@ public class FadedLedgerSpaceTest {
         int cy = upper ? H - 1 - 216 : 216;
         Object head = ct.newInstance(310, 87, 113, cy - 8, cy + 8, 100f, (float) cy);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedPitchSteps.class.getDeclaredMethod(
                         "printedPitchStep",
                         byte[].class,
                         int.class,

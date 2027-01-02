@@ -41,7 +41,7 @@ public class StackedOpeningMeterFragmentTest {
     }
 
     byte[] normalized() {
-        return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, MEASURES);
+        return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, MEASURES);
     }
 
     @Test
@@ -56,7 +56,7 @@ public class StackedOpeningMeterFragmentTest {
         assertArrayEquals(before, labels);
         assertArrayEquals(ink, gray);
         assertArrayEquals(
-                clean, OmrScoreInterpreter.normalizeHeaderSymbols(clean, gray, W, H, MEASURES));
+                clean, HeaderSymbolCleanup.normalizeHeaderSymbols(clean, gray, W, H, MEASURES));
     }
 
     @Test
@@ -86,7 +86,7 @@ public class StackedOpeningMeterFragmentTest {
                 for (int x = 53; x <= 63; x++) ink(x, y, 3);
         firstNote();
         var afterKey = List.of(new MeasureRegion(55f / W, 560f / W, 60f / H, 170f / H));
-        return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, afterKey);
+        return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, afterKey);
     }
 
     @Test
@@ -128,7 +128,7 @@ public class StackedOpeningMeterFragmentTest {
                 for (int x = 131; x <= 159; x++) ink(x, y, 5);
         }
         firstNote();
-        return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, AFTER_KEY);
+        return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, AFTER_KEY);
     }
 
     @Test

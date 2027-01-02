@@ -32,7 +32,7 @@ public class SmallEnclosedPocketTest {
         ctor.setAccessible(true);
         var head = ctor.newInstance(480, 20, 43, 20, 39, 31.5f, 29.5f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                HollowHeadEvidence.class.getDeclaredMethod(
                         "hasOpenCenter",
                         byte[].class,
                         byte[].class,

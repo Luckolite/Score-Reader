@@ -52,7 +52,7 @@ public class CompactGraceLedgerPitchTest {
                 head.newInstance(96, X - 5, X + 5, Y - 7, Y + 7, (float) X, (float) Y), (float) GAP);
         var staff = new OmrScoreInterpreter.Staff(BOTTOM - GAP * 4, BOTTOM, GAP);
         var events = new ArrayList<>(List.of(event));
-        var retain = OmrScoreInterpreter.class.getDeclaredMethod("retainCompactGraceLedgerPitches",
+        var retain = GraceNoteOwnership.class.getDeclaredMethod("retainCompactGraceLedgerPitches",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class, List.class);
         retain.setAccessible(true);
         retain.invoke(null, prepared, original, WIDTH, HEIGHT, List.of(staff), List.of(detected), events);
@@ -79,7 +79,7 @@ public class CompactGraceLedgerPitchTest {
                 int.class, int.class, float.class, float.class);
         constructor.setAccessible(true);
         Object head = constructor.newInstance(96, X - 5, X + 5, Y - 5, Y + 5, (float) X, (float) Y);
-        Method detector = OmrScoreInterpreter.class.getDeclaredMethod("pairedCompactGraceLedger",
+        Method detector = GraceNoteOwnership.class.getDeclaredMethod("pairedCompactGraceLedger",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class);
         detector.setAccessible(true);
         return (Boolean) detector.invoke(null, prepared, source, WIDTH, HEIGHT, head, (float) BOTTOM, (float) GAP);

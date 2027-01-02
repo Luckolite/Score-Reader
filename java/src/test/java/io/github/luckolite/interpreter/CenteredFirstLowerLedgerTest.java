@@ -34,7 +34,7 @@ public final class CenteredFirstLowerLedgerTest {
         var constructor = component.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var head = constructor.newInstance(220, X - 9, X + 9, Y - 8, Y + 8, (float) X, (float) Y);
-        var proof = owner.getDeclaredMethod("pairedCenteredFirstLowerLedger",
+        var proof = AccidentalPitchCenters.class.getDeclaredMethod("pairedCenteredFirstLowerLedger",
                 byte[].class, byte[].class, int.class, int.class, component, float.class, float.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, raw, W, H, head, (float) BOTTOM, (float) GAP);
@@ -64,10 +64,10 @@ public final class CenteredFirstLowerLedgerTest {
         for (int y = floor-1; y <= floor+1; y++) Arrays.fill(a, y*W+12, y*W+240, (byte) 16);
         for (int y = Y-7; y <= Y+7; y++) Arrays.fill(a, y*W+X-8, y*W+X+9, (byte) 16);
         for (int y = Y-9; y <= Y-7; y++) Arrays.fill(a, y*W+X-15, y*W+X+16, (byte) 16);
-        assertTrue(OmrScoreInterpreter.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
+        assertTrue(LedgerPitchCorrection.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
         for (int y = Y-9; y <= Y-7; y++) Arrays.fill(a, y*W+X+9, y*W+X+16, (byte) 246);
-        assertFalse(OmrScoreInterpreter.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
+        assertFalse(LedgerPitchCorrection.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
         for (int y = Y-1; y <= Y+1; y++) Arrays.fill(a, y*W+X-15, y*W+X+16, (byte) 16);
-        assertFalse(OmrScoreInterpreter.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
+        assertFalse(LedgerPitchCorrection.compressedFirstSpace(a, W, H, X, Y, floor, GAP));
     }
 }

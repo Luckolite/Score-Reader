@@ -60,7 +60,7 @@ public class OffsetSharpSpinesTest {
     private boolean shape(String method) throws Exception {
         Object g = component(), a = candidate(g);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ScoreMethodLookup.in(AccidentalPitchCenters.class, ChordAccidentalEvidence.class).getDeclaredMethod(
                         method, byte[].class, int.class, int.class, a.getClass(), float.class);
         m.setAccessible(true);
         return (boolean) m.invoke(null, ink, W, H, a, 17.25f);
@@ -72,7 +72,7 @@ public class OffsetSharpSpinesTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(180, 52, 68, 47, 59, 60f, 53f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ChordAccidentalEvidence.class.getDeclaredMethod(
                         "detectWrittenAccidental",
                         byte[].class,
                         int.class,

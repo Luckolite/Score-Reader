@@ -28,7 +28,7 @@ public class PairedClosingQuarterTest {
         var suspect = new ScoreRestEvent(0, x / (float) W, 280f / H, height / (float) H, 1, 2, .25);
         var n = new ScoreNoteEvent(0, .50f, 4, 0, 2, .3f, false, 0, 0,
                 ScoreNoteEvent.ACCIDENTAL_FROM_KEY, 1, 1, 0, 0);
-        return OmrScoreInterpreter.recoverParallelTerminalQuarterRests(List.of(suspect), List.of(n),
+        return PrintedReleaseRecovery.recoverParallelTerminalQuarterRests(List.of(suspect), List.of(n),
                 List.of(new MeasureRegion(0, 1, 0, 1)),
                 List.of(new SixteenthRestDetector.Staff(60, 140, 20, 0, 2),
                         new SixteenthRestDetector.Staff(240, 320, 20, 1, 2)), labels, ink, raw, W, H);
@@ -53,8 +53,8 @@ public class PairedClosingQuarterTest {
     @Test public void ledgerStrokeVetoesSpaceCorrection() {
         var ink = new byte[W * H];
         Arrays.fill(ink, (byte) 245);
-        assertTrue(OmrScoreInterpreter.clearLedgerShoulder(ink, W, H, 70, 90, 20));
+        assertTrue(BassVoiceRecovery.clearLedgerShoulder(ink, W, H, 70, 90, 20));
         Arrays.fill(ink, 90 * W + 48, 90 * W + 90, (byte) 40);
-        assertFalse(OmrScoreInterpreter.clearLedgerShoulder(ink, W, H, 70, 90, 20));
+        assertFalse(BassVoiceRecovery.clearLedgerShoulder(ink, W, H, 70, 90, 20));
     }
 }

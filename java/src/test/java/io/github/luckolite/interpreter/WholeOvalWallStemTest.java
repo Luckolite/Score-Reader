@@ -62,7 +62,7 @@ public class WholeOvalWallStemTest {
         Method method;
         try {
             method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    PrintedNoteValues.class.getDeclaredMethod(
                             "detectUnbeamedDuration",
                             byte[].class,
                             byte[].class,
@@ -76,7 +76,7 @@ public class WholeOvalWallStemTest {
             return (float) method.invoke(null, labels, gray, W, H, head, 16f, 0, heads);
         } catch (NoSuchMethodException original) {
             method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    PrintedNoteValues.class.getDeclaredMethod(
                             "detectUnbeamedDuration",
                             byte[].class,
                             byte[].class,

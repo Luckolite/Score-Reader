@@ -38,7 +38,7 @@ public class MixedSharpSlotTest {
     }
 
     static byte[] normalize(byte[][] a) {
-        return OmrScoreInterpreter.normalizeHeaderSymbols(
+        return HeaderSymbolCleanup.normalizeHeaderSymbols(
                 a[0],
                 a[1],
                 W,

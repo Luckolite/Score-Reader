@@ -185,7 +185,7 @@ public class RoundedLedgerGraceTest {
         var staffCtor = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         staffCtor.setAccessible(true);
         var staff = staffCtor.newInstance(160f, 224f, 16f);
-        var proof = DECODER.getDeclaredMethod("slashedGraceLedgerChain",
+        var proof = LedgerHeadRecovery.class.getDeclaredMethod("slashedGraceLedgerChain",
                 byte[].class, byte[].class, int.class, int.class, head.getClass(),
                 staffType, staffType, List.class, List.class, List.class);
         proof.setAccessible(true);
@@ -218,7 +218,7 @@ public class RoundedLedgerGraceTest {
     public void paleBeamPairNeedsBothAttachedShafts() throws Exception {
         var first = component(75, 200, 125, 6, 4);
         var last = component(75, 225, 117, 6, 4);
-        var proof = DECODER.getDeclaredMethod("paleGraceShafts", byte[].class, int.class,
+        var proof = LedgerHeadRecovery.class.getDeclaredMethod("paleGraceShafts", byte[].class, int.class,
                 int.class, first.getClass(), last.getClass(), float.class);
         proof.setAccessible(true);
         byte[] gray = blank();

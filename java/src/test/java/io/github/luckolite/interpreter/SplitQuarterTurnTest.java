@@ -31,7 +31,7 @@ public final class SplitQuarterTurnTest {
     }
 
     private boolean matches(byte[] original, float gap) {
-        return OmrScoreInterpreter.splitQuarterInk(labels, gray, original, W, H, X, Y, gap);
+        return FadedBeamEvidence.splitQuarterInk(labels, gray, original, W, H, X, Y, gap);
     }
 
     @Test public void twoIndependentTurnsAtMultipleScales() {

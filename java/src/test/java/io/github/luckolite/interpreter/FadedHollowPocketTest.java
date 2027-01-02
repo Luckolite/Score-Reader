@@ -35,7 +35,7 @@ public class FadedHollowPocketTest {
         c.setAccessible(true);
         var head = c.newInstance(300, 88, 112, 91, 109, 100f, 100f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedNoteValues.class.getDeclaredMethod(
                         "detectUnbeamedDuration",
                         byte[].class,
                         byte[].class,

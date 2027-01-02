@@ -113,7 +113,7 @@ public class CurvedHeaderOwnershipTest {
         List<ScoreKeyChange> keys() throws Exception {
             Class<?> root = OmrScoreInterpreter.class;
             Method components =
-                    root.getDeclaredMethod(
+                    ComponentExtraction.class.getDeclaredMethod(
                             "findComponents", byte[].class, int.class, int.class, byte.class);
             components.setAccessible(true);
             List<Object> heads = (List<Object>) components.invoke(null, labels, W, H, (byte) 2);
@@ -130,7 +130,7 @@ public class CurvedHeaderOwnershipTest {
                 for (Object c : (List<Object>) components.invoke(null, labels, W, H, label))
                     candidates.add(ctor.newInstance(c, label));
             Method detect =
-                    root.getDeclaredMethod(
+                    KeySignatureChanges.class.getDeclaredMethod(
                             "detectKeyChanges",
                             byte[].class,
                             byte[].class,
@@ -159,7 +159,7 @@ public class CurvedHeaderOwnershipTest {
     private boolean owned(Page p, boolean main) throws Exception {
         Class<?> root = OmrScoreInterpreter.class;
         Method c =
-                root.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         c.setAccessible(true);
         List<Object>
@@ -181,7 +181,7 @@ public class CurvedHeaderOwnershipTest {
         }
         assertNotNull(chosen);
         Method call =
-                root.getDeclaredMethod(
+                DoubleBarAccidentals.class.getDeclaredMethod(
                         "isOwnedHeaderCrossbar",
                         byte[].class,
                         byte[].class,
@@ -334,7 +334,7 @@ public class CurvedHeaderOwnershipTest {
         assertTrue(owned(p, false));
         Class<?> root = OmrScoreInterpreter.class;
         Method c =
-                root.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         c.setAccessible(true);
         @SuppressWarnings("unchecked")
@@ -354,7 +354,7 @@ public class CurvedHeaderOwnershipTest {
         }
         assertNotNull(oval);
         Method call =
-                root.getDeclaredMethod(
+                DoubleBarAccidentals.class.getDeclaredMethod(
                         "isOwnedHeaderCrossbar",
                         byte[].class,
                         byte[].class,

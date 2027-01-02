@@ -88,7 +88,7 @@ public final class MergedOpeningSharpsTest {
                 (106 + right) * .5f, (top + bottom) * .5f);
         var clefs = new ArrayList<>(List.of(clef.newInstance(bassEnd, ScoreNoteEvent.CLEF_BASS),
                 clef.newInstance((float) right, ScoreNoteEvent.CLEF_TREBLE)));
-        var check = owner.getDeclaredMethod("excludeMergedOpeningSharps", List.class, List.class,
+        var check = PrintedClefChanges.class.getDeclaredMethod("excludeMergedOpeningSharps", List.class, List.class,
                 byte[].class, byte[].class, byte[].class, int.class, int.class, float.class, float.class);
         check.setAccessible(true);
         check.invoke(null, clefs, List.of(merged), labels, gray, source, WIDTH, HEIGHT, GAP, firstNote);

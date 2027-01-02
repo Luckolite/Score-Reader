@@ -20,7 +20,7 @@ public final class AttachedFirstLedgerTest {
     }
 
     private boolean attached(byte[] a, byte[] b, int gap) {
-        return OmrScoreInterpreter.attachedFirstLedger(a, b, W, H, X, Y, Y - 1.78f * gap, gap);
+        return LedgerShaftOwnership.attachedFirstLedger(a, b, W, H, X, Y, Y - 1.78f * gap, gap);
     }
 
     @Test public void firstLedgerOnTopOfBodyAtTwoResolutions() {
@@ -50,6 +50,6 @@ public final class AttachedFirstLedgerTest {
         int row = (Y - Math.round(.6f * GAP)) * W + X;
         Arrays.fill(b, row + GAP / 2 + 1, row + GAP + 1, (byte) 255);
         assertFalse(attached(a, b, GAP));
-        assertFalse(OmrScoreInterpreter.attachedFirstLedger(a, a.clone(), W, H, X, Y, Y - 2 * GAP, GAP));
+        assertFalse(LedgerShaftOwnership.attachedFirstLedger(a, a.clone(), W, H, X, Y, Y - 2 * GAP, GAP));
     }
 }

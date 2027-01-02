@@ -60,7 +60,7 @@ public class FusedNaturalPriorOwnershipTest {
         var glyph = candidate.getDeclaredConstructor(component, byte.class);
         glyph.setAccessible(true);
         var source = glyph.newInstance(core, OmrMeasurePostProcessor.CLEF_OR_KEY);
-        var method = interpreter.getDeclaredMethod("priorHeadOwnsFusedNatural", byte[].class, byte[].class,
+        var method = NaturalSignEvidence.class.getDeclaredMethod("priorHeadOwnsFusedNatural", byte[].class, byte[].class,
                 int.class, int.class, component, component, List.class, List.class, float.class);
         method.setAccessible(true);
         return (boolean) method.invoke(null, normalized, original, WIDTH, HEIGHT, union, next,

@@ -15,22 +15,22 @@ public final class EnsemblePhotoTest {
             gray[y*120+56] = 70;
             gray[y*120+78] = 80;
         }
-        assertTrue(OmrScoreInterpreter.pairedBowls(gray,120,120,30,60,20));
+        assertTrue(PrintedClefChanges.pairedBowls(gray,120,120,30,60,20));
         gray[87*120+69] = 55;
-        assertFalse(OmrScoreInterpreter.pairedBowls(gray,120,120,30,60,20));
-        assertFalse(OmrScoreInterpreter.pairedBowls(gray,120,120,90,60,20));
+        assertFalse(PrintedClefChanges.pairedBowls(gray,120,120,30,60,20));
+        assertFalse(PrintedClefChanges.pairedBowls(gray,120,120,90,60,20));
     }
 
     @Test public void repeatedHeaderNeedsInkAndMatchingShape() {
         byte[] gray = new byte[120 * 200];
         Arrays.fill(gray, (byte) 225);
-        assertFalse(OmrScoreInterpreter.sameHeaderMark(gray,120,200,40,50,150,16));
+        assertFalse(KeySignatureChanges.sameHeaderMark(gray,120,200,40,50,150,16));
         for (int center : new int[]{50,152})
             for (int y = center-16; y <= center+16; y++)
                 Arrays.fill(gray, y*120+34, y*120+47, (byte) 55);
-        assertTrue(OmrScoreInterpreter.sameHeaderMark(gray,120,200,40,50,150,16));
+        assertTrue(KeySignatureChanges.sameHeaderMark(gray,120,200,40,50,150,16));
         Arrays.fill(gray,120*100,gray.length,(byte)225);
-        assertFalse(OmrScoreInterpreter.sameHeaderMark(gray,120,200,40,50,150,16));
+        assertFalse(KeySignatureChanges.sameHeaderMark(gray,120,200,40,50,150,16));
     }
 
     @Test public void staffLineAndLocalHeadDoNotMakeAContinuousBeam() {
@@ -38,10 +38,10 @@ public final class EnsemblePhotoTest {
         Arrays.fill(gray, (byte) 210);
         Arrays.fill(gray, 50*120, 51*120, (byte) 45);
         for (int y=42; y<=58; y++) Arrays.fill(gray,y*120+50,y*120+70,(byte) 35);
-        assertFalse(OmrScoreInterpreter.continuousBeam(gray,120,100,60,50,16));
+        assertFalse(EnsembleKeySignatures.continuousBeam(gray,120,100,60,50,16));
         for (int y=47; y<=53; y++) Arrays.fill(gray,y*120+15,y*120+105,(byte) 75);
-        assertTrue(OmrScoreInterpreter.continuousBeam(gray,120,100,60,50,16));
-        assertFalse(OmrScoreInterpreter.continuousBeam(gray,120,100,6,50,16));
+        assertTrue(EnsembleKeySignatures.continuousBeam(gray,120,100,60,50,16));
+        assertFalse(EnsembleKeySignatures.continuousBeam(gray,120,100,6,50,16));
     }
 
     @Test public void aShadowCannotThickenTheStaffRuleThroughAQuarterNote() {
@@ -52,10 +52,10 @@ public final class EnsemblePhotoTest {
                 Arrays.fill(gray, y * 120, (y + 1) * 120, (byte) (y == 50 ? 25 : paper - 12));
             for (int y = 41; y <= 59; y++)
                 Arrays.fill(gray, y * 120 + 50, y * 120 + 70, (byte) 23);
-            assertFalse(OmrScoreInterpreter.continuousBeam(gray, 120, 100, 60, 50, 15.5f));
+            assertFalse(EnsembleKeySignatures.continuousBeam(gray, 120, 100, 60, 50, 15.5f));
             for (int y = 47; y <= 53; y++)
                 Arrays.fill(gray, y * 120 + 15, y * 120 + 105, (byte) 31);
-            assertTrue(OmrScoreInterpreter.continuousBeam(gray, 120, 100, 60, 50, 15.5f));
+            assertTrue(EnsembleKeySignatures.continuousBeam(gray, 120, 100, 60, 50, 15.5f));
         }
     }
 
@@ -65,9 +65,9 @@ public final class EnsemblePhotoTest {
         for (int dy : new int[]{32,44,56}) {
             for (int y=90-dy-3; y<=90-dy+3; y++)
                 Arrays.fill(gray,y*100+30,y*100+70,(byte) 65);
-            assertEquals(dy == 56, OmrScoreInterpreter.threePrintedBeams(gray,100,180,50,90,16,1));
+            assertEquals(dy == 56, OpeningSignatureRuns.threePrintedBeams(gray,100,180,50,90,16,1));
         }
-        assertFalse(OmrScoreInterpreter.threePrintedBeams(gray,100,180,50,90,16,-1));
+        assertFalse(OpeningSignatureRuns.threePrintedBeams(gray,100,180,50,90,16,-1));
     }
 
     @Test public void alignedEighthsNeedTwoIndependentWitnesses() {
@@ -82,9 +82,9 @@ public final class EnsemblePhotoTest {
             }
             parts.add(part);
         }
-        OmrScoreInterpreter.alignOpeningFlags(notes, parts.subList(0, 2));
+        OpeningSignatureRuns.alignOpeningFlags(notes, parts.subList(0, 2));
         assertEquals(2, notes.get(0).beamCount());
-        OmrScoreInterpreter.alignOpeningFlags(notes, parts);
+        OpeningSignatureRuns.alignOpeningFlags(notes, parts);
         assertEquals(1, notes.get(0).beamCount());
     }
 
@@ -106,7 +106,7 @@ public final class EnsemblePhotoTest {
     }
 
     private static boolean innerRules(byte[] gray, byte[] raw) {
-        return OmrScoreInterpreter.pairedInnerRules(gray, raw, 160, 200, 67, 93,
+        return StaffHeadAssignment.pairedInnerRules(gray, raw, 160, 200, 67, 93,
                 113, 36, 20, 172, 20);
     }
 }

@@ -52,7 +52,7 @@ public final class OpenSecondRecoveryTest {
         }
 
         void recover(boolean protect, boolean split, float bottom) throws Exception {
-            var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverOpenSeconds",
+            var method = HollowHeadEvidence.class.getDeclaredMethod("recoverOpenSeconds",
                     byte[].class, byte[].class, byte[].class, int.class, int.class,
                     List.class, List.class, List.class, Set.class, Map.class, Map.class);
             method.setAccessible(true);

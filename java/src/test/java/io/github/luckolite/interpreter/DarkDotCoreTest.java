@@ -36,7 +36,7 @@ public class DarkDotCoreTest {
         ct.setAccessible(true);
         Object head = ct.newInstance(220, 100, 120, 122, 138, 110f, 130f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         c,

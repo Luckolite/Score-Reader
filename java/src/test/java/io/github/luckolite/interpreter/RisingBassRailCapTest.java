@@ -21,7 +21,7 @@ public class RisingBassRailCapTest {
         makePoint.setAccessible(true);
         Object mask=makeHead.newInstance(153,144,160,86,94,152f,90f);
         Object axis=makePoint.newInstance(100,100f);
-        var proof=OmrScoreInterpreter.class.getDeclaredMethod("inclinedTrailingCapOwnsMask",
+        var proof=BassRailContinuity.class.getDeclaredMethod("inclinedTrailingCapOwnsMask",
                 byte[].class,byte[].class,byte[].class,int.class,int.class,point,float.class,component,int.class,float.class);
         proof.setAccessible(true);
         byte[] labels=new byte[W*H];

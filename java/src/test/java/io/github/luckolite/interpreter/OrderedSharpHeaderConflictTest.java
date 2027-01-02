@@ -76,7 +76,7 @@ public class OrderedSharpHeaderConflictTest {
             ac.setAccessible(true);
             List<Object> candidates = new ArrayList<>();
             Method components =
-                    o.getDeclaredMethod(
+                    ComponentExtraction.class.getDeclaredMethod(
                             "findComponents", byte[].class, int.class, int.class, byte.class);
             components.setAccessible(true);
             for (Object c : (List<?>) components.invoke(null, labels, W, H, (byte) 3))
@@ -127,7 +127,7 @@ public class OrderedSharpHeaderConflictTest {
         staffMaker.setAccessible(true);
         Object owner = glyph.newInstance(268, 72, 87, 100, 148, 79.5f, 124f);
         Object staff = staffMaker.newInstance(100f, 164f, 16f);
-        Method pitch = omr.getDeclaredMethod("staffOverlaidSharpPitch", byte[].class,
+        Method pitch = KeySignatureChanges.class.getDeclaredMethod("staffOverlaidSharpPitch", byte[].class,
                 int.class, int.class, component, staffClass, staffClass, int.class);
         pitch.setAccessible(true);
         assertEquals(124f, (float) pitch.invoke(null, page.gray, W, H, owner, staff, staff, 192), .01f);
@@ -142,7 +142,7 @@ public class OrderedSharpHeaderConflictTest {
 
     static Method method(String name) {
         Method m =
-                Arrays.stream(OmrScoreInterpreter.class.getDeclaredMethods())
+                Arrays.stream(ScoreMethodLookup.in(ComponentExtraction.class, KeySignatureChanges.class).getDeclaredMethods())
                         .filter(
                                 x ->
                                         x.getName().equals(name)
@@ -245,7 +245,7 @@ public class OrderedSharpHeaderConflictTest {
         var body = component.getDeclaredConstructors()[0];
         var signature = glyph.getDeclaredConstructor(float.class, int.class, float.class, component);
         var staff = staffType.getDeclaredConstructor(float.class, float.class, float.class);
-        var corroborate = o.getDeclaredMethod("corroboratePrintedSharpHeader",
+        var corroborate = KeySignatureChanges.class.getDeclaredMethod("corroboratePrintedSharpHeader",
                 List.class, List.class, component, staffType, boolean.class, float.class, float.class);
         for (var member : List.of(body, signature, staff, corroborate)) member.setAccessible(true);
         var semantic = new ArrayList<>();
@@ -286,17 +286,17 @@ public class OrderedSharpHeaderConflictTest {
     @Test
     public void repeatedSharpHeaderRequiresTheCompleteOrderedSourceInk() {
         var complete = new Page(124, true, true, false);
-        assertEquals(56, OmrScoreInterpreter.inheritedSharpHeaderStart(
+        assertEquals(56, EnsembleKeySignatures.inheritedSharpHeaderStart(
                 complete.gray, complete.labels, W, H, 10, 120, 164, 16, 2));
-        assertEquals(-1, OmrScoreInterpreter.inheritedSharpHeaderStart(
+        assertEquals(-1, EnsembleKeySignatures.inheritedSharpHeaderStart(
                 complete.gray, complete.labels, W, H, 10, 120, 164, 16, 3));
         var displaced = new Page(112, true, true, false);
-        assertEquals(-1, OmrScoreInterpreter.inheritedSharpHeaderStart(
+        assertEquals(-1, EnsembleKeySignatures.inheritedSharpHeaderStart(
                 displaced.gray, displaced.labels, W, H, 10, 120, 164, 16, 2));
         for (int y = 101; y <= 147; y++)
             if (Math.floorMod(y - 100, 16) != 0)
                 Arrays.fill(complete.gray, y * W + 93, y * W + 110, (byte) 255);
-        assertEquals(-1, OmrScoreInterpreter.inheritedSharpHeaderStart(
+        assertEquals(-1, EnsembleKeySignatures.inheritedSharpHeaderStart(
                 complete.gray, complete.labels, W, H, 10, 120, 164, 16, 2));
     }
 
@@ -306,12 +306,12 @@ public class OrderedSharpHeaderConflictTest {
         for (int y = 102; y < 118; y++)
             for (int x = 104; x <= 105; x++) page.labels[y * W + x] = 0;
 
-        assertEquals(56, OmrScoreInterpreter.inheritedSharpHeaderStart(
+        assertEquals(56, EnsembleKeySignatures.inheritedSharpHeaderStart(
                 page.gray, page.labels, W, H, 10, 120, 164, 16, 2));
 
         for (int y = 102; y < 118; y++)
             for (int x = 104; x <= 105; x++) page.gray[y * W + x] = (byte) (y == 116 ? 0 : 255);
-        assertEquals(-1, OmrScoreInterpreter.inheritedSharpHeaderStart(
+        assertEquals(-1, EnsembleKeySignatures.inheritedSharpHeaderStart(
                 page.gray, page.labels, W, H, 10, 120, 164, 16, 2));
     }
 }

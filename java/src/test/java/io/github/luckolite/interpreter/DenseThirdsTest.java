@@ -28,7 +28,7 @@ public class DenseThirdsTest {
         var constructor = type.getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         var stack = constructor.newInstance(area, 90, 110, 70, 120, 100f, 95f);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("splitDenseThirds", byte[].class,
+        var method = StackedHeadSplitting.class.getDeclaredMethod("splitDenseThirds", byte[].class,
                 byte[].class, int.class, int.class, type, float.class, ExactComponentMembers.Split.class);
         method.setAccessible(true);
         return (List<?>) method.invoke(null, labels, gray, w, h, stack, 15.5f, null);

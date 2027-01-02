@@ -23,7 +23,7 @@ public class LongHeldOpeningTieTest {
         var note = detection.getDeclaredConstructors()[0];
         head.setAccessible(true);
         note.setAccessible(true);
-        var mark = OmrScoreInterpreter.class.getDeclaredMethod("markTieContinuations",
+        var mark = TieContinuationAnalysis.class.getDeclaredMethod("markTieContinuations",
                 byte[].class, byte[].class, int.class, int.class, List.class, List.class,
                 byte[].class, byte[].class, Map.class);
         mark.setAccessible(true);

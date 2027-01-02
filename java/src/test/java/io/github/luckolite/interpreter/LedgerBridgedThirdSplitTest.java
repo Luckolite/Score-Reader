@@ -89,7 +89,7 @@ public class LedgerBridgedThirdSplitTest {
             var makeStaff = staffType.getDeclaredConstructor(float.class, float.class, float.class);
             makeStaff.setAccessible(true);
             Object staff = makeStaff.newInstance(230f, 294f, GAP);
-            var find = omr.getDeclaredMethod("findComponents", byte[].class, int.class, int.class,
+            var find = ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class, int.class, int.class,
                     byte.class);
             find.setAccessible(true);
             var heads = (List<?>) find.invoke(null, labels, WIDTH, HEIGHT, (byte) 2);
@@ -101,14 +101,14 @@ public class LedgerBridgedThirdSplitTest {
                 if (Math.abs((float) centerX.invoke(head) - (wide ? 230 : 220)) < 2) parent = head;
             }
             if (wide) {
-                var proof = omr.getDeclaredMethod("splitWidelyBeamedLedgerThird",
+                var proof = MergedHeadGroups.class.getDeclaredMethod("splitWidelyBeamedLedgerThird",
                         byte[].class, byte[].class, byte[].class, int.class, int.class, component,
                         List.class, List.class, List.class, ExactComponentMembers.Collector.class);
                 proof.setAccessible(true);
                 return (List<?>) proof.invoke(null, labels, gray, raw, WIDTH, HEIGHT, parent,
                         List.of(staff), heads, List.of(new MeasureRegion(.08f, .92f, .57f, .90f)), null);
             }
-            var proof = omr.getDeclaredMethod("splitLedgerBridgedBeamedThird",
+            var proof = FilledHeadContours.class.getDeclaredMethod("splitLedgerBridgedBeamedThird",
                     byte[].class, byte[].class, byte[].class, int.class, int.class, component,
                     List.class, List.class, ExactComponentMembers.Collector.class);
             proof.setAccessible(true);

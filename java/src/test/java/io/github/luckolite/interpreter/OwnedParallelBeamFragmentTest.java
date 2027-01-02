@@ -44,7 +44,7 @@ public class OwnedParallelBeamFragmentTest {
         sc.setAccessible(true);
         var line = sc.newInstance(80f, 144f, 16f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BassRailContinuity.class.getDeclaredMethod(
                         "mergedBeamInteriorHeads",
                         byte[].class,
                         int.class,

@@ -9,7 +9,7 @@ import java.util.Set;
 
 final class AccidentalStateTestSupport {
     static List<?> apply(List<?> notes) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(
+        var method = AccidentalState.class.getDeclaredMethod(
                 "applyAccidentalState",
                 List.class, Set.class, Set.class, Set.class, IdentityHashMap.class);
         method.setAccessible(true);

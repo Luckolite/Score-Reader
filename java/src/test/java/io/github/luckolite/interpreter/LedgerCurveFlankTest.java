@@ -29,7 +29,7 @@ public class LedgerCurveFlankTest {
         float y = outer + inward * 1.8f;
         Object head = ctor.newInstance(190, 91, 109, Math.round(y) - 7, Math.round(y) + 7, 100f, y);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedPitchSteps.class.getDeclaredMethod(
                         "printedPitchStep",
                         byte[].class,
                         int.class,

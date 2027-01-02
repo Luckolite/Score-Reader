@@ -54,7 +54,7 @@ public class BorrowedDenseDyadRailTest {
     private boolean owned() throws Exception {
         var interpreter = OmrScoreInterpreter.class;
         var component = Class.forName(interpreter.getName() + "$Component");
-        var components = interpreter.getDeclaredMethod("findComponents", byte[].class,
+        var components = ComponentExtraction.class.getDeclaredMethod("findComponents", byte[].class,
                 int.class, int.class, byte.class);
         components.setAccessible(true);
         var heads = (List<?>) components.invoke(null, labels, WIDTH, HEIGHT, OmrMeasurePostProcessor.NOTEHEAD);
@@ -63,7 +63,7 @@ public class BorrowedDenseDyadRailTest {
         Object fragment = null;
         for (Object head : heads)
             if ((float) centerY.invoke(head) > 150) fragment = head;
-        var owns = interpreter.getDeclaredMethod("borrowedDenseDyadBeamMask", byte[].class,
+        var owns = ChordBeamSupport.class.getDeclaredMethod("borrowedDenseDyadBeamMask", byte[].class,
                 byte[].class, int.class, int.class, component, List.class, float.class, int[].class, boolean.class);
         owns.setAccessible(true);
         return (boolean) owns.invoke(null, labels, gray, WIDTH, HEIGHT, fragment, heads, GAP,

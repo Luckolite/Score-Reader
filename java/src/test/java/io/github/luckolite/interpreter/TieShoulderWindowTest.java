@@ -77,7 +77,7 @@ public class TieShoulderWindowTest {
     @Test
     public void widerRetryKeepsNewShouldersAndOffsetGrids() throws Exception {
         Class<?> frame = Class.forName(OmrScoreInterpreter.class.getName() + "$TieFrame");
-        var search = OmrScoreInterpreter.class.getDeclaredMethod("hasPrintedTieArc",
+        var search = TieArcEvidence.class.getDeclaredMethod("hasPrintedTieArc",
                 byte[].class, byte[].class, int.class, int.class, int.class, int.class,
                 float.class, float.class, boolean.class, frame, int.class, int.class);
         search.setAccessible(true);

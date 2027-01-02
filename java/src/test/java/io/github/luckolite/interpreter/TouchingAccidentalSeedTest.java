@@ -38,7 +38,7 @@ public class TouchingAccidentalSeedTest {
                         (byte) 0);
         Object head = make("Component", 150, 55, 75, 44, 56, 65f, 50f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DoubleSharpEvidence.class.getDeclaredMethod(
                         "rawSharpFromSeed",
                         byte[].class,
                         int.class,

@@ -85,7 +85,7 @@ public class InlineSharpAttackAliasTest {
             if (mode == 2) for (int j = y - 9; j < y - 3; j++) source[j * WIDTH + x + 6] = (byte) 255;
             if (mode == 3) for (int j = y - 3; j <= y + 2; j++) source[j * WIDTH + x + 6] = 0;
         }
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("ascendingChordSharps",
+        var check = EnsembleKeySignatures.class.getDeclaredMethod("ascendingChordSharps",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, float.class, float.class,
                 staff.getClass(), List.class, List.class, Map.class, List.class);
         check.setAccessible(true);
@@ -134,7 +134,7 @@ public class InlineSharpAttackAliasTest {
         var budget = Class.forName(OmrScoreInterpreter.class.getName() + "$RawCourtesyBudget");
         var unavailable = budget.getDeclaredMethod("unavailable");
         unavailable.setAccessible(true);
-        var detect = OmrScoreInterpreter.class.getDeclaredMethod("detectKeyChangesWithHeaders",
+        var detect = KeySignatureChanges.class.getDeclaredMethod("detectKeyChangesWithHeaders",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class,
                 List.class, List.class, List.class, List.class, budget, byte[].class, List.class, Map.class, List.class);
         detect.setAccessible(true);

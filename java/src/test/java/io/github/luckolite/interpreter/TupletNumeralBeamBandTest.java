@@ -69,7 +69,7 @@ public class TupletNumeralBeamBandTest {
                     staff.getDeclaredConstructor(float.class, float.class, float.class);
             ctor.setAccessible(true);
             Method method =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    SingleShaftChords.class.getDeclaredMethod(
                             "thickNonHeadBands",
                             byte[].class,
                             byte[].class,

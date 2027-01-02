@@ -74,7 +74,7 @@ public class SharedChordStaffRuleBeamTest {
         float top = (mirror ? H - 1 - (TOP + 4 * G) : TOP) + frameOffset;
         Object staff = ct.newInstance(top, top + 4 * G, (float) G);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

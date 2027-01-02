@@ -68,7 +68,7 @@ public class ThinUpperLedgerNaturalTest {
         var seed = bounds.newInstance(330, 100, 113, 65, 111, 106.5f, 86f);
         var head = bounds.newInstance(330, 126, 146, 74, 92, 136f, (float) Y);
         var other = bounds.newInstance(300, 125, 145, 75, 93, 135f, Y + 1f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("thinNaturalAtUpperLedger",
+        var proof = AccidentalRailEvidence.class.getDeclaredMethod("thinNaturalAtUpperLedger",
                 byte[].class, byte[].class, int.class, int.class, component, component, List.class,
                 float.class, float.class, int.class);
         proof.setAccessible(true);

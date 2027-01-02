@@ -8,7 +8,7 @@ import static org.junit.Assert.*;
 /** Original synthetic staff with two notes; no raw raster is available. */
 public final class SemanticOnlyBoundaryTieTest {
     @Test public void unavailableRawPixelsCannotEstablishBoundaryTieEvidence() throws Exception {
-        var arc=OmrScoreInterpreter.class.getDeclaredMethod("hasContinuousTieArc",byte[].class,
+        var arc=TieArcEvidence.class.getDeclaredMethod("hasContinuousTieArc",byte[].class,
                 byte[].class,int.class,int.class,int.class,int.class,float.class,float.class);
         arc.setAccessible(true);
         for(byte[] gray:new byte[][]{null,new byte[1]})

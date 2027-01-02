@@ -63,7 +63,7 @@ public class RepeatedSharpHeaderOwnershipTest {
     }
 
     private static Method method(String name, Class<?>... args) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod(name, args);
+        var method = KeySignatureChanges.class.getDeclaredMethod(name, args);
         method.setAccessible(true);
         return method;
     }

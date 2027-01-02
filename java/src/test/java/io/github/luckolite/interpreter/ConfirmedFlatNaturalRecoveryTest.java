@@ -74,14 +74,14 @@ public final class ConfirmedFlatNaturalRecoveryTest {
     }
 
     private int originalEdge(Query q) throws Exception {
-        var edge = OmrScoreInterpreter.class.getDeclaredMethod("nearestFlatRightEdge",
+        var edge = AccidentalRailEvidence.class.getDeclaredMethod("nearestFlatRightEdge",
                 byte[].class, int.class, int.class, List.class, q.component, float.class);
         edge.setAccessible(true);
         return (Integer) edge.invoke(null, labels, WIDTH, HEIGHT, q.choices, q.head, GAP);
     }
 
     private int newEdge(Query q, byte[] source) throws Exception {
-        var edge = OmrScoreInterpreter.class.getDeclaredMethod("naturalRecoveryEdge",
+        var edge = AccidentalRailEvidence.class.getDeclaredMethod("naturalRecoveryEdge",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, List.class, q.component, float.class);
         edge.setAccessible(true);
         return (Integer) edge.invoke(null, labels, ink, source, WIDTH, HEIGHT, q.choices, q.head, GAP);

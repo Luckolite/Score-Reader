@@ -39,7 +39,7 @@ public class TallDisplacedChordBeamTest extends BareQuarterStemTest {
                                     G));
                 }
                 var m =
-                        OmrScoreInterpreter.class.getDeclaredMethod(
+                        SingleShaftChords.class.getDeclaredMethod(
                                 "reconcileSingleShaftChords",
                                 List.class,
                                 byte[].class,

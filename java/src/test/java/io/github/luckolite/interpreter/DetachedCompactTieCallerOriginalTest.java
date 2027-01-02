@@ -100,7 +100,7 @@ public final class DetachedCompactTieCallerOriginalTest {
                                 (s.top - 10) / DetachedCompactTieOriginalTest.H,
                                 (s.bottom + 10) / DetachedCompactTieOriginalTest.H));
         var find =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         find.setAccessible(true);
         var staffs =
@@ -114,7 +114,7 @@ public final class DetachedCompactTieCallerOriginalTest {
                                 measures);
         assertEquals(1, staffs.size());
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieContinuationAnalysis.class.getDeclaredMethod(
                         "markTieContinuations",
                         byte[].class,
                         byte[].class,

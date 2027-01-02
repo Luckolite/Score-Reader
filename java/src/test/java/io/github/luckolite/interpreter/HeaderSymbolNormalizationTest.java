@@ -75,7 +75,7 @@ public class HeaderSymbolNormalizationTest {
         }
 
         byte[] normalized() {
-            return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, w, h, measures());
+            return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, w, h, measures());
         }
 
         int heads(byte[] data) {
@@ -185,7 +185,7 @@ public class HeaderSymbolNormalizationTest {
         byte[] once = p.normalized();
         assertArrayEquals(
                 once,
-                OmrScoreInterpreter.normalizeHeaderSymbols(once, p.gray, p.w, p.h, p.measures()));
+                HeaderSymbolCleanup.normalizeHeaderSymbols(once, p.gray, p.w, p.h, p.measures()));
     }
 
     @Test

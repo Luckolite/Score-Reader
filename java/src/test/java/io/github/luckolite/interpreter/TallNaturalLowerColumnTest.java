@@ -18,7 +18,7 @@ public class TallNaturalLowerColumnTest {
         var mark=accidental.getDeclaredConstructors()[0];
         make.setAccessible(true);
         mark.setAccessible(true);
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("tallNaturalForLowerColumnHead",
+        var method=NaturalSignEvidence.class.getDeclaredMethod("tallNaturalForLowerColumnHead",
                 byte[].class,byte[].class,int.class,int.class,component,List.class,List.class,float.class,float.class);
         method.setAccessible(true);
         var lower=make.newInstance(280,189,209,109,126,199f,117f);

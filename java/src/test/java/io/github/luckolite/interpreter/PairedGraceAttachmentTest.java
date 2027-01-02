@@ -140,7 +140,7 @@ public class PairedGraceAttachmentTest {
                 events.add(index, event);
             }
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                GraceNoteOwnership.class.getDeclaredMethod(
                         "markPairedGraces",
                         byte[].class,
                         int.class,

@@ -89,7 +89,7 @@ public final class BorrowedInnerDoubleRailTest {
                     int.class, int.class, int.class, int.class, int.class, float.class, float.class);
             ctor.setAccessible(true);
             Object mask = ctor.newInstance(pixels.size(), 78, 94, 176, 201, 86f, 185f);
-            Method proof = OmrScoreInterpreter.class.getDeclaredMethod(
+            Method proof = ChordBeamSupport.class.getDeclaredMethod(
                     "matchesBorrowedInnerRails",
                     byte[].class, byte[].class, int.class, int.class, type,
                     int[].class, int[].class, int[].class, float.class, float.class);

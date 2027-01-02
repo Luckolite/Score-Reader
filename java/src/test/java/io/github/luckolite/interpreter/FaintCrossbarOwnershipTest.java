@@ -150,12 +150,12 @@ public class FaintCrossbarOwnershipTest {
             page.labels[y * W + 406] = 1;
         }
         var components =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                ComponentExtraction.class.getDeclaredMethod(
                         "findComponents", byte[].class, int.class, int.class, byte.class);
         components.setAccessible(true);
         var heads = components.invoke(null, page.labels, W, H, (byte) 2);
         var findStaffs =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedStaffDiscovery.class.getDeclaredMethod(
                         "findStaffs", byte[].class, byte[].class, int.class, int.class, List.class);
         findStaffs.setAccessible(true);
         var staffs =
@@ -167,7 +167,7 @@ public class FaintCrossbarOwnershipTest {
                         H,
                         List.of(new MeasureRegion(180f / W, 620f / W, 65f / H, 199f / H)));
         var reject =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                OpeningSignatureRuns.class.getDeclaredMethod(
                         "sharpCrossbarHeads",
                         byte[].class,
                         int.class,

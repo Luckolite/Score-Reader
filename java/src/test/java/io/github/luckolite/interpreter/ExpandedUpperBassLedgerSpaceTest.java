@@ -42,7 +42,7 @@ public final class ExpandedUpperBassLedgerSpaceTest {
                 float.class, float.class);
         ctor.setAccessible(true);
         var head = ctor.newInstance(205, X - 10, X + 10, Y - 8, Y + 8, (float) X, (float) Y);
-        var helper = OmrScoreInterpreter.class.getDeclaredMethod("expandedUpperBassLedgerSpace",
+        var helper = LedgerLineEvidence.class.getDeclaredMethod("expandedUpperBassLedgerSpace",
                 byte[].class, byte[].class, int.class, int.class, headType, float.class, float.class);
         helper.setAccessible(true);
         return (boolean) helper.invoke(null, prepared, original, W, H, head, BOTTOM, GAP);

@@ -50,7 +50,7 @@ public class SparseOvalDividerTest {
                 int.class, float.class, float.class);
         constructor.setAccessible(true);
         var head = constructor.newInstance(120, x - 10, x + 10, y - 8, y + 8, (float) x, (float) y);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("sparseOvalBorrowsExtendedRule",
+        var proof = HeaderHeadExclusions.class.getDeclaredMethod("sparseOvalBorrowsExtendedRule",
                 byte[].class, byte[].class, int.class, int.class, List.class,
                 OmrScoreInterpreter.Staff.class, type, int[].class);
         proof.setAccessible(true);
@@ -89,7 +89,7 @@ public class SparseOvalDividerTest {
                 int.class, float.class, float.class);
         ctor.setAccessible(true);
         var head = ctor.newInstance(50, 42, 58, 31, 45, 50f, 38f);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("ruleOnlySparsePocket",
+        var proof = HollowChordRecovery.class.getDeclaredMethod("ruleOnlySparsePocket",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, type, float.class);
         proof.setAccessible(true);
         assertTrue((boolean) proof.invoke(null, labels, paper, paper.clone(), w, h, head, 12f));

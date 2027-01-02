@@ -50,7 +50,7 @@ public class VerifiedTieRuleOwnershipTest {
         ctor.setAccessible(true);
         Object ownership = frame ? ctor.newInstance(r.track) : null;
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                TieArcEvidence.class.getDeclaredMethod(
                         "hasContinuousTieArc",
                         byte[].class,
                         byte[].class,

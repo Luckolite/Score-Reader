@@ -46,7 +46,7 @@ public class OvertracedPairedBeamTest {
         ctor.setAccessible(true);
         Object staff = ctor.newInstance(70f, 134f, 16f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

@@ -13,7 +13,7 @@ public final class BareBassQuarterTipTest {
 
     @Test
     public void thinTaperedUpstemIsBareAcrossTwoTones() {
-        assertTrue(OmrScoreInterpreter.pairedFreeBassUpstem(
+        assertTrue(BassVoiceRecovery.pairedFreeBassUpstem(
                 page(255, false), page(224, false), W, H, X, HEAD, GAP));
     }
 
@@ -21,12 +21,12 @@ public final class BareBassQuarterTipTest {
     public void eitherPlaneCanVetoAFlaggedOrMissingUpstem() {
         var prepared = page(255, false);
         var raw = page(224, false);
-        assertFalse(OmrScoreInterpreter.pairedFreeBassUpstem(
+        assertFalse(BassVoiceRecovery.pairedFreeBassUpstem(
                 prepared, page(224, true), W, H, X, HEAD, GAP));
-        assertFalse(OmrScoreInterpreter.pairedFreeBassUpstem(
+        assertFalse(BassVoiceRecovery.pairedFreeBassUpstem(
                 page(255, true), raw, W, H, X, HEAD, GAP));
         Arrays.fill(raw, (byte) 224);
-        assertFalse(OmrScoreInterpreter.pairedFreeBassUpstem(prepared, raw, W, H, X, HEAD, GAP));
+        assertFalse(BassVoiceRecovery.pairedFreeBassUpstem(prepared, raw, W, H, X, HEAD, GAP));
     }
 
     private static byte[] page(int paper, boolean flag) {

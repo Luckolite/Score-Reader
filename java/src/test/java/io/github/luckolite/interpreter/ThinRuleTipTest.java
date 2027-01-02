@@ -29,7 +29,7 @@ public class ThinRuleTipTest {
     }
 
     private static boolean bare(byte[] ink) {
-        return OmrScoreInterpreter.thinRuleTip(ink, W, H, X, Y, GAP, 104);
+        return FadedBeamEvidence.thinRuleTip(ink, W, H, X, Y, GAP, 104);
     }
 
     @Test public void bareRuleMaySlopeInEitherDirection() {
@@ -64,23 +64,23 @@ public class ThinRuleTipTest {
         Arrays.fill(paper, (byte) 200);
         mark(paper, X - 1, X + 1, Y - 4 * GAP, Y);
         assertFalse(bare(paper));
-        assertFalse(OmrScoreInterpreter.thinRuleTip(paper, W, H, X, Float.NaN, GAP, 104));
-        assertFalse(OmrScoreInterpreter.thinRuleTip(paper, W, H, 2, Y, GAP, 104));
+        assertFalse(FadedBeamEvidence.thinRuleTip(paper, W, H, X, Float.NaN, GAP, 104));
+        assertFalse(FadedBeamEvidence.thinRuleTip(paper, W, H, 2, Y, GAP, 104));
     }
 
     @Test public void exposedStemNeedsAFreeTipAndClearSides() {
         byte[] ink = staff(176, .06f);
         mark(ink, X - 1, X + 1, Y, Y + 14);
-        assertTrue(OmrScoreInterpreter.exposedLowerTip(ink, W, H, X, Y + 14, Y, GAP, 130));
-        assertFalse(OmrScoreInterpreter.exposedLowerTip(ink, W, H, X, Y + 8, Y, GAP, 130));
+        assertTrue(FadedBeamEvidence.exposedLowerTip(ink, W, H, X, Y + 14, Y, GAP, 130));
+        assertFalse(FadedBeamEvidence.exposedLowerTip(ink, W, H, X, Y + 8, Y, GAP, 130));
         for (int side : new int[] {-1, 1}) {
             byte[] flagged = ink.clone();
             mark(flagged, X + side * 7, X + side * 7, Y + 7, Y + 12);
-            assertFalse(OmrScoreInterpreter.exposedLowerTip(flagged, W, H, X, Y + 14, Y, GAP, 130));
+            assertFalse(FadedBeamEvidence.exposedLowerTip(flagged, W, H, X, Y + 14, Y, GAP, 130));
         }
         mark(ink, X, X, Y + 14, Y + 24);
-        assertFalse(OmrScoreInterpreter.exposedLowerTip(ink, W, H, X, Y + 14, Y, GAP, 130));
-        assertFalse(OmrScoreInterpreter.exposedLowerTip(staff(156, 0), W, H, X, Y + 14, Y, GAP, 130));
+        assertFalse(FadedBeamEvidence.exposedLowerTip(ink, W, H, X, Y + 14, Y, GAP, 130));
+        assertFalse(FadedBeamEvidence.exposedLowerTip(staff(156, 0), W, H, X, Y + 14, Y, GAP, 130));
     }
 
     @Test public void blurredRuleNeedsAnExposedTipAndOneThinSide() {
@@ -89,31 +89,31 @@ public class ThinRuleTipTest {
             Arrays.fill(ink, y * W + X + 5, y * W + X + 35,
                     (byte) (Math.abs(y - Y) == 3 ? 82 : 21));
         assertFalse(bare(ink));
-        assertTrue(OmrScoreInterpreter.thinRuleTip(ink, W, H, X, Y, GAP, 104, true));
+        assertTrue(FadedBeamEvidence.thinRuleTip(ink, W, H, X, Y, GAP, 104, true));
         var broken = ink.clone();
         for (int row = Y - 3; row <= Y + 3; row++) broken[row * W + X + 21] = 81;
-        assertFalse(OmrScoreInterpreter.thinRuleTip(broken, W, H, X, Y, GAP, 104, true));
+        assertFalse(FadedBeamEvidence.thinRuleTip(broken, W, H, X, Y, GAP, 104, true));
         var staggered = ink.clone();
         for (int row = Y - 3; row <= Y + 3; row++)
             for (int dx = 18; dx <= 29; dx++)
                 staggered[row * W + X + dx] = (byte) ((dx + row) % 2 == 0 ? 82 : 10);
-        assertFalse(OmrScoreInterpreter.thinRuleTip(staggered, W, H, X, Y, GAP, 104, true));
+        assertFalse(FadedBeamEvidence.thinRuleTip(staggered, W, H, X, Y, GAP, 104, true));
         var both = ink.clone();
         for (int y = Y - 3; y <= Y + 3; y++)
             Arrays.fill(both, y * W + X - 35, y * W + X - 5,
                     (byte) (Math.abs(y - Y) == 3 ? 82 : 21));
-        assertFalse(OmrScoreInterpreter.thinRuleTip(both, W, H, X, Y, GAP, 104, true));
+        assertFalse(FadedBeamEvidence.thinRuleTip(both, W, H, X, Y, GAP, 104, true));
         mark(ink, X + 1, X + 37, Y - 3, Y + 3);
-        assertFalse(OmrScoreInterpreter.thinRuleTip(ink, W, H, X, Y, GAP, 104, true));
+        assertFalse(FadedBeamEvidence.thinRuleTip(ink, W, H, X, Y, GAP, 104, true));
     }
 
     @Test public void soloTopSpaceMayRejectOnlyAnUnconfirmedSingleRail() {
-        assertTrue(OmrScoreInterpreter.lowerRuleCandidate(1,0,7,1,false));
-        assertFalse(OmrScoreInterpreter.lowerRuleCandidate(1,0,7,1,true));
-        assertFalse(OmrScoreInterpreter.lowerRuleCandidate(1,0,7,2,false));
-        assertFalse(OmrScoreInterpreter.lowerRuleCandidate(1,0,8,1,false));
-        assertFalse(OmrScoreInterpreter.lowerRuleCandidate(2,0,7,1,false));
-        assertTrue(OmrScoreInterpreter.lowerRuleCandidate(2,1,7,2,true));
+        assertTrue(FadedBeamEvidence.lowerRuleCandidate(1,0,7,1,false));
+        assertFalse(FadedBeamEvidence.lowerRuleCandidate(1,0,7,1,true));
+        assertFalse(FadedBeamEvidence.lowerRuleCandidate(1,0,7,2,false));
+        assertFalse(FadedBeamEvidence.lowerRuleCandidate(1,0,8,1,false));
+        assertFalse(FadedBeamEvidence.lowerRuleCandidate(2,0,7,1,false));
+        assertTrue(FadedBeamEvidence.lowerRuleCandidate(2,1,7,2,true));
         byte[] ink = staff(155,-.04f);
         mark(ink,X-2,X+19,Y-60,Y-50);
         assertTrue(bare(ink));

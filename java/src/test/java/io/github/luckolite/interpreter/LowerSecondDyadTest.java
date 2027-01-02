@@ -28,7 +28,7 @@ public class LowerSecondDyadTest {
         var stack = constructor.newInstance(840, 90, 132, 81, 124, 114f, 104f);
         var staff = new OmrScoreInterpreter.Staff(68,132,16);
         staff.count = 2;
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("splitLowerSecondDyad", byte[].class,
+        var method = StackedHeadSplitting.class.getDeclaredMethod("splitLowerSecondDyad", byte[].class,
                 byte[].class, int.class, int.class, type, staff.getClass());
         method.setAccessible(true);
         return (List<?>) method.invoke(null, labels, gray, w, h, stack, staff);

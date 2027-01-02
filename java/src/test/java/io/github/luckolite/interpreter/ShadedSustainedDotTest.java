@@ -44,7 +44,7 @@ public final class ShadedSustainedDotTest {
             throws Exception {
         Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         c,
@@ -79,7 +79,7 @@ public final class ShadedSustainedDotTest {
     int tracked(byte[] p, StaffPitchTrack track) throws Exception {
         Class<?> c = Class.forName(OmrScoreInterpreter.class.getName() + "$Component");
         Method m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         c,

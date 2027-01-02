@@ -37,7 +37,7 @@ public class RotatedAugmentationBodyTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(180, 90, 110, 73, 87, 100f, 80f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AugmentationDotCount.class.getDeclaredMethod(
                         "countAugmentationDots",
                         List.class,
                         type,
@@ -109,7 +109,7 @@ public class RotatedAugmentationBodyTest {
         ctor.setAccessible(true);
         Object head = ctor.newInstance(30, 100, 110, 76, 84, 105f, 80f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                DetachedDotEvidence.class.getDeclaredMethod(
                         "findDarkDotComponents",
                         byte[].class,
                         int.class,

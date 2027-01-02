@@ -84,7 +84,7 @@ public class BeamedLedgerHeadsTest {
             if (absent != 3) for (int y = Y-72; y <= Y; y++) g[y*W+X+5] = 12;
             if (absent != 4) Arrays.fill(g,(Y-25)*W+X-11,(Y-25)*W+X+11,(byte)20);
             if (absent != 5) Arrays.fill(g,(Y-10)*W+X-11,(Y-10)*W+X+11,(byte)20);
-            assertEquals(absent == -1, OmrScoreInterpreter.lowerLedgerBeamEnd(g,W,H,X,Y,16));
+            assertEquals(absent == -1, LedgerPitchCorrection.lowerLedgerBeamEnd(g,W,H,X,Y,16));
         }
     }
 }

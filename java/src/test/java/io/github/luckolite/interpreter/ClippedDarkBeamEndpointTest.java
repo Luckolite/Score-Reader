@@ -50,7 +50,7 @@ public class ClippedDarkBeamEndpointTest {
         var st = sc.getDeclaredConstructor(float.class, float.class, float.class);
         st.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,
@@ -64,7 +64,7 @@ public class ClippedDarkBeamEndpointTest {
         method.setAccessible(true);
         if (requireCurved) {
             var flag =
-                    OmrScoreInterpreter.class.getDeclaredMethod(
+                    CurvedFlagEvidence.class.getDeclaredMethod(
                             "hasCurvedFlag",
                             byte[].class,
                             byte[].class,

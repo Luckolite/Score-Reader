@@ -24,7 +24,7 @@ public class ProjectedBeamFrameTest {
     }
 
     @Test public void rhythmKeepsProjectedRulesWhenNominalTrackDrifts() {
-        var actual = OmrScoreInterpreter.beamStaffFrame(staff, track.at(150), W, 150);
+        var actual = BeamCountEvidence.beamStaffFrame(staff, track.at(150), W, 150);
         assertSame(track, actual.pitchTrack);
         assertEquals(110, actual.bottom, .01f);
         assertEquals(11, actual.gap, .01f);
@@ -32,15 +32,15 @@ public class ProjectedBeamFrameTest {
     }
 
     @Test public void rejectsUnmeasuredAndIncompatibleFrames() {
-        assertSame(staff, OmrScoreInterpreter.beamStaffFrame(staff, track.at(100), W, 100));
-        assertSame(staff, OmrScoreInterpreter.beamStaffFrame(staff, track.at(230), W, 230));
-        assertSame(staff, OmrScoreInterpreter.beamStaffFrame(staff, track.at(170), W, 150));
+        assertSame(staff, BeamCountEvidence.beamStaffFrame(staff, track.at(100), W, 100));
+        assertSame(staff, BeamCountEvidence.beamStaffFrame(staff, track.at(230), W, 230));
+        assertSame(staff, BeamCountEvidence.beamStaffFrame(staff, track.at(170), W, 150));
         staff.count = 2;
-        assertSame(staff, OmrScoreInterpreter.beamStaffFrame(staff, track.at(150), W, 150));
+        assertSame(staff, BeamCountEvidence.beamStaffFrame(staff, track.at(150), W, 150));
     }
 
     @Test public void preservesCloseNominalTrack() {
         staff.pitchTrack = StaffPitchTrack.linear(W, 115, 10, 0);
-        assertSame(staff, OmrScoreInterpreter.beamStaffFrame(staff, track.at(150), W, 150));
+        assertSame(staff, BeamCountEvidence.beamStaffFrame(staff, track.at(150), W, 150));
     }
 }

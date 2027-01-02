@@ -3083,7 +3083,7 @@ public final class PrintedBeamSource {
                         || note.staffStep() < 13 || note.staffStep() > 24 || note.beamCount() < 1)
                     continue;
                 budget.take(24_000);
-                if (!OmrScoreInterpreter.compressedLedgerBeamPhase(raw, w, h,
+                if (!LedgerLineEvidence.compressedLedgerBeamPhase(raw, w, h,
                         head.x(), head.y(), bottom, gap, note.staffStep())) continue;
             }
             if (found != null) {

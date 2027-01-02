@@ -55,7 +55,7 @@ public class WideLedgerSixthBarlineTest {
         var makeStaff = staffType.getDeclaredConstructor(float.class, float.class, float.class);
         makeStaff.setAccessible(true);
         Object staff = makeStaff.newInstance(230f, 294f, GAP);
-        var proof = OmrScoreInterpreter.class.getDeclaredMethod("rightDoubleRailsAfterBarline",
+        var proof = UpperLedgerEvidence.class.getDeclaredMethod("rightDoubleRailsAfterBarline",
                 byte[].class, int.class, int.class, component, component, component, staffType);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, gray, WIDTH, HEIGHT, before, center, after, staff);

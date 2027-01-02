@@ -60,7 +60,7 @@ public class FirstLedgerSpaceTest {
         Object head = ctor.newInstance((2 * rx + 1) * (2 * ry + 1) * 3 / 4,
                 X - rx, X + rx, Y - ry, Y + ry, (float)X, (float)Y);
         var staff = new OmrScoreInterpreter.Staff(bottom - 4 * gap, bottom, gap);
-        Method m = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+        Method m = LedgerPitchCorrection.class.getDeclaredMethod("staffLedgerStep",
                 OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
                 type, float.class, float.class);
         m.setAccessible(true);
@@ -130,7 +130,7 @@ public class FirstLedgerSpaceTest {
         Object head = ctor.newInstance((2 * rx + 1) * (2 * ry + 1) * 3 / 4,
                 X - rx, X + rx, Y - ry, Y + ry, (float)X, (float)Y);
         var staff = new OmrScoreInterpreter.Staff(bottom - 4 * gap, bottom, gap);
-        Method m = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+        Method m = LedgerPitchCorrection.class.getDeclaredMethod("staffLedgerStep",
                 OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
                 type, float.class, float.class);
         m.setAccessible(true);
@@ -174,7 +174,7 @@ public class FirstLedgerSpaceTest {
         var staff = new OmrScoreInterpreter.Staff(bottom - 4*gap, bottom, gap);
         staff.count = 3;
         staff.index = index;
-        Method m = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+        Method m = LedgerPitchCorrection.class.getDeclaredMethod("staffLedgerStep",
                 OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
                 type, float.class, float.class);
         m.setAccessible(true);

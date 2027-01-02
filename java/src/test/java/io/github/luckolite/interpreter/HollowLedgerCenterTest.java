@@ -89,7 +89,7 @@ public class HollowLedgerCenterTest {
         constructor.setAccessible(true);
         Object upperHalf = constructor.newInstance(150, 70, 90, 70, 81, 80f, 74f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                PrintedPitchSteps.class.getDeclaredMethod(
                         "printedPitchStep",
                         byte[].class,
                         int.class,
@@ -118,7 +118,7 @@ public class HollowLedgerCenterTest {
         var create = type.getDeclaredConstructors()[0];
         create.setAccessible(true);
         var head = create.newInstance(550, 65, 95, 65, 95, 80f, 80f);
-        var pitch = OmrScoreInterpreter.class.getDeclaredMethod("printedPitchStep",
+        var pitch = PrintedPitchSteps.class.getDeclaredMethod("printedPitchStep",
                 byte[].class, byte[].class, int.class, int.class, type, float.class, float.class);
         pitch.setAccessible(true);
         return (int) pitch.invoke(null, gray, raw, W, H, head, 185.5f, 20f);
@@ -193,7 +193,7 @@ public class HollowLedgerCenterTest {
         if (fleck) for (int y = 115; y <= 123; y++) Arrays.fill(gray, y*W+76, y*W+85, (byte) 12);
         if (independent) for (int y = 80; y <= 119; y++) gray[y*W+84] = 10;
         if (fleck) notes.add(2, candidate(80, 119, -1, true));
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("separateLedgerFragments",
+        var method = GraceNoteOwnership.class.getDeclaredMethod("separateLedgerFragments",
                 java.util.List.class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         method.invoke(null, notes, gray, gray.clone(), W, H);

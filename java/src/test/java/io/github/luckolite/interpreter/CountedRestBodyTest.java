@@ -55,7 +55,7 @@ public class CountedRestBodyTest {
         }
 
         byte[] normalize() {
-            return OmrScoreInterpreter.normalizeHeaderSymbols(labels, gray, W, H, REGIONS);
+            return HeaderSymbolCleanup.normalizeHeaderSymbols(labels, gray, W, H, REGIONS);
         }
     }
 
@@ -124,6 +124,6 @@ public class CountedRestBodyTest {
         assertArrayEquals(gray, p.gray);
         assertArrayEquals(
                 normalized,
-                OmrScoreInterpreter.normalizeHeaderSymbols(normalized, p.gray, W, H, REGIONS));
+                HeaderSymbolCleanup.normalizeHeaderSymbols(normalized, p.gray, W, H, REGIONS));
     }
 }

@@ -270,7 +270,7 @@ final class PianoSharpCarry {
         int reach = Math.round(.32f * gap);
         for (int col = Math.round(x) - reach; col <= Math.round(x) + reach; col++)
             for (int row = Math.round(y) - 3; row <= Math.round(y) + 3; row++)
-                if (OmrScoreInterpreter.sharpBarInk(labels, gray, raw, width, col, row, gap)) return true;
+                if (BassClefHeaders.sharpBarInk(labels, gray, raw, width, col, row, gap)) return true;
         return false;
     }
 

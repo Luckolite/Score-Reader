@@ -35,7 +35,7 @@ public class OpposingVoiceStemTest {
 
     int[] stem(Object head) throws Exception {
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SingleShaftChords.class.getDeclaredMethod(
                         "opposingVoiceStem",
                         byte[].class,
                         int.class,
@@ -66,8 +66,8 @@ public class OpposingVoiceStemTest {
             a[p]=b[p]=35;
             map[p]=OmrMeasurePostProcessor.SYMBOL;
         }
-        assertTrue(OmrScoreInterpreter.opposedBassInk(map,a,b,w,h,100,108,12));
-        assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,a,w,h,100,108,12));
+        assertTrue(SingleShaftChords.opposedBassInk(map,a,b,w,h,100,108,12));
+        assertFalse(SingleShaftChords.opposedBassInk(map,a,a,w,h,100,108,12));
         // A narrower head puts its upper shaft inside the nominal axis.
         byte[] prepared = a.clone(), source = b.clone(), marked = map.clone();
         for (int y=53; y<108; y++) {
@@ -79,10 +79,10 @@ public class OpposingVoiceStemTest {
                 marked[p] = stem ? OmrMeasurePostProcessor.STEM_OR_REST : 0;
             }
         }
-        assertTrue(OmrScoreInterpreter.opposedBassInk(marked,prepared,source,w,h,100,108,12));
+        assertTrue(SingleShaftChords.opposedBassInk(marked,prepared,source,w,h,100,108,12));
         // A broad bar in just one exposure cannot corroborate that narrow shaft.
         for (int y=53; y<108; y++) Arrays.fill(source,y*w+96,y*w+116,(byte)35);
-        assertFalse(OmrScoreInterpreter.opposedBassInk(marked,prepared,source,w,h,100,108,12));
+        assertFalse(SingleShaftChords.opposedBassInk(marked,prepared,source,w,h,100,108,12));
         // A detached rail in the staff above should not count as a second beam.
         byte[] first = a.clone(), second = b.clone(), mask = map.clone();
         for (int y=24; y<74; y++) for (int x=108; x<=169; x++) {
@@ -91,16 +91,16 @@ public class OpposingVoiceStemTest {
             first[p]=second[p]=strip ? (byte)35 : (byte)210;
             mask[p]=strip ? OmrMeasurePostProcessor.SYMBOL : (byte)0;
         }
-        assertTrue(OmrScoreInterpreter.opposedBassInk(mask,first,second,w,h,100,108,12));
+        assertTrue(SingleShaftChords.opposedBassInk(mask,first,second,w,h,100,108,12));
         for (int y=54; y<60; y++) for (int x=108; x<=169; x++) {
             int p=y*w+x;
             first[p]=second[p]=35;
             mask[p]=OmrMeasurePostProcessor.SYMBOL;
         }
-        assertFalse(OmrScoreInterpreter.opposedBassInk(mask,first,second,w,h,100,108,12));
+        assertFalse(SingleShaftChords.opposedBassInk(mask,first,second,w,h,100,108,12));
         byte[] missing=b.clone();
         Arrays.fill(missing,124*w,145*w,(byte) 141);
-        assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,missing,w,h,100,108,12));
+        assertFalse(SingleShaftChords.opposedBassInk(map,a,missing,w,h,100,108,12));
         // Three separated staff intersections can be labelled as short beam strips.
         for (int y : new int[]{119,131,143}) for (int row=y; row<y+3; row++) {
             for (int x=88; x<=110; x++) {
@@ -109,13 +109,13 @@ public class OpposingVoiceStemTest {
                 map[pixel] = OmrMeasurePostProcessor.SYMBOL;
             }
         }
-        assertTrue(OmrScoreInterpreter.opposedBassInk(map,a,b,w,h,100,108,12));
+        assertTrue(SingleShaftChords.opposedBassInk(map,a,b,w,h,100,108,12));
         for (int x=92;x<=120;x++) for(int y=140;y<=147;y++) {
             int p=y*w+x;
             a[p]=b[p]=35;
             map[p]=OmrMeasurePostProcessor.SYMBOL;
         }
-        assertFalse(OmrScoreInterpreter.opposedBassInk(map,a,b,w,h,100,108,12));
+        assertFalse(SingleShaftChords.opposedBassInk(map,a,b,w,h,100,108,12));
     }
 
     @Test
@@ -152,7 +152,7 @@ public class OpposingVoiceStemTest {
         staff.count = 1;
         shaft(109,40,76);
         shaft(91,156,189);
-        var refine = OmrScoreInterpreter.class.getDeclaredMethod("refineStemBeams",
+        var refine = StaffHeadAssignment.class.getDeclaredMethod("refineStemBeams",
                 int.class, boolean.class, staff.getClass(), staff.getClass(), int.class, boolean.class,
                 byte[].class, byte[].class, int.class, int.class, type, List.class, float.class);
         refine.setAccessible(true);
@@ -184,7 +184,7 @@ public class OpposingVoiceStemTest {
         var staff = new OmrScoreInterpreter.Staff(100,164,16);
         staff.count = 1;
         shaft(109,40,76);
-        var check = OmrScoreInterpreter.class.getDeclaredMethod("tieEndAboveOval",
+        var check = AccidentalState.class.getDeclaredMethod("tieEndAboveOval",
                 byte[].class, byte[].class, int.class, int.class, List.class, staff.getClass());
         check.setAccessible(true);
         var parts = List.of(cap,body);
@@ -213,7 +213,7 @@ public class OpposingVoiceStemTest {
         for (int y : new int[]{90,122})
             for (int j = y-7; j <= y+7; j++) Arrays.fill(gray,j*w+90,j*w+111,(byte)10);
         shaft(91,90,154);
-        var refine = OmrScoreInterpreter.class.getDeclaredMethod("refineStemBeams",
+        var refine = StaffHeadAssignment.class.getDeclaredMethod("refineStemBeams",
                 int.class, boolean.class, staff.getClass(), staff.getClass(), int.class, boolean.class,
                 byte[].class, byte[].class, int.class, int.class, type, List.class, float.class);
         refine.setAccessible(true);
@@ -233,16 +233,16 @@ public class OpposingVoiceStemTest {
 
     @Test public void widenedShaftMustStayNarrowThroughTheSuspectedHead() {
         for (int y=32;y<63;y++) Arrays.fill(gray,y*w+38,y*w+42,(byte)40);
-        assertTrue(OmrScoreInterpreter.continuousShaftSpot(gray,w,h,40,40,12));
+        assertTrue(AccidentalState.continuousShaftSpot(gray,w,h,40,40,12));
         for (int y=36;y<47;y++) Arrays.fill(gray,y*w+31,y*w+48,(byte)40);
-        assertFalse(OmrScoreInterpreter.continuousShaftSpot(gray,w,h,40,40,12));
+        assertFalse(AccidentalState.continuousShaftSpot(gray,w,h,40,40,12));
     }
 
     @Test public void shortRuleMarkMustBeDetachedAboveAndBelow() {
         for (int y=36;y<=44;y++) Arrays.fill(gray,y*w+34,y*w+46,(byte)40);
-        assertTrue(OmrScoreInterpreter.detachedSpotInk(gray,w,40,40,12));
+        assertTrue(AccidentalState.detachedSpotInk(gray,w,40,40,12));
         for (int y=24;y<=39;y++) gray[y*w+44]=20;
-        assertFalse(OmrScoreInterpreter.detachedSpotInk(gray,w,40,40,12));
+        assertFalse(AccidentalState.detachedSpotInk(gray,w,40,40,12));
     }
 
     @Test public void bareDownstrokeCannotHaveAnOuterRail() {
@@ -253,9 +253,9 @@ public class OpposingVoiceStemTest {
             Arrays.fill(labels,y*w+14,y*w+66,OmrMeasurePostProcessor.STAFF);
         }
         byte[] raw=gray.clone();
-        assertTrue(OmrScoreInterpreter.bareCrossingEnd(labels,gray,raw,w,h,40,50,12));
+        assertTrue(BeamCountEvidence.bareCrossingEnd(labels,gray,raw,w,h,40,50,12));
         for (int y=42;y<50;y++) Arrays.fill(raw,y*w+40,y*w+64,(byte)40);
-        assertFalse(OmrScoreInterpreter.bareCrossingEnd(labels,gray,raw,w,h,40,50,12));
+        assertFalse(BeamCountEvidence.bareCrossingEnd(labels,gray,raw,w,h,40,50,12));
     }
 
     @Test public void opposedFourthNeedsTheLowerStemAndBothBareUpperTips() throws Exception {
@@ -264,7 +264,7 @@ public class OpposingVoiceStemTest {
         make.setAccessible(true);
         var top = make.newInstance(260,90,110,68,84,100f,76f);
         var bottom = make.newInstance(260,90,110,92,108,100f,100f);
-        var probe = OmrScoreInterpreter.class.getDeclaredMethod("bareOpposedUpstem",
+        var probe = StaffHeadAssignment.class.getDeclaredMethod("bareOpposedUpstem",
                 byte[].class,byte[].class,int.class,int.class,type,List.class,float.class);
         probe.setAccessible(true);
         var pair = List.of(top,bottom);

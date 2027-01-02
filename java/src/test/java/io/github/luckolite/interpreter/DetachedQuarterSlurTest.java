@@ -58,7 +58,7 @@ public class DetachedQuarterSlurTest {
         st.setAccessible(true);
         Object staff = st.newInstance(100f, 180f, 20f);
         var m =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

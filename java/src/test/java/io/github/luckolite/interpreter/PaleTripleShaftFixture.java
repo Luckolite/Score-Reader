@@ -62,7 +62,7 @@ final class PaleTripleShaftFixture {
         ctor.setAccessible(true);
         Object staff = ctor.newInstance(90f, 146f, 14f);
         var method =
-                root.getDeclaredMethod(
+                BeamCountEvidence.class.getDeclaredMethod(
                         "detectBeamCount",
                         byte[].class,
                         byte[].class,

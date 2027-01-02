@@ -34,7 +34,7 @@ public final class CompactFilledThirdTest {
     }
 
     private List<Object> recover(Object other, boolean reserved) throws Exception {
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("recoverCompactFilledChords",
+        var method = MergedHeadGroups.class.getDeclaredMethod("recoverCompactFilledChords",
                 List.class, List.class, List.class, List.class, byte[].class, byte[].class, byte[].class,
                 int.class, int.class, Set.class);
         method.setAccessible(true);

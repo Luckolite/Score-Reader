@@ -42,7 +42,7 @@ public class NaturalCrossbarSeparationTest {
         var ctor = candidate.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalPitchCenters.class.getDeclaredMethod(
                         "isNaturalGlyph",
                         byte[].class,
                         int.class,
@@ -113,7 +113,7 @@ public class NaturalCrossbarSeparationTest {
         Object seed = ctor.newInstance(70, 25, 37, 18, 45, 30f, 32f);
         Object head = ctor.newInstance(40, 50, 58, 34, 42, 54f, 38f);
         var method =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                AccidentalRailEvidence.class.getDeclaredMethod(
                         "rawNaturalAtSeed",
                         byte[].class,
                         int.class,

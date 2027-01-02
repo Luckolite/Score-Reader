@@ -24,10 +24,10 @@ public final class MeasuredLedgerOwnershipTest {
         for (int row = y - 20; row <= y + 30; row++)
             Arrays.fill(ink, row * W + X + 18, row * W + X + 22, (byte) 32);
         byte[] raw = ink.clone();
-        assertTrue(OmrScoreInterpreter.pairedLedgerStep(null, ink, raw, W, H, X, y, GAP, 12, 1, key) == 11);
+        assertTrue(RegionalPitchFrames.pairedLedgerStep(null, ink, raw, W, H, X, y, GAP, 12, 1, key) == 11);
         for (int row = y + 5; row <= y + 7; row++)
             Arrays.fill(raw, row * W + X + 12, row * W + X + 19, (byte) 32);
-        assertTrue(OmrScoreInterpreter.pairedLedgerStep(null, ink, raw, W, H, X, y, GAP, 12, 1, key) == 12);
+        assertTrue(RegionalPitchFrames.pairedLedgerStep(null, ink, raw, W, H, X, y, GAP, 12, 1, key) == 12);
     }
 
     @Test public void slurCannotLiftAnUnbrokenPairOfFilledSpaces() throws Exception {
@@ -49,7 +49,7 @@ public final class MeasuredLedgerOwnershipTest {
         var head = make.newInstance(168, X - 7, X + 6, y - 4, y + 9, (float) X, y + 2.7f);
         var staff = new OmrScoreInterpreter.Staff(y - 24, y + 24, GAP);
         staff.count = 1;
-        var method = type.getDeclaredMethod("staffLedgerStep", staff.getClass(), byte[].class,
+        var method = LedgerPitchCorrection.class.getDeclaredMethod("staffLedgerStep", staff.getClass(), byte[].class,
                 byte[].class, int.class, int.class, head.getClass(), float.class, float.class);
         method.setAccessible(true);
         byte[] raw = ink.clone();
@@ -66,14 +66,14 @@ public final class MeasuredLedgerOwnershipTest {
         for (int row = y+5; row <= y+7; row++)
             Arrays.fill(ink, row*W+X-11, row*W+X+12, (byte)30);
         Arrays.fill(ink, (y+21)*W+X-35, (y+21)*W+X+36, (byte)30);
-        assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
+        assertTrue(UpperLedgerChains.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
         for (int row = y; row <= end + GAP; row++) ink[row*W+X-6] = 30;
-        assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 11);
+        assertTrue(UpperLedgerChains.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 11);
         byte[] cut = ink.clone();
         Arrays.fill(cut, (y+21)*W+X+11, (y+21)*W+X+36, (byte)240);
-        assertTrue(OmrScoreInterpreter.extendedLedgerColumn(cut,W,H,X,y,end,GAP) == 0);
+        assertTrue(UpperLedgerChains.extendedLedgerColumn(cut,W,H,X,y,end,GAP) == 0);
         Arrays.fill(ink, y*W+X-11, y*W+X+12, (byte)30);
-        assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
+        assertTrue(UpperLedgerChains.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
     }
 
     @Test public void lowerLedgerNeedsFourParallelRulesAndItsOwnMarkedStem() {
@@ -90,14 +90,14 @@ public final class MeasuredLedgerOwnershipTest {
             labels[y*W+x] = OmrMeasurePostProcessor.NOTEHEAD;
             for (int row = y; row < top+gap; row++) a[row*W+x-7] = 30;
             byte[] b = a.clone();
-            assertTrue(OmrScoreInterpreter.lowerLedgerPhase(labels,a,b,W,H,x,y,gap) == 0);
+            assertTrue(RemoteLedgerEvidence.lowerLedgerPhase(labels,a,b,W,H,x,y,gap) == 0);
             for (int row = y; row < top+gap; row++) labels[row*W+x-7] = OmrMeasurePostProcessor.STEM_OR_REST;
-            assertTrue(OmrScoreInterpreter.lowerLedgerPhase(labels,a,b,W,H,x,y,gap) == step);
+            assertTrue(RemoteLedgerEvidence.lowerLedgerPhase(labels,a,b,W,H,x,y,gap) == step);
             byte[] flagged = b.clone();
             Arrays.fill(flagged,(top+gap/2)*W+x-6,(top+gap/2)*W+x+10,(byte)30);
-            assertTrue(OmrScoreInterpreter.lowerLedgerPhase(labels,a,flagged,W,H,x,y,gap) == 0);
+            assertTrue(RemoteLedgerEvidence.lowerLedgerPhase(labels,a,flagged,W,H,x,y,gap) == 0);
             Arrays.fill(b,(top+gap-3)*W,(top+gap+4)*W,(byte)246);
-            assertTrue(OmrScoreInterpreter.lowerLedgerPhase(labels,a,b,W,H,x,y,gap) == 0);
+            assertTrue(RemoteLedgerEvidence.lowerLedgerPhase(labels,a,b,W,H,x,y,gap) == 0);
         }
     }
 
@@ -169,7 +169,7 @@ public final class MeasuredLedgerOwnershipTest {
         ctor.setAccessible(true);
         int y = FLOOR + 2 * GAP;
         var head = ctor.newInstance(185, MIN, MAX, y - 6, y + 6, (float) X, (float) y);
-        var verify = OmrScoreInterpreter.class.getDeclaredMethod("measuredTailHead",
+        var verify = PrintedPitchSteps.class.getDeclaredMethod("measuredTailHead",
                 java.util.List.class, OmrScoreInterpreter.Staff.class, component, java.util.List.class,
                 byte[].class, byte[].class, int.class, int.class);
         verify.setAccessible(true);
@@ -184,7 +184,7 @@ public final class MeasuredLedgerOwnershipTest {
         ctor.setAccessible(true);
         int centerY = FLOOR + Math.round(GAP * 2.5f);
         var head = ctor.newInstance(185, MIN, MAX, centerY - 6, centerY + 6, (float) X, (float) centerY);
-        var verify = OmrScoreInterpreter.class.getDeclaredMethod("slopedLedgerPair",
+        var verify = PrintedPitchSteps.class.getDeclaredMethod("slopedLedgerPair",
                 byte[].class, byte[].class, int.class, int.class, component, float[].class, int.class,
                 StaffPitchTrack.class);
         verify.setAccessible(true);
@@ -211,7 +211,7 @@ public final class MeasuredLedgerOwnershipTest {
                 float.class,float.class);
         ctor.setAccessible(true);
         var head = ctor.newInstance(185,MIN,MAX,Y-6,Y+6,(float)X,(float)Y);
-        var verify = OmrScoreInterpreter.class.getDeclaredMethod("provedMeasuredLedgerStep",
+        var verify = RegionalPitchFrames.class.getDeclaredMethod("provedMeasuredLedgerStep",
                 byte[].class,byte[].class,int.class,int.class,component,float.class,float.class,int.class);
         verify.setAccessible(true);
         return (Boolean) verify.invoke(null,raw,corrected,W,H,head,(float)FLOOR,(float)GAP,-2);
@@ -229,14 +229,14 @@ public final class MeasuredLedgerOwnershipTest {
         for (int row = y - 21; row <= y; row++) source[row * W + stem] = 0;
         for (int row = y; row <= y + 2 * GAP; row += GAP)
             for (int dx = -8; dx <= 8; dx++) source[row * W + x + dx] = 0;
-        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, source, source, W, H,
+        assertFalse(UpperLedgerEvidence.shortUpperLedger(labels, source, source, W, H,
                 x, y, stem, y + 3 * GAP, GAP));
         for (int row = y-4; row <= y+4; row++)
             for (int dx = -6; dx <= 6; dx++) source[row*W+x+dx] = 0;
         byte[] other = source.clone();
-        assertTrue(OmrScoreInterpreter.shortUpperLedger(labels, source, other, W, H,
+        assertTrue(UpperLedgerEvidence.shortUpperLedger(labels, source, other, W, H,
                 x, y, stem, y + 3 * GAP, GAP));
-        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, source, other, W, H,
+        assertFalse(UpperLedgerEvidence.shortUpperLedger(labels, source, other, W, H,
                 x, y, stem, y + 2.35f * GAP, GAP));
         var previous = new OmrScoreInterpreter.Staff(-36, 12, GAP);
         previous.index = 1;
@@ -248,7 +248,7 @@ public final class MeasuredLedgerOwnershipTest {
                 float.class, float.class);
         ctor.setAccessible(true);
         var note = ctor.newInstance(125, x-6, x+6, y-5, y+5, (float)x, (float)y);
-        var resolve = OmrScoreInterpreter.class.getDeclaredMethod("upperLedgerOwner",
+        var resolve = UpperLedgerEvidence.class.getDeclaredMethod("upperLedgerOwner",
                 byte[].class, byte[].class, byte[].class, int.class, int.class, type,
                 OmrScoreInterpreter.Staff.class, java.util.List.class);
         resolve.setAccessible(true);
@@ -256,18 +256,18 @@ public final class MeasuredLedgerOwnershipTest {
         assertTrue(resolve.invoke(null, labels, source, other, W, H, note, previous, rows) == upper);
         upper.count = 1;
         assertTrue(resolve.invoke(null, labels, source, other, W, H, note, previous, rows) == null);
-        assertTrue(OmrScoreInterpreter.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
+        assertTrue(UpperLedgerEvidence.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
         Arrays.fill(other, (y + GAP/2)*W+x-7, (y + GAP/2)*W+x+8, (byte)130);
-        assertTrue(OmrScoreInterpreter.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
+        assertTrue(UpperLedgerEvidence.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
         Arrays.fill(other, (y + GAP/2)*W+x-8, (y + GAP/2)*W+x+9, (byte)0);
-        assertFalse(OmrScoreInterpreter.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
+        assertFalse(UpperLedgerEvidence.ledgerLineInsteadOfSpace(source, other, W, x, y, GAP));
         other = source.clone();
         Arrays.fill(other, (y+GAP)*W+x-8, (y+GAP)*W+x+9, (byte)245);
-        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, source, other, W, H,
+        assertFalse(UpperLedgerEvidence.shortUpperLedger(labels, source, other, W, H,
                 x, y, stem, y + 3 * GAP, GAP));
         other = source.clone();
         for (int row = y - 21; row <= y - 12; row++) other[row * W + stem] = (byte)245;
-        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, source, other, W, H,
+        assertFalse(UpperLedgerEvidence.shortUpperLedger(labels, source, other, W, H,
                 x, y, stem, y + 3 * GAP, GAP));
     }
 
@@ -279,18 +279,18 @@ public final class MeasuredLedgerOwnershipTest {
             int top = first + (step == 15 ? 42 : step == 13 ? 28 : 15);
             for (int row = first; row < top - 2; row += 14)
                 Arrays.fill(ink, row*W + X-12, row*W + X+13, (byte)40);
-            assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
+            assertFalse(StaffHeadAssignment.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
             Arrays.fill(ink, top*W + X-40, top*W + X+41, (byte)40);
-            assertTrue(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
+            assertTrue(StaffHeadAssignment.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
             if (step == 12) {
                 var crossing = ink.clone();
                 Arrays.fill(crossing, y*W + X-14, y*W + X+15, (byte)40);
-                assertFalse(OmrScoreInterpreter.spreadUpperLedgers(crossing,W,H,X,y,GAP,step));
+                assertFalse(StaffHeadAssignment.spreadUpperLedgers(crossing,W,H,X,y,GAP,step));
             }
             Arrays.fill(ink, first*W + X-12, first*W + X-6, (byte)235);
-            assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
+            assertFalse(StaffHeadAssignment.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
             Arrays.fill(ink, first*W + X-38, first*W + X+39, (byte)40);
-            assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
+            assertFalse(StaffHeadAssignment.spreadUpperLedgers(ink,W,H,X,y,GAP,step));
         }
     }
     @Test public void anInsetUpperStemNeedsModelAndDualPlaneEvidence() {
@@ -304,12 +304,12 @@ public final class MeasuredLedgerOwnershipTest {
         for (int row = y - 21; row <= y; row++) a[row * W + x + 4] = 0;
         byte[] b = a.clone();
         int top = y + 3 * GAP;
-        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
+        assertFalse(UpperLedgerEvidence.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
         for (int row = y - 21; row < y - 4; row++)
             labels[row * W + x + 4] = OmrMeasurePostProcessor.STEM_OR_REST;
-        assertTrue(OmrScoreInterpreter.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
+        assertTrue(UpperLedgerEvidence.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
         for (int row = y - 21; row < y - 14; row++) b[row * W + x + 4] = (byte)245;
-        assertFalse(OmrScoreInterpreter.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
+        assertFalse(UpperLedgerEvidence.shortUpperLedger(labels, a, b, W, H, x, y, right, top, GAP));
     }
 
     @Test public void shaftThroughTwoOrThreeLedgerRulesNeedsInkAndSemanticSupport() {
@@ -325,14 +325,14 @@ public final class MeasuredLedgerOwnershipTest {
                 Arrays.fill(ink, p-10, p+11, (byte)23);
             }
             byte[] other = ink.clone();
-            assertFalse(OmrScoreInterpreter.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
+            assertFalse(RemoteLedgerEvidence.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
             for (int row = y+5; row <= top+g; row++)
                 labels[row*W+x-7] = OmrMeasurePostProcessor.STEM_OR_REST;
-            assertTrue(OmrScoreInterpreter.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
+            assertTrue(RemoteLedgerEvidence.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
             int p = (top-g)*W+x;
             Arrays.fill(other, p-10, p+11, (byte)238);
-            assertFalse(OmrScoreInterpreter.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
-            assertFalse(OmrScoreInterpreter.soloLedgerShaft(labels, other, ink, W, H, x, y, g, top) >= 0);
+            assertFalse(RemoteLedgerEvidence.soloLedgerShaft(labels, ink, other, W, H, x, y, g, top) >= 0);
+            assertFalse(RemoteLedgerEvidence.soloLedgerShaft(labels, other, ink, W, H, x, y, g, top) >= 0);
         }
     }
 
@@ -343,10 +343,10 @@ public final class MeasuredLedgerOwnershipTest {
         for (int row = top; row <= top + g; row += g)
             Arrays.fill(a, row*W+x-17, row*W+x+18, (byte)20);
         byte[] b = a.clone();
-        assertTrue(OmrScoreInterpreter.bareSoloTail(a,b,W,H,x,top,g));
+        assertTrue(RemoteLedgerEvidence.bareSoloTail(a,b,W,H,x,top,g));
         Arrays.fill(b, (top+7)*W+x, (top+7)*W+x+16, (byte)20);
-        assertFalse(OmrScoreInterpreter.bareSoloTail(a,b,W,H,x,top,g));
-        assertFalse(OmrScoreInterpreter.bareSoloTail(b,a,W,H,x,top,g));
+        assertFalse(RemoteLedgerEvidence.bareSoloTail(a,b,W,H,x,top,g));
+        assertFalse(RemoteLedgerEvidence.bareSoloTail(b,a,W,H,x,top,g));
     }
 
 
@@ -358,7 +358,7 @@ public final class MeasuredLedgerOwnershipTest {
         var make = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         make.setAccessible(true);
         var head = make.newInstance(300, X-11, X+11, y-9, y+9, (float)X, (float)y);
-        var read = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+        var read = LedgerPitchCorrection.class.getDeclaredMethod("staffLedgerStep",
                 OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
                 type, float.class, float.class);
         read.setAccessible(true);
@@ -383,7 +383,7 @@ public final class MeasuredLedgerOwnershipTest {
         var make = type.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         make.setAccessible(true);
         var head = make.newInstance(149, X-8, X+8, 39, 51, (float)X, 45f);
-        var read = OmrScoreInterpreter.class.getDeclaredMethod("staffLedgerStep",
+        var read = LedgerPitchCorrection.class.getDeclaredMethod("staffLedgerStep",
                 OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, int.class, int.class,
                 type, float.class, float.class);
         read.setAccessible(true);
@@ -404,13 +404,13 @@ public final class MeasuredLedgerOwnershipTest {
             Arrays.fill(ink, (y+d)*W+X-12, (y+d)*W+X+13, (byte)25);
         Arrays.fill(ink, (y+28)*W+X-40, (y+28)*W+X+41, (byte)25);
         Arrays.fill(ink, y*W+X-23, y*W+X-16, (byte)20);
-        assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,13));
-        assertTrue(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,13,true));
+        assertFalse(StaffHeadAssignment.spreadUpperLedgers(ink,W,H,X,y,GAP,13));
+        assertTrue(StaffHeadAssignment.spreadUpperLedgers(ink,W,H,X,y,GAP,13,true));
         var outer = ink.clone();
         Arrays.fill(outer, y*W+X+15, y*W+X+24, (byte)20);
-        assertFalse(OmrScoreInterpreter.spreadUpperLedgers(outer,W,H,X,y,GAP,13,true));
+        assertFalse(StaffHeadAssignment.spreadUpperLedgers(outer,W,H,X,y,GAP,13,true));
         Arrays.fill(ink, (y+14)*W+X-23, (y+14)*W+X-16, (byte)20);
-        assertFalse(OmrScoreInterpreter.spreadUpperLedgers(ink,W,H,X,y,GAP,13,true));
+        assertFalse(StaffHeadAssignment.spreadUpperLedgers(ink,W,H,X,y,GAP,13,true));
     }
 
     @Test public void pairedPitchesUseTheWholeLedgerStackOnEitherStaff() {
@@ -421,10 +421,10 @@ public final class MeasuredLedgerOwnershipTest {
         Arrays.fill(a, (y+28)*W+X-40, (y+28)*W+X+41, (byte)25);
         for (int staff = 0; staff < 2; staff++) {
             int key = ScoreNoteEvent.ACCIDENTAL_FROM_KEY;
-            assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,a,a.clone(),W,H,X,y,GAP,13,staff,key) == 12);
-            assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,a,a.clone(),W,H,X,y,GAP,12,staff,key) == 12);
-            assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,a,blank,W,H,X,y,GAP,13,staff,key) == 13);
-            assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,a,a,W,H,X,y,GAP,13,staff,key) == 13);
+            assertTrue(RegionalPitchFrames.pairedLedgerStep(null,a,a.clone(),W,H,X,y,GAP,13,staff,key) == 12);
+            assertTrue(RegionalPitchFrames.pairedLedgerStep(null,a,a.clone(),W,H,X,y,GAP,12,staff,key) == 12);
+            assertTrue(RegionalPitchFrames.pairedLedgerStep(null,a,blank,W,H,X,y,GAP,13,staff,key) == 13);
+            assertTrue(RegionalPitchFrames.pairedLedgerStep(null,a,a,W,H,X,y,GAP,13,staff,key) == 13);
         }
     }
 
@@ -435,10 +435,10 @@ public final class MeasuredLedgerOwnershipTest {
         Arrays.fill(a,(y+24)*W+X-40,(y+24)*W+X+41,(byte)25);
         byte[] raw = a.clone();
         for (int d = 3; d <= 4; d++) Arrays.fill(raw,(y+d)*W+X-14,(y+d)*W+X+15,(byte)25);
-        assertFalse(OmrScoreInterpreter.spreadUpperLedgers(raw,W,H,X,y,14,12));
-        assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,a,raw,W,H,X,y,14,12,1,key) == 11);
+        assertFalse(StaffHeadAssignment.spreadUpperLedgers(raw,W,H,X,y,14,12));
+        assertTrue(RegionalPitchFrames.pairedLedgerStep(null,a,raw,W,H,X,y,14,12,1,key) == 11);
         Arrays.fill(raw,y*W+X-14,y*W+X+15,(byte)25);
-        assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,a,raw,W,H,X,y,14,12,1,key) == 12);
+        assertTrue(RegionalPitchFrames.pairedLedgerStep(null,a,raw,W,H,X,y,14,12,1,key) == 12);
     }
 
     @Test public void shortStackedLedgersNeedTheLowerHeadAndBothUpperRails() {
@@ -447,20 +447,20 @@ public final class MeasuredLedgerOwnershipTest {
         for (int d : new int[]{0, 12})
             Arrays.fill(a,(y+d)*W+X-8,(y+d)*W+X+9,(byte)25);
         Arrays.fill(a,(y+27)*W+X-40,(y+27)*W+X+41,(byte)25);
-        assertTrue(OmrScoreInterpreter.pairedLedgerStep(labels,a,a.clone(),W,H,X,y,GAP,13,0,key) == 13);
+        assertTrue(RegionalPitchFrames.pairedLedgerStep(labels,a,a.clone(),W,H,X,y,GAP,13,0,key) == 13);
         for (int d = 18; d <= 25; d++)
             Arrays.fill(labels,(y+d)*W+X-6,(y+d)*W+X+7,OmrMeasurePostProcessor.NOTEHEAD);
-        assertTrue(OmrScoreInterpreter.pairedLedgerStep(labels,a,a.clone(),W,H,X,y,GAP,13,0,key) == 12);
-        assertTrue(OmrScoreInterpreter.pairedLedgerStep(labels,a,a.clone(),W,H,X,y,GAP,13,1,key) == 13);
+        assertTrue(RegionalPitchFrames.pairedLedgerStep(labels,a,a.clone(),W,H,X,y,GAP,13,0,key) == 12);
+        assertTrue(RegionalPitchFrames.pairedLedgerStep(labels,a,a.clone(),W,H,X,y,GAP,13,1,key) == 13);
         byte[] wide = a.clone();
         for (int d : new int[]{0, 12})
             Arrays.fill(wide,(y+d)*W+X-12,(y+d)*W+X+13,(byte)25);
-        assertTrue(OmrScoreInterpreter.spreadUpperLedgers(wide,W,H,X,y,GAP,13));
-        assertTrue(OmrScoreInterpreter.pairedLedgerStep(labels,wide,a,W,H,X,y,GAP,13,0,key) == 12);
+        assertTrue(StaffHeadAssignment.spreadUpperLedgers(wide,W,H,X,y,GAP,13));
+        assertTrue(RegionalPitchFrames.pairedLedgerStep(labels,wide,a,W,H,X,y,GAP,13,0,key) == 12);
         for (int d : new int[]{0, 12, 27}) {
             byte[] raw = a.clone();
             Arrays.fill(raw,(y+d)*W+X-40,(y+d)*W+X+41,(byte)230);
-            assertTrue(OmrScoreInterpreter.pairedLedgerStep(labels,a,raw,W,H,X,y,GAP,13,0,key) == 13);
+            assertTrue(RegionalPitchFrames.pairedLedgerStep(labels,a,raw,W,H,X,y,GAP,13,0,key) == 13);
         }
     }
 
@@ -474,15 +474,15 @@ public final class MeasuredLedgerOwnershipTest {
             }
         }
         Arrays.fill(ink, (y-6)*W+X-11, (y-6)*W+X+12, (byte)30);
-        assertTrue(OmrScoreInterpreter.descendingLedgerFrame(ink,W,H,X,y,GAP) == null);
+        assertTrue(PrintedPitchSteps.descendingLedgerFrame(ink,W,H,X,y,GAP) == null);
         for (int row = y-24; row <= y+13; row++) ink[row*W+X-6] = 30;
-        float[] phase = OmrScoreInterpreter.descendingLedgerFrame(ink,W,H,X,y,GAP);
+        float[] phase = PrintedPitchSteps.descendingLedgerFrame(ink,W,H,X,y,GAP);
         assertTrue(phase != null && Math.round(2*(phase[0]-y)/phase[1]) == -3);
         byte[] clipped = ink.clone();
         Arrays.fill(clipped, 0, (y-60)*W, (byte)245);
-        assertTrue(OmrScoreInterpreter.descendingLedgerFrame(clipped,W,H,X,y,GAP) == null);
+        assertTrue(PrintedPitchSteps.descendingLedgerFrame(clipped,W,H,X,y,GAP) == null);
         Arrays.fill(ink, (y-6)*W+X-11, (y-6)*W+X+12, (byte)245);
-        assertTrue(OmrScoreInterpreter.descendingLedgerFrame(ink,W,H,X,y,GAP) == null);
+        assertTrue(PrintedPitchSteps.descendingLedgerFrame(ink,W,H,X,y,GAP) == null);
     }
 
     @Test public void countShortLedgersBeforeRoundingASpreadSpace() {
@@ -499,13 +499,13 @@ public final class MeasuredLedgerOwnershipTest {
                 labels[j*W+x-8] = OmrMeasurePostProcessor.STEM_OR_REST;
             }
             byte[] b = a.clone();
-            assertTrue(OmrScoreInterpreter.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 9+2*lines);
+            assertTrue(BassLedgerEvidence.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 9+2*lines);
             Arrays.fill(b,y*W+x-13,y*W+x+14,(byte)30);
             Arrays.fill(a,y*W+x-13,y*W+x+14,(byte)30);
-            assertTrue(OmrScoreInterpreter.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 0);
+            assertTrue(BassLedgerEvidence.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 0);
             Arrays.fill(a,y*W+x-13,y*W+x+14,(byte)240);
             Arrays.fill(b,(y+7+gap)*W+x-13,(y+7+gap)*W+x+14,(byte)240);
-            assertTrue(OmrScoreInterpreter.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 0);
+            assertTrue(BassLedgerEvidence.highLedgerSpace(labels,a,b,W,H,x,y,gap) == 0);
         }
     }
 
@@ -521,13 +521,13 @@ public final class MeasuredLedgerOwnershipTest {
             Arrays.fill(labels, row*W+x-6, row*W+x+7, OmrMeasurePostProcessor.NOTEHEAD);
         }
         byte[] b = a.clone();
-        assertTrue(OmrScoreInterpreter.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
+        assertTrue(RemoteLedgerEvidence.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
         b[(top+5)*W+x-6] = (byte)240;
-        assertFalse(OmrScoreInterpreter.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
+        assertFalse(RemoteLedgerEvidence.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
         b = a.clone();
         Arrays.fill(b, (top+8*gap)*W+x-6, (top+8*gap)*W+x+7, (byte)20);
-        assertFalse(OmrScoreInterpreter.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
-        assertFalse(OmrScoreInterpreter.bareThroughChord(labels,b,a,W,H,x,y,top,gap));
+        assertFalse(RemoteLedgerEvidence.bareThroughChord(labels,a,b,W,H,x,y,top,gap));
+        assertFalse(RemoteLedgerEvidence.bareThroughChord(labels,b,a,W,H,x,y,top,gap));
     }
 
 
@@ -539,18 +539,18 @@ public final class MeasuredLedgerOwnershipTest {
             for(int j=-2; j<=2; j++) ink[(center+j)*W+X+dx] = 32;
             if (Math.abs(dx)>4) ink[(y+2)*W+X+dx] = 32;
         }
-        assertTrue(OmrScoreInterpreter.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
+        assertTrue(PrintedTremoloOwnership.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
         ink[(y+2)*W+X] = 32;
-        assertFalse(OmrScoreInterpreter.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
+        assertFalse(PrintedTremoloOwnership.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
         ink[(y+2)*W+X] = (byte)240;
         for(int j=-10; j<=10; j++) ink[(mark+j)*W+X+7] = 32;
-        assertFalse(OmrScoreInterpreter.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
+        assertFalse(PrintedTremoloOwnership.isolatedWholeSlash(ink,W,H,X,y,mark,GAP));
     }
 
     @Test public void compactDotRoundsOnlyAtResolvedScale() {
-        assertTrue(OmrScoreInterpreter.compactDotFill(35,8,10));
-        assertFalse(OmrScoreInterpreter.compactDotFill(34,8,10));
-        assertFalse(OmrScoreInterpreter.compactDotFill(7,4,4));
+        assertTrue(PrintedTremoloOwnership.compactDotFill(35,8,10));
+        assertFalse(PrintedTremoloOwnership.compactDotFill(34,8,10));
+        assertFalse(PrintedTremoloOwnership.compactDotFill(7,4,4));
     }
 
     @Test public void displacedUnisonRequiresBothAlignedDots() throws Exception {
@@ -558,7 +558,7 @@ public final class MeasuredLedgerOwnershipTest {
         var ctor = type.getDeclaredConstructors()[0];
         ctor.setAccessible(true);
         var head = ctor.newInstance(140,X-8,X+8,74,86,(float)X,80f);
-        var pair = OmrScoreInterpreter.class.getDeclaredMethod("pairedUnisonDots",
+        var pair = OpposedStemTips.class.getDeclaredMethod("pairedUnisonDots",
                 byte[].class, int.class, int.class, type, float.class);
         pair.setAccessible(true);
         byte[] ink = paper(240);
@@ -574,10 +574,10 @@ public final class MeasuredLedgerOwnershipTest {
     @Test public void displacedSecondRejectsOpposingStem() {
         byte[] ink=paper(245);
         for (int i=85;i<=115;i++) ink[i*W+X]=24;
-        assertTrue(OmrScoreInterpreter.sharedDownstroke(ink,W,H,X,80,74,GAP));
+        assertTrue(BassRailContinuity.sharedDownstroke(ink,W,H,X,80,74,GAP));
         for (int i=40;i<=70;i++) ink[i*W+X]=24;
-        assertFalse(OmrScoreInterpreter.sharedDownstroke(ink,W,H,X,80,74,GAP));
-        assertFalse(OmrScoreInterpreter.sharedDownstroke(paper(245),W,H,X,80,74,GAP));
+        assertFalse(BassRailContinuity.sharedDownstroke(ink,W,H,X,80,74,GAP));
+        assertFalse(BassRailContinuity.sharedDownstroke(paper(245),W,H,X,80,74,GAP));
     }
 
     @Test public void sharedSharpOnlyCarriesOnItsOwnRow() throws Exception {
@@ -592,7 +592,7 @@ public final class MeasuredLedgerOwnershipTest {
         var choice=OmrScoreInterpreter.WrittenAccidentalChoice.class.getDeclaredConstructor(
                 int.class,Object.class,Object.class,int.class,int.class,boolean.class);
         choice.setAccessible(true);
-        var resolve=OmrScoreInterpreter.class.getDeclaredMethod("resolveSecondSigns",java.util.List.class,
+        var resolve=AccidentalState.class.getDeclaredMethod("resolveSecondSigns",java.util.List.class,
                 java.util.IdentityHashMap.class,java.util.IdentityHashMap.class,
                 byte[].class,byte[].class,byte[].class,int.class,int.class,java.util.IdentityHashMap.class);
         resolve.setAccessible(true);
@@ -618,7 +618,7 @@ public final class MeasuredLedgerOwnershipTest {
     }
 
     @Test public void naturalBetweenSecondsNeedsBothSourceBars() throws Exception {
-        var method=OmrScoreInterpreter.class.getDeclaredMethod("cancellingSecond",byte[].class,
+        var method=CurvedFlagEvidence.class.getDeclaredMethod("cancellingSecond",byte[].class,
                 byte[].class,byte[].class,int.class,int.class,int.class,int.class,float.class,float.class);
         method.setAccessible(true);
         byte[] labels=new byte[W*H], ink=paper(244);
@@ -650,15 +650,15 @@ public final class MeasuredLedgerOwnershipTest {
                     for (int row = cy-1; row <= cy+1; row++)
                         Arrays.fill(ink, row*W+X-12, row*W+X+13, (byte)28);
                 }
-                assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
+                assertTrue(UpperLedgerChains.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
                 Arrays.fill(ink, base*W+X-32, base*W+X+33, (byte)25);
-                assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 8+2*lines);
+                assertTrue(UpperLedgerChains.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 8+2*lines);
                 byte[] cut = ink.clone();
                 for (int row = end+1; row <= end+10; row++) cut[row*W+X-7] = (byte)paper;
-                assertTrue(OmrScoreInterpreter.extendedLedgerColumn(cut,W,H,X,y,end,GAP) == 0);
+                assertTrue(UpperLedgerChains.extendedLedgerColumn(cut,W,H,X,y,end,GAP) == 0);
                 for (int row = y-1; row <= y+1; row++)
                     Arrays.fill(ink, row*W+X-36, row*W+X+37, (byte)28);
-                assertTrue(OmrScoreInterpreter.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
+                assertTrue(UpperLedgerChains.extendedLedgerColumn(ink,W,H,X,y,end,GAP) == 0);
             }
         }
     }
@@ -674,13 +674,13 @@ public final class MeasuredLedgerOwnershipTest {
                 Arrays.fill(ink, (y+dy)*W+X-reach, (y+dy)*W+X+reach+1, (byte)30);
             }
             byte[] raw = ink.clone();
-            assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,ink,raw,W,H,X,y,GAP,15,0,key) == 14);
-            assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,ink,raw,W,H,X,y,GAP,15,1,key) == 15);
+            assertTrue(RegionalPitchFrames.pairedLedgerStep(null,ink,raw,W,H,X,y,GAP,15,0,key) == 14);
+            assertTrue(RegionalPitchFrames.pairedLedgerStep(null,ink,raw,W,H,X,y,GAP,15,1,key) == 15);
             for (int dy : new int[]{0, 13, 26, 40}) {
                 byte[] missing = raw.clone();
                 Arrays.fill(missing, (y+dy)*W+X-35, (y+dy)*W+X+36, (byte)242);
-                assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,ink,missing,W,H,X,y,GAP,15,0,key) == 15);
-                assertTrue(OmrScoreInterpreter.pairedLedgerStep(null,missing,raw,W,H,X,y,GAP,15,0,key) == 15);
+                assertTrue(RegionalPitchFrames.pairedLedgerStep(null,ink,missing,W,H,X,y,GAP,15,0,key) == 15);
+                assertTrue(RegionalPitchFrames.pairedLedgerStep(null,missing,raw,W,H,X,y,GAP,15,0,key) == 15);
             }
         }
     }
@@ -701,12 +701,12 @@ public final class MeasuredLedgerOwnershipTest {
             ink[row*W+x-9]=40;
             map[row*W+x-9]=OmrMeasurePostProcessor.STEM_OR_REST;
         }
-        assertTrue(OmrScoreInterpreter.descendingThirdLedger(map,ink,ink.clone(),W,H,x,y,y+3*g,g));
+        assertTrue(StaffHeadAssignment.descendingThirdLedger(map,ink,ink.clone(),W,H,x,y,y+3*g,g));
         byte[] partial=ink.clone();
         Arrays.fill(partial,(y+g-2)*W,(y+g+3)*W,(byte) 231);
-        assertFalse(OmrScoreInterpreter.descendingThirdLedger(map,ink,partial,W,H,x,y,y+3*g,g));
+        assertFalse(StaffHeadAssignment.descendingThirdLedger(map,ink,partial,W,H,x,y,y+3*g,g));
         Arrays.fill(map,(byte) 0);
-        assertFalse(OmrScoreInterpreter.descendingThirdLedger(map,ink,ink.clone(),W,H,x,y,y+3*g,g));
+        assertFalse(StaffHeadAssignment.descendingThirdLedger(map,ink,ink.clone(),W,H,x,y,y+3*g,g));
     }
 
     @Test
@@ -750,7 +750,7 @@ public final class MeasuredLedgerOwnershipTest {
         var high = box.newInstance(275, 89, 111, top - 8, top + 8, 100f, (float) top);
         var low = box.newInstance(275, 89, 111, 85, 101, 100f, 93f);
         var row = frame.newInstance(125f, 189f, 16f);
-        var proof = owner.getDeclaredMethod("filledBeamedDyadLedger", byte[].class, byte[].class,
+        var proof = UpperLedgerEvidence.class.getDeclaredMethod("filledBeamedDyadLedger", byte[].class, byte[].class,
                 byte[].class, int.class, int.class, component, staff, java.util.List.class, java.util.List.class);
         proof.setAccessible(true);
         return (boolean) proof.invoke(null, new byte[w*h], gray, raw, w, h, high, row,

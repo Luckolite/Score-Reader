@@ -62,7 +62,7 @@ public class LocallyScaledDoubleRailTest {
             var frame = staffType.getDeclaredConstructor(float.class, float.class, float.class);
             frame.setAccessible(true);
             staff = frame.newInstance(64f, 124f, 15f);
-            proof = decoder.getDeclaredMethod("locallyScaledDoubleRailFragments", byte[].class,
+            proof = AccidentalRailEvidence.class.getDeclaredMethod("locallyScaledDoubleRailFragments", byte[].class,
                     int.class, int.class, List.class, List.class, List.class);
             proof.setAccessible(true);
         }

@@ -20,7 +20,7 @@ public final class LocalStaffOwnershipTest {
         alias.index = 1;
         var staffs = new ArrayList<>(List.of(real, alias, unresolved));
         var raw = page(100, 300);
-        OmrScoreInterpreter.recoverLocalSingletonOwnership(staffs, systems(), raw, raw.clone(), WIDTH, HEIGHT);
+        PhysicalStaffOwnership.recoverLocalSingletonOwnership(staffs, systems(), raw, raw.clone(), WIDTH, HEIGHT);
         assertEquals(List.of(real, unresolved), staffs);
         assertEquals(1, real.count);
         assertEquals(0, real.index);
@@ -38,7 +38,7 @@ public final class LocalStaffOwnershipTest {
         second.index = 1;
         var staffs = new ArrayList<>(List.of(real, second, unresolved));
         var raw = page(100, 190, 300);
-        OmrScoreInterpreter.recoverLocalSingletonOwnership(staffs, systems(), raw, raw.clone(), WIDTH, HEIGHT);
+        PhysicalStaffOwnership.recoverLocalSingletonOwnership(staffs, systems(), raw, raw.clone(), WIDTH, HEIGHT);
         assertEquals(List.of(real, second, unresolved), staffs);
         assertEquals(2, real.count);
         assertEquals(1, second.index);
@@ -64,7 +64,7 @@ public final class LocalStaffOwnershipTest {
         lower.index = 1;
         var decoded = new ArrayList<>(List.of(upper, lower));
         var systems = List.of(List.of(frame(100)), List.of(frame(205)));
-        OmrScoreInterpreter.recoverLocalSingletonOwnership(decoded, systems, raw, prepared, WIDTH, HEIGHT);
+        PhysicalStaffOwnership.recoverLocalSingletonOwnership(decoded, systems, raw, prepared, WIDTH, HEIGHT);
         assertEquals(List.of(upper, lower), decoded);
         assertEquals(split ? 1 : 2, upper.count);
         assertEquals(split ? 1 : 2, lower.count);
@@ -107,7 +107,7 @@ public final class LocalStaffOwnershipTest {
         var ctor = component.getDeclaredConstructor(int.class, int.class, int.class, int.class, int.class, float.class, float.class);
         ctor.setAccessible(true);
         var head = ctor.newInstance(80, x - 5, x + 5, y - 4, y + 4, (float) x, (float) y);
-        var method = OmrScoreInterpreter.class.getDeclaredMethod("localRegionStaff", List.class, component,
+        var method = PhysicalStaffOwnership.class.getDeclaredMethod("localRegionStaff", List.class, component,
                 OmrScoreInterpreter.Staff.class, byte[].class, byte[].class, byte[].class, int.class, int.class);
         method.setAccessible(true);
         return (OmrScoreInterpreter.Staff)method.invoke(null, staffs, head, fallback, null, null, null, WIDTH, HEIGHT);

@@ -41,12 +41,12 @@ final class BeamedArtificialFourths {
                     labels, raw, normalized, width, height, 2, null, false, pairedTouches);
             if (proved == null) continue;
             var literals = notes.get(owners.get(0)).stemDirection() == 1
-                    ? OmrScoreInterpreter.harmonicTouchAccidentalsInMeasures(
+                    ? WrittenAccidentalSelection.harmonicTouchAccidentalsInMeasures(
                             labels, normalized, raw, width, height, score, proved.touches())
-                    : OmrScoreInterpreter.harmonicTouchAccidentals(
+                    : WrittenAccidentalSelection.harmonicTouchAccidentals(
                             labels, normalized, raw, width, height, score, proved.touches());
             var naturalPairs = notes.get(owners.get(0)).stemDirection() == 1
-                    ? OmrScoreInterpreter.harmonicNaturalPairs(
+                    ? WrittenAccidentalSelection.harmonicNaturalPairs(
                             labels, normalized, raw, width, height, score.measures().get(bar), proved.touches())
                     : java.util.Set.<ScoreNoteEvent>of();
             if (!naturalPairs.isEmpty()) naturalPairs.removeIf(note -> !Integer.valueOf(ScoreNoteEvent.ACCIDENTAL_FROM_KEY)
@@ -236,7 +236,7 @@ final class BeamedArtificialFourths {
             var rows = UnnumberedTripletInk.sourceRows(region, score.measures(), height);
             var proved = provedRun(region, notes, owners, labels, raw, normalized, width, height, 1, rows, compact);
             if (proved == null) continue;
-            var literals = OmrScoreInterpreter.harmonicTouchAccidentals(
+            var literals = WrittenAccidentalSelection.harmonicTouchAccidentals(
                     labels, normalized, raw, width, height, score, proved.touches());
             if (!closedFourthSpelling(notes, events, owners, literals, keys[bar])) continue;
             if (changed == null) changed = new ArrayList<>(notes);
@@ -276,7 +276,7 @@ final class BeamedArtificialFourths {
                     float localGap = (next.bottom() - next.top()) * height / 8.2f;
                     var touch = new ArtificialHarmonics.TouchHead(cadence, xAt(cadence, next, width),
                             cadence.pageY() * height - 1.5f * localGap, localGap);
-                    var signs = OmrScoreInterpreter.harmonicTouchAccidentals(
+                    var signs = WrittenAccidentalSelection.harmonicTouchAccidentals(
                             labels, normalized, raw, width, height, score, List.of(touch));
                     if (Integer.valueOf(ScoreNoteEvent.ACCIDENTAL_FROM_KEY).equals(signs.get(cadence))
                             && closedFourthSpelling(notes, events, following, signs, keys[bar + 1])) {
@@ -337,7 +337,7 @@ final class BeamedArtificialFourths {
         if (touches.isEmpty() || score.notes().size() != events.size()) return score;
         var changed = new ArrayList<>(score.notes());
         var glyphs = touches.stream().map(ArtificialHarmonics.BeamedTouch::glyph).toList();
-        var marks = OmrScoreInterpreter.harmonicTouchAccidentals(
+        var marks = WrittenAccidentalSelection.harmonicTouchAccidentals(
                 labels, normalized, raw, width, height, score, glyphs);
         for (var touch : touches) {
             var source = touch.glyph().stop();
@@ -390,7 +390,7 @@ final class BeamedArtificialFourths {
                 queries.add(new ArtificialHarmonics.TouchHead(stop, touch.x(),
                         stop.pageY() * height, touch.gap()));
         }
-        var literals = OmrScoreInterpreter.harmonicTouchAccidentals(
+        var literals = WrittenAccidentalSelection.harmonicTouchAccidentals(
                 labels, normalized, raw, width, height, score, queries);
         for (int i : owners)
             if (Integer.valueOf(ScoreNoteEvent.ACCIDENTAL_NATURAL).equals(literals.get(score.notes().get(i))))
@@ -822,7 +822,7 @@ final class BeamedArtificialFourths {
                     note.stemDirection())) return;
             touches.add(new ArtificialHarmonics.TouchHead(note, x, y - 1.5f * gap, gap));
         }
-        var literals = OmrScoreInterpreter.harmonicTouchAccidentals(
+        var literals = WrittenAccidentalSelection.harmonicTouchAccidentals(
                 labels, normalized, raw, width, height, score, touches);
         var carry = new HashMap<Integer, Integer>();
         var pitchPairs = new ArrayList<int[]>(owners.size());
@@ -873,13 +873,13 @@ final class BeamedArtificialFourths {
             var stop = touch.stop();
             float y = stop.pageY() * height;
             if (stop.writtenAccidental() == ScoreNoteEvent.ACCIDENTAL_SHARP
-                    && OmrScoreInterpreter.printedStoppedHarmonicSharp(
+                    && DoubleSharpEvidence.printedStoppedHarmonicSharp(
                             raw, width, height, touch.x(), y, touch.gap())
-                    && OmrScoreInterpreter.printedStoppedHarmonicSharp(
+                    && DoubleSharpEvidence.printedStoppedHarmonicSharp(
                             normalized, width, height, touch.x(), y, touch.gap()))
                 queries.add(new ArtificialHarmonics.TouchHead(stop, touch.x(), y, touch.gap()));
         }
-        var literals = OmrScoreInterpreter.harmonicTouchAccidentals(
+        var literals = WrittenAccidentalSelection.harmonicTouchAccidentals(
                 labels, normalized, raw, width, height, score, queries);
         for (int index : owners)
             if (Integer.valueOf(ScoreNoteEvent.ACCIDENTAL_SHARP).equals(literals.get(score.notes().get(index))))
@@ -1015,7 +1015,7 @@ final class BeamedArtificialFourths {
         float x = xAt(note, bar, width), y = note.pageY() * height;
         float gap = (bar.bottom() - bar.top()) * height / 8.2f;
         var touch = new ArtificialHarmonics.TouchHead(note, x, y - 1.5f * gap, gap);
-        var marks = OmrScoreInterpreter.harmonicTouchAccidentals(
+        var marks = WrittenAccidentalSelection.harmonicTouchAccidentals(
                 labels, normalized, raw, width, height, score, List.of(touch));
         // A closed half inheriting the signature must not consume another accidental.
         if (!Integer.valueOf(ScoreNoteEvent.ACCIDENTAL_FROM_KEY).equals(marks.get(note))) return;

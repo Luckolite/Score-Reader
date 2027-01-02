@@ -25,7 +25,7 @@ public class ClosedHalfOctaveCadenceTest {
         paint(page, 109, 112, 90, 91, 0);
         paint(page, 110, 117, 103, 104, 0);
         var detached =
-                OmrScoreInterpreter.class.getDeclaredMethod(
+                SplitBeamRecovery.class.getDeclaredMethod(
                         "detachedOneBesideDownstem",
                         byte[].class,
                         int.class,
