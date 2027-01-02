@@ -125,7 +125,13 @@ MP3 uses a simple synthesized tone and the same timing as MIDI. Install the `aud
 
 ## Java
 
-The standalone JAR is built at `src/sheet_music_recognition/interpreter.jar`. Add it to your classpath. Supply a row-major segmentation label map and grayscale image, each as a flat `byte[]` of length `width * height`:
+Run `python scripts/build_java.py` to rebuild the Java core and stage the
+default model. Add `src/sheet_music_recognition/score-reader-core.jar` to your
+classpath. If upgrading from an older build, replace the old JAR entry.
+The Java package names are unchanged. See the [model file guide](../models/MODEL_CARD.md)
+if your application loads weights by path.
+
+Supply a row-major segmentation label map and grayscale image, each as a flat `byte[]` of length `width * height`:
 
 ```java
 import io.github.luckolite.interpreter.ScorePageInterpretation;

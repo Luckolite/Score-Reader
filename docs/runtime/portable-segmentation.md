@@ -16,7 +16,7 @@ an already verified local conversion to build and run the generated controls:
 ```sh
 python scripts/build_java.py
 python scripts/build_portable_segmentation.py --onnx-jar /path/to/onnxruntime-1.25.1.jar \
-  --model /path/to/music_sheets_v3_float16.onnx --java /path/to/java
+  --model /path/to/verified-v3-segmentation.onnx --java /path/to/java
 ```
 
 Omit `--model` to compile only. Both supplied artifacts are checksum-checked.

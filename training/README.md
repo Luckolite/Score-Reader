@@ -16,7 +16,7 @@ From the repository root:
 python -m pip install -r training/requirements-training.txt
 python training/generate.py --out training/corpus-new --count 600 --workers 4 --start 5000000
 python training/audit_corpus.py training/corpus-new --out training/corpus-new-audit.json
-python training/train_v4.py --corpus training/corpus-new --checkpoint models/best.pt --out training/runs/new-v4 --steps 3000 --batch 8
+python training/train_v4.py --corpus training/corpus-new --checkpoint models/score-reader-v4-checkpoint.pt --out training/runs/new-v4 --steps 3000 --batch 8
 ```
 
 Choose a new output directory for each run. The generator authors new MEI exercises
@@ -29,7 +29,7 @@ To load tensors directly, put `training/` on Python's import path:
 import torch
 from model_v4 import Segmenter
 
-checkpoint = torch.load("models/best.pt", map_location="cpu", weights_only=True)
+checkpoint = torch.load("models/score-reader-v4-checkpoint.pt", map_location="cpu", weights_only=True)
 model = Segmenter()
 model.load_state_dict(checkpoint["state_dict"])
 model.eval()
@@ -112,7 +112,7 @@ tempo, repeat-navigation, or symbol-semantics work.
 
 ```sh
 python -m pip install -r training/requirements-export.txt
-python training/export_v4.py models/weights.npz training/runs/v4-export
+python training/export_v4.py models/score-reader-v4-weights.npz training/runs/v4-export
 ```
 
 Use a fine-tuned run's `weights.npz` to export its model. The exporter checks both

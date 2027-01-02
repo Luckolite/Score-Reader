@@ -7,10 +7,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from .runtime import java_executable
+from .runtime import CORE_JAR, java_executable
 
 
-_INTERPRETER_JAR = Path(__file__).with_name('interpreter.jar')
 _MAX_REQUEST_BYTES = 64 * 1024 * 1024
 
 
@@ -21,7 +20,7 @@ def pack_measure_beats(beats):
 
 def run_json_bridge(data, java_class, *, request_name, output_name, temp_prefix,
                     request_label, engine_label, missing_jar_error=None):
-    if missing_jar_error is not None and not _INTERPRETER_JAR.is_file():
+    if missing_jar_error is not None and not CORE_JAR.is_file():
         raise RuntimeError(missing_jar_error)
     if len(data) > _MAX_REQUEST_BYTES:
         raise ValueError(f'{request_label} request too large')
@@ -31,7 +30,7 @@ def run_json_bridge(data, java_class, *, request_name, output_name, temp_prefix,
         output = request.with_name(output_name)
         request.write_bytes(data)
         result = subprocess.run(
-            [java_executable(), '-Xmx512m', '-cp', str(_INTERPRETER_JAR),
+            [java_executable(), '-Xmx512m', '-cp', str(CORE_JAR),
              f'io.github.luckolite.interpreter.{java_class}', str(request), str(output)],
             capture_output=True, text=True, encoding='utf-8', timeout=60,
         )

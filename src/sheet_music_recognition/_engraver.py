@@ -12,7 +12,7 @@ from urllib.request import urlopen
 import warnings
 from zipfile import ZipFile
 
-from .runtime import java_executable
+from .runtime import CORE_JAR, java_executable
 
 _REPO = 'Luckolite/Score-Engraver'
 _RELEASE = f'https://api.github.com/repos/{_REPO}/releases/latest'
@@ -127,9 +127,8 @@ def require_runtime():
 
 def engrave(runtime, source, result):
     font = result.parent / 'Bravura.otf'
-    jar = Path(__file__).with_name('interpreter.jar')
-    if jar.is_file():
-        with ZipFile(jar) as archive:
+    if CORE_JAR.is_file():
+        with ZipFile(CORE_JAR) as archive:
             font.write_bytes(archive.read('io/github/luckolite/interpreter/Bravura.otf'))
     else:
         shutil.copyfile(Path(__file__).resolve().parents[2] / 'java/assets/Bravura.otf', font)

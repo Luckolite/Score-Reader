@@ -3092,7 +3092,7 @@ The meter table contains 3,162 reference masks rendered from the bundled SIL OFL
 
 The original 1,258 masks are a byte-exact prefix of the expanded table. Only the offline generator uses the reference JDK rasterizer. The test suite pins the dimensions and expanded pixels for each size group, including out-of-table samples. Android reads identical bytes from assets. The desktop worker packages the same table next to its Java classes.
 
-After building the Java core, compile the generator against `src/sheet_music_recognition/interpreter.jar` with `javac --release 17 -d <classes>`. Run `io.github.luckolite.interpreter.GenerateMeterGlyphAtlas` with the classes and JAR on the classpath, passing `java/assets/Bravura.otf` and the output path. A verified generator run reproduces the table hash in the glyph manifest.
+After building the Java core, compile the generator against `src/sheet_music_recognition/score-reader-core.jar` with `javac --release 17 -d <classes>`. Run `io.github.luckolite.interpreter.GenerateMeterGlyphAtlas` with the classes and JAR on the classpath, passing `java/assets/Bravura.otf` and the output path. A verified generator run reproduces the table hash in the glyph manifest.
 
 ## Verified decoder and segmentation optimizations
 

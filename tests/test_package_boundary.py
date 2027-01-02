@@ -92,8 +92,8 @@ class WheelBoundaryTests(unittest.TestCase):
         package = "sheet_music_recognition/"
         self.tracked = ["src/" + package + "__init__.py", "src/" + package + "score-engraver.jar"]
         files = {path[4:]: path for path in self.tracked}
-        files[package + "interpreter.jar"] = "src/" + package + "interpreter.jar"
-        for name in ("music_sheets_v4_float16.tflite", "paper_field_v1.onnx", "printed-score-v11.onnx"):
+        files[package + "score-reader-core.jar"] = "src/" + package + "score-reader-core.jar"
+        for name in ("score-reader-v4-segmentation-float16.tflite", "paper_field_v1.onnx", "printed-score-v11.onnx"):
             files[package + "data/" + name] = "models/" + name
         files[package + "data/LICENSE"] = "LICENSE"
         files[package + "data/NOTICE"] = "NOTICE"
@@ -113,6 +113,15 @@ class WheelBoundaryTests(unittest.TestCase):
             for name, content in self.contents.items():
                 archive.writestr(name, content)
         verification.verify_wheel(self.wheel, self.tracked, self.root)
+
+    def test_reject_stale_artifacts_after_rebuild(self):
+        for path in ("sheet_music_recognition/interpreter.jar",
+                     "sheet_music_recognition/data/music_sheets_v4_float16.tflite"):
+            with self.subTest(path=path):
+                self.contents[path] = b"stale"
+                with self.assertRaisesRegex(SystemExit, "Wheel runtime inventory mismatch"):
+                    self.check()
+                del self.contents[path]
 
     def test_complete_runtime(self):
         self.check()
@@ -156,7 +165,7 @@ class WheelBoundaryTests(unittest.TestCase):
             self.check()
 
     def test_modified_generated_copy(self):
-        self.contents["sheet_music_recognition/data/music_sheets_v4_float16.tflite"] = b"changed"
+        self.contents["sheet_music_recognition/data/score-reader-v4-segmentation-float16.tflite"] = b"changed"
         with self.assertRaisesRegex(SystemExit, "content mismatch"):
             self.check()
 

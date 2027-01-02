@@ -1,6 +1,6 @@
 {
   "candidate": "original-hard-scan-experiment",
-  "checkpoint": "models/best.pt",
+  "checkpoint": "models/score-reader-v4-checkpoint.pt",
   "parent_sha256": "dece0e04c14552483427c00f81110f148f1dc5d46378b7953381bbb287ff178e",
   "steps": 6000,
   "batch": 6,

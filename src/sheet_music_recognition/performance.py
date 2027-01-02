@@ -31,7 +31,7 @@ def _bridge(data, source_clock=False, *, piano=False):
     return run_json_bridge(
         data, java,
         request_name='request.expr', output_name='performance.json',
-        temp_prefix='sheet-expression-', request_label='Expressive performance',
+        temp_prefix='score-reader-expression-', request_label='Expressive performance',
         engine_label='Expressive',
     )
 

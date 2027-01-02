@@ -4,7 +4,9 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+# Also ignore the generated JAR from older checkouts.
 src/sheet_music_recognition/interpreter.jar
+src/sheet_music_recognition/score-reader-core.jar
 src/sheet_music_recognition/data/
 training/runs/
 training/corpus*/

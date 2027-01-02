@@ -196,7 +196,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify the generated source")
     args = parser.parse_args()
-    source = (ROOT / "models/music_sheets_v4_float16.tflite").read_bytes()
+    source = (ROOT / "models/score-reader-v4-segmentation-float16.tflite").read_bytes()
     if sha256(source).hexdigest() != _short_arena.MODEL_SHA256:
         raise SystemExit("Bundled model checksum mismatch")
     output = ROOT / "src/sheet_music_recognition/_tile_decoder_layout.py"

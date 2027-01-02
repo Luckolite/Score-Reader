@@ -21,7 +21,7 @@ def main():
         encoder = find_ffmpeg()
     except RuntimeError:
         encoder = None
-    with tempfile.TemporaryDirectory(prefix='sheet-smoke-') as folder:
+    with tempfile.TemporaryDirectory(prefix='score-reader-smoke-') as folder:
         for extension in ('png', 'pdf'):
             output = Path(folder) / (extension + '.json')
             midi = Path(folder) / (extension + '.mid')

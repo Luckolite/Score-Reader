@@ -1,7 +1,7 @@
 # Using this in a closed-source project
 
 The original code, documentation, synthetic examples and model weights are licensed
-under **Apache License 2.0**. This includes `models/best.pt`, `models/weights.npz` and
+under **Apache License 2.0**. This includes `models/score-reader-v4-checkpoint.pt`, `models/score-reader-v4-weights.npz` and
 the TFLite models listed in `models/artifacts.json`, and the copies distributed in release packages.
 
 You can embed the decoder or weights in a commercial application, run them locally

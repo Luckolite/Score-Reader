@@ -16,7 +16,7 @@ from .typed_events import event_kind, validate_unpitched, unique_event_indexes
 def _bridge(data):
     return run_json_bridge(
         data, 'NavigationBridge', request_name='request.nav', output_name='route.json',
-        temp_prefix='sheet-navigation-', request_label='Navigation', engine_label='Navigation',
+        temp_prefix='score-reader-navigation-', request_label='Navigation', engine_label='Navigation',
         missing_jar_error='Build the Java interpreter before exporting navigation',
     )
 

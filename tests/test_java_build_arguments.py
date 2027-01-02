@@ -46,7 +46,7 @@ class JavaBuildArgumentsTest(unittest.TestCase):
                 'NOTICE': 'test notice',
                 'java/assets/Bravura.otf': '',
                 'java/src/main/resources/io/github/luckolite/interpreter/glyphs/manifest.json': '{"files":[]}',
-                'models/music_sheets_v4_float16.tflite': '',
+                'models/score-reader-v4-segmentation-float16.tflite': '',
                 'models/paper_field_v1.onnx': '',
                 'models/printed-score-v11.onnx': '',
                 'examples/scale.png': '',
@@ -58,7 +58,7 @@ class JavaBuildArgumentsTest(unittest.TestCase):
             source.parent.mkdir(parents=True)
             declaration = 'package io.github.luckolite.interpreter; public class Main'
             source.write_text(declaration + ' { static class Removed {} }', encoding='utf-8')
-            target = root / 'src/sheet_music_recognition/interpreter.jar'
+            target = root / 'src/sheet_music_recognition/score-reader-core.jar'
             removed = 'io/github/luckolite/interpreter/Main$Removed.class'
             build_java.main(root)
             with ZipFile(target) as jar:
@@ -74,7 +74,7 @@ class JavaBuildArgumentsTest(unittest.TestCase):
             with self.assertRaises(subprocess.CalledProcessError):
                 build_java.main(root)
             self.assertEqual(good, target.read_bytes())
-            self.assertEqual([], list((root / 'build').glob('java-core-*')))
+            self.assertEqual([], list((root / 'build').glob('score-reader-core-*')))
 
 
 if __name__ == '__main__':

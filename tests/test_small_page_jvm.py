@@ -19,7 +19,7 @@ from sheet_music_recognition import document, reader, runtime
 class SmallPageJvmTest(unittest.TestCase):
     def test_reusable_decoder_is_lazy_and_closes_after_nested_reads(self):
         engine = reader.Interpreter.__new__(reader.Interpreter)
-        engine.jar = Path("interpreter.jar")
+        engine.jar = Path("score-reader-core.jar")
         calls = []
         closed = []
 
@@ -48,7 +48,7 @@ class SmallPageJvmTest(unittest.TestCase):
 
     def test_failed_reusable_decoder_retries_the_same_page_and_reopens(self):
         engine = reader.Interpreter.__new__(reader.Interpreter)
-        engine.jar = Path("interpreter.jar")
+        engine.jar = Path("score-reader-core.jar")
         engine.model_sha256 = "model"
         gray = SimpleNamespace(size=200, shape=(10, 20))
         paper = SimpleNamespace(
@@ -142,7 +142,7 @@ class SmallPageJvmTest(unittest.TestCase):
 
     def test_large_automatic_review_uses_one_decoder(self):
         engine = reader.Interpreter.__new__(reader.Interpreter)
-        engine.jar = Path("interpreter.jar")
+        engine.jar = Path("score-reader-core.jar")
         engine._retry_uncertain = True
         gray = SimpleNamespace(shape=(1024, 2048), size=1024 * 2048)
         prepared = SimpleNamespace(gray=gray, annotations={})
@@ -159,7 +159,7 @@ class SmallPageJvmTest(unittest.TestCase):
 
     def test_failed_large_review_pipe_preserves_the_prepared_page(self):
         engine = reader.Interpreter.__new__(reader.Interpreter)
-        engine.jar = Path("interpreter.jar")
+        engine.jar = Path("score-reader-core.jar")
         engine._retry_uncertain = True
         gray = SimpleNamespace(shape=(1024, 2048), size=1024 * 2048)
         prepared = SimpleNamespace(gray=gray, annotations={})
@@ -175,7 +175,7 @@ class SmallPageJvmTest(unittest.TestCase):
 
     def test_failed_review_request_reuses_the_prepared_page_for_ordinary_decode(self):
         engine = reader.Interpreter.__new__(reader.Interpreter)
-        engine.jar = Path("interpreter.jar")
+        engine.jar = Path("score-reader-core.jar")
         engine._retry_uncertain = True
         prepared = SimpleNamespace(gray=SimpleNamespace(shape=(1024, 2048), size=1024 * 2048), annotations={})
         failed = Mock(side_effect=document._DecoderPipeError("pipe closed"))
@@ -205,7 +205,7 @@ class SmallPageJvmTest(unittest.TestCase):
             return nullcontext(child)
 
         with patch.object(document.subprocess, "Popen", side_effect=launch):
-            with document._decoder_pipe(["java"], Path("interpreter.jar")) as (_, decode):
+            with document._decoder_pipe(["java"], Path("score-reader-core.jar")) as (_, decode):
                 with self.assertRaisesRegex(document._DecoderPipeError, "HotSpot startup failed"):
                     decode(("page", "output"), 200)
         child.wait.assert_called_once()
@@ -213,7 +213,7 @@ class SmallPageJvmTest(unittest.TestCase):
     def test_stalled_pipe_decoder_is_terminated_at_the_page_deadline(self):
         command = [sys.executable, "-c", "import time; time.sleep(60)"]
         with patch.object(document, "decoder_timeout_seconds", return_value=.1) as deadline:
-            with document._decoder_pipe(command, Path("interpreter.jar")) as (_, decode):
+            with document._decoder_pipe(command, Path("score-reader-core.jar")) as (_, decode):
                 with self.assertRaises(subprocess.TimeoutExpired):
                     decode(("page", "output"), 18_000_000)
         deadline.assert_called_once_with(18_000_000, 1)

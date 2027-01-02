@@ -14,7 +14,7 @@ from sheet_music_recognition.runtime import java_executable
 from test_source_tempo_clock import document
 
 ROOT = Path(__file__).resolve().parents[1]
-JAR = Path(clock.__file__).with_name('interpreter.jar')
+JAR = Path(clock.__file__).with_name('score-reader-core.jar')
 PROBE = Path(__file__).with_name('fixtures') / 'SourceTempoProbe.java'
 
 

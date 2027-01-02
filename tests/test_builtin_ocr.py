@@ -311,7 +311,7 @@ class BuiltinOcrTests(unittest.TestCase):
             page = Path(folder) / "scan.page.gz"
             output = Path(folder) / "score.json"
             write_page(page, np.zeros_like(gray), gray, {"words": words})
-            run = subprocess.run([java_executable(), "-jar", str(ROOT / "src/sheet_music_recognition/interpreter.jar"),
+            run = subprocess.run([java_executable(), "-jar", str(ROOT / "src/sheet_music_recognition/score-reader-core.jar"),
                                   str(page), str(output), "4", "4", "0"],
                                  capture_output=True, text=True)
             self.assertEqual(0, run.returncode, run.stderr)

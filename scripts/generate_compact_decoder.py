@@ -184,7 +184,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check", action="store_true", help="verify the generated source")
     args = parser.parse_args()
-    original = (ROOT / "models/music_sheets_v4_float16.tflite").read_bytes()
+    original = (ROOT / "models/score-reader-v4-segmentation-float16.tflite").read_bytes()
     if sha256(original).hexdigest() != _short_arena.MODEL_SHA256:
         raise SystemExit("Bundled model checksum mismatch")
     generated = generate(original)

@@ -1,5 +1,5 @@
 {
-  "model": "music_sheets_v4_float16.tflite",
+  "model": "score-reader-v4-segmentation-float16.tflite",
   "checkpoint": "candidate24, selected step 8000 after 10000 updates",
   "status": "experimental",
   "independent_heldout_evaluated": false,

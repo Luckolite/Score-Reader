@@ -93,7 +93,7 @@ class InheritedMeterTest(unittest.TestCase):
 
     def test_older_or_missing_decoder_has_no_meter_capability(self):
         with tempfile.TemporaryDirectory() as temp:
-            jar = Path(temp) / "interpreter.jar"
+            jar = Path(temp) / "score-reader-core.jar"
             self.assertFalse(decoder_reports_adjacent_meter(jar))
             with ZipFile(jar, "w") as archive:
                 archive.writestr("io/github/luckolite/interpreter/Main.class", b"main")

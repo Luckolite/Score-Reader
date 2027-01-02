@@ -30,6 +30,7 @@ from ._tile_plan import (
     tile_windows as _tile_windows,
 )
 from .runtime import (
+    CORE_JAR,
     inference_interpreter,
     java_executable,
     release_inference_runtime as _release_inference_runtime,
@@ -38,7 +39,7 @@ from .runtime import (
 from .whitening import PaperBackgroundWhitening, WhiteningResult, MODEL_SHA256 as PAPER_FIELD_SHA256, RASTER_POLICY
 
 MODEL_SHA256 = "92ab7c34c27cb704d95f0cde247b3611d1563fdf1c114b9f9817abb18a7b6a93"
-MODEL_NAME = "music_sheets_v4_float16.tflite"
+MODEL_NAME = "score-reader-v4-segmentation-float16.tflite"
 _OCR_NUMBER = struct.Struct(">i5f")
 _OCR_METER = struct.Struct(">iii")
 _OCR_WORD_BOUNDS = struct.Struct(">4f")
@@ -227,7 +228,7 @@ class Interpreter:
         self._retry_uncertain = retry_uncertain
         if not 1 <= threads <= 32:
             raise ValueError("threads must be 1..32")
-        self.jar = Path(__file__).with_name("interpreter.jar")
+        self.jar = CORE_JAR
         if not self.jar.is_file():
             raise RuntimeError("Core JAR missing: run python scripts/build_java.py before installing from source")
         path = Path(model_path) if model_path else Path(__file__).parent / "data" / MODEL_NAME
@@ -922,7 +923,7 @@ class Interpreter:
         inferred_meter = None
         annotation_hash = corrected.raw_sha256
         numerator, denominator = meter
-        with tempfile.TemporaryDirectory(prefix="sheet-music-recognition-") as folder:
+        with tempfile.TemporaryDirectory(prefix="score-reader-page-") as folder:
             page = Path(folder) / "page.page.gz"
             output = Path(folder) / "score.json"
             write_page(page, labels, gray, annotations)

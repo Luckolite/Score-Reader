@@ -76,9 +76,9 @@ def verify_wheel(wheel, tracked, root=ROOT):
     expected = {name[4:]: root / name for name in tracked if name.startswith("src/")}
     require_portable_runtime(expected)
     package = "sheet_music_recognition/"
-    expected[package + "interpreter.jar"] = root / "src" / package / "interpreter.jar"
+    expected[package + "score-reader-core.jar"] = root / "src" / package / "score-reader-core.jar"
     data = package + "data/"
-    for model in ("music_sheets_v4_float16.tflite", "paper_field_v1.onnx", "printed-score-v11.onnx"):
+    for model in ("score-reader-v4-segmentation-float16.tflite", "paper_field_v1.onnx", "printed-score-v11.onnx"):
         expected[data + model] = root / "models" / model
     for name in ("LICENSE", "NOTICE"):
         expected[data + name] = root / name

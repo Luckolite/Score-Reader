@@ -11,7 +11,8 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE_JAR = ROOT / 'src/sheet_music_recognition/interpreter.jar'
+CORE_PATH = Path('src/sheet_music_recognition/score-reader-core.jar')
+CORE_JAR = ROOT / CORE_PATH
 
 
 def resource_snapshots(root=ROOT):
@@ -88,7 +89,7 @@ def build_core(root, work):
     identity.write_text(digest.hexdigest(), encoding='utf-8')
     (classes / meter_font_name).write_bytes(meter_font)
     compile_sources(sources, classes, work / 'javac-args.txt')
-    jar = work / 'interpreter.jar'
+    jar = work / CORE_PATH.name
     subprocess.run([jdk_tool('jar'), '--create', '--file', str(jar), '--main-class',
                     'io.github.luckolite.interpreter.Main', '-C', str(classes), '.',
                     '-C', str(root), 'LICENSE', '-C', str(root), 'NOTICE'], check=True)
@@ -96,20 +97,20 @@ def build_core(root, work):
 
 
 def main(root=ROOT):
-    target = root / 'src/sheet_music_recognition/interpreter.jar'
+    target = root / CORE_PATH
     data = target.parent / 'data'
     data.mkdir(parents=True, exist_ok=True)
     build = root / 'build'
     build.mkdir(exist_ok=True)
     inputs = (
-        'models/music_sheets_v4_float16.tflite',
+        'models/score-reader-v4-segmentation-float16.tflite',
         'models/paper_field_v1.onnx',
         'models/printed-score-v11.onnx',
         'LICENSE',
         'NOTICE',
         'examples/scale.png',
     )
-    with TemporaryDirectory(prefix='java-core-', dir=build) as folder:
+    with TemporaryDirectory(prefix='score-reader-core-', dir=build) as folder:
         work = Path(folder)
         jar = build_core(root, work)
         for name in inputs:

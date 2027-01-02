@@ -70,7 +70,7 @@ by default. Logs and results are saved under `build/test-parallel`. Omit
 For changes to the pickup-measure caller, also run this after building the JAR. Use a fresh output directory each time.
 
 ```sh
-python scripts/check_pickup_ingress.py --public . --classpath src/sheet_music_recognition/interpreter.jar --out build/pickup-ingress
+python scripts/check_pickup_ingress.py --public . --classpath src/sheet_music_recognition/score-reader-core.jar --out build/pickup-ingress
 ```
 
 ## Code style

@@ -1,4 +1,11 @@
-# Music Sheets independent v4 float16
+# Score Reader v4 segmentation model
+
+| File in `models/` | Use |
+|---|---|
+| `score-reader-v4-segmentation-float16.tflite` | Run the default page segmenter. The wheel includes this file. |
+| `score-reader-v4-checkpoint.pt` | Load the selected PyTorch checkpoint for fine-tuning. |
+| `score-reader-v4-weights.npz` | Export the trained NumPy arrays with `training/export_v4.py`. |
+| `score-reader-v3-segmentation-float16.tflite` | Reproduce earlier results with the smaller v3 segmenter. |
 
 **License:** Apache-2.0, including the weights. **Status:** experimental.
 
@@ -8,7 +15,7 @@
 | Checkpoint | Candidate24, step 8,000 selected after 10,000 updates |
 | Parameters | 1,946,503 including the auxiliary centre head |
 | Feature widths | 32, 64, 128, 256; bottleneck dilations 2 and 4 |
-| Default file | `music_sheets_v4_float16.tflite` |
+| Default file | `score-reader-v4-segmentation-float16.tflite` |
 | File size | 3,907,460 bytes |
 | SHA-256 | `92ab7c34c27cb704d95f0cde247b3611d1563fdf1c114b9f9817abb18a7b6a93` |
 | Input | float32 `[1,3,320,320]`, raw grayscale 0..255 replicated into three channels |
@@ -36,9 +43,9 @@ Ten original generated corpora provide notation examples; procedural augmentatio
 add appearance variation and nearby marks. Training used an RTX 2080 SUPER.
 
 All 32 exported calibration inputs were matched to original synthetic training-page
-crops. `weights.npz` is losslessly compressed; every array matches the original
-export. `best.pt` contains the identical selected model tensors with private paths,
-optimizer and scaler state removed. See [lineage.json](lineage.json),
+crops. The losslessly compressed NumPy arrays match the original export.
+The checkpoint preserves the selected model tensors and omits private
+paths, optimizer state and scaler state. See [lineage.json](lineage.json),
 [artifacts.json](artifacts.json) and [training.json](training.json).
 
 The [training guide](../training/README.md) covers loading, fine-tuning and export.

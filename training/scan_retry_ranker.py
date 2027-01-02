@@ -186,7 +186,7 @@ def run(checkpoint, out, split, device):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--checkpoint', type=Path, default=Path(__file__).resolve().parents[1] / 'models/best.pt')
+    parser.add_argument('--checkpoint', type=Path, default=Path(__file__).resolve().parents[1] / 'models/score-reader-v4-checkpoint.pt')
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--split', choices=['pilot', 'evaluation'], default='pilot')
     parser.add_argument('--device', choices=['cpu', 'cuda'], default='cpu')

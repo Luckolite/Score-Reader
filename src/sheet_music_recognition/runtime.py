@@ -9,6 +9,8 @@ from pathlib import Path
 from .page_processing_budget import decoder_timeout_seconds
 from ._inference_runtime import inference_interpreter, release_inference_runtime
 
+CORE_JAR = Path(__file__).with_name('score-reader-core.jar')
+
 
 def java_executable():
     if os.environ.get('JAVA_HOME'):

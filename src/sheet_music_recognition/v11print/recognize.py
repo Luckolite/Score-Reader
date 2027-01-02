@@ -69,7 +69,7 @@ class Reader(R.Interpreter):
         if decoder is not None and not callable(decoder):
             raise TypeError("Expected a callable page decoder")
         self._inprocess_decoder = decoder
-        self.jar = Path(R.__file__).with_name("interpreter.jar")
+        self.jar = R.CORE_JAR
         if decoder is None and not self.jar.is_file():
             raise RuntimeError(
                 "Core JAR missing: run python scripts/build_java.py before installing from source"
