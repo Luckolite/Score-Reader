@@ -28,7 +28,7 @@ public class DynamicLiteralComponentCropTest {
     }
 
     static void glyph(byte[] g, String text, int x, int y) throws Exception {
-        var source = GlyphResources.image("dynamic_templates/" + text + ".png");
+        var source = GlyphResources.image("dynamic_coverage/" + text + ".png");
         BufferedImage im = new BufferedImage(48, 48, BufferedImage.TYPE_BYTE_GRAY);
         var draw = im.createGraphics();
         draw.setRenderingHint(

@@ -23,7 +23,7 @@ public class MediumContrastDynamicGlyphTest {
     }
 
     private static byte[] page(String mark, int paper, int ink, boolean darkHook) throws Exception {
-        var original = GlyphResources.image("dynamic_templates/" + mark + ".png");
+        var original = GlyphResources.image("dynamic_coverage/" + mark + ".png");
         int h = 28, w = Math.round(h * original.getWidth() / (float) original.getHeight());
         var image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         Graphics2D graphics = image.createGraphics();

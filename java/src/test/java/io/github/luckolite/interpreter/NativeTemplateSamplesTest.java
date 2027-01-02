@@ -32,4 +32,21 @@ public class NativeTemplateSamplesTest {
         image.setRGB(1, 0, 0x997733);
         assertArrayEquals(new byte[] {0x33, (byte) 0x99}, NativeTemplateSamples.gray(image));
     }
+
+    @Test
+    public void packagedDynamicsApplyTheCoverageTransferExactlyOnce() throws Exception {
+        for (String name : new String[] {
+                "p", "pp", "ppp", "m", "mp", "mf", "f", "ff", "fff",
+                "fp_0", "fp_16", "fp_24", "fp_32"}) {
+            var coverage = GlyphResources.image("dynamic_coverage/" + name + ".png");
+            var template = GlyphResources.image("dynamic_templates/" + name + ".png");
+            byte[] expected = NativeTemplateSamples.gray(coverage);
+            for (int i = 0; i < expected.length; i++) {
+                double x = (expected[i] & 255) / 255.0;
+                double signal = x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055;
+                expected[i] = (byte) Math.round(255 * signal);
+            }
+            assertArrayEquals(name, expected, NativeTemplateSamples.gray(template));
+        }
+    }
 }

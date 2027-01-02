@@ -45,7 +45,7 @@ public class GlyphAcceptanceControlsTest {
     }
 
     private static BufferedImage forte() throws Exception {
-        var source = GlyphResources.image("dynamic_templates/f.png");
+        var source = GlyphResources.image("dynamic_coverage/f.png");
         int h = 28, w = Math.round(h * source.getWidth() / (float) source.getHeight());
         var image = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
         var g = image.createGraphics();
