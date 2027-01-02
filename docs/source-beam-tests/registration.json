@@ -38,6 +38,7 @@
     "RawPrimaryBeamAbsence"
   ],
   "provenance_entries_status": "REVIEWED_SOURCE_HASHES_REGISTERED",
+  "raster_archive": "java/src/test/fixtures/source-beams.zip",
   "resource_source": "java/src/test/resources/source-beams",
   "test_dependencies": "Existing JUnit/Hamcrest only; no org.json or general JSON parser",
   "production_helper_entries": {

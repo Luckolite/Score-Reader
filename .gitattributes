@@ -21,3 +21,4 @@ src/**/*.recipe -text
 models/*.onnx -text
 models/*.tflite -text
 examples/scale.png -text
+java/src/test/fixtures/*.zip -text

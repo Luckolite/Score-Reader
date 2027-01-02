@@ -19,7 +19,9 @@ dependencies and pure-JDK support; no general JSON parser or new production
 dependency is required. Android source counterparts use the normal app unit-test
 source set and the same original controls.
 
-Fixtures are under `java/src/test/resources/source-beams`. An explicit
+The manifests live in `java/src/test/resources/source-beams`. The corresponding
+rasters are stored as classpath resources in `java/src/test/fixtures/source-beams.zip`.
+The Java test runner adds both locations automatically. An explicit
 `FILES.txt` allowlist materializes classpath resources into a JUnit temporary
 folder, supporting ordinary class directories and test JARs. Original generators
 are retained under `tests/fixtures/source-beams/generators`; their hashes appear

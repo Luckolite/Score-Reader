@@ -145,21 +145,25 @@ def main(argv=None):
             raise SystemExit('Refusing to clear test classes outside the build directory')
         shutil.rmtree(classes)
     classes.mkdir(exist_ok=True)
-    resources = ROOT / 'java/src/test/resources'
-    if resources.is_dir():
-        shutil.copytree(resources, classes, dirs_exist_ok=True)
     cp = os.pathsep.join(map(str, [CORE_JAR, *jars]))
     source_list = ROOT / 'build/test-sources.txt'
     write_java_arguments(source_list, (source.relative_to(ROOT).as_posix() for source in sources))
     subprocess.run([jdk_tool('javac'), '--release', '17', '-encoding', 'UTF-8', '-cp', cp,
                     *compiler_options,
                     '-d', str(classes), '@' + str(source_list)], cwd=ROOT, check=True)
+    # Frozen rasters are ordinary resources inside ZIPs. Keep them off the
+    # compiler path and let the JVM inflate only the scenes a test requests.
+    fixtures = ROOT / 'java/src/test/fixtures'
+    runtime = os.pathsep.join(map(str, [
+        classes, cp, ROOT / 'java/src/test/resources',
+        fixtures / 'source-beams.zip', fixtures / 'boxed-rehearsal-frames.zip',
+    ]))
     if options.jobs > 1:
-        return run_parallel(jdk_tool('java'), os.pathsep.join([str(classes), cp]), class_names,
+        return run_parallel(jdk_tool('java'), runtime, class_names,
                             ROOT, options.jobs, options.heap_mb)
     # The growing regression suite exceeds Windows' command-line limit. Java 17
     # reads the same arguments from a file without splitting or omitting tests.
-    arguments = ['-cp', os.pathsep.join([str(classes), cp]),
+    arguments = ['-cp', runtime,
                  'org.junit.runner.JUnitCore',
                  *class_names]
     runner_list = ROOT / 'build/test-runner-args.txt'
