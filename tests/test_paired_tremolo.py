@@ -50,7 +50,6 @@ class TremoloExportTests(unittest.TestCase):
 
 
 import unittest
-import copy
 import struct
 from sheet_music_recognition.tremolo_performance import source_spans, pulse_windows
 from sheet_music_recognition.midi import performed_document, performance_events

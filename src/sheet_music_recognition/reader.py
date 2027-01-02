@@ -5,7 +5,6 @@ import gzip
 import hashlib
 import io
 import json
-import os
 import struct
 import subprocess
 import tempfile
@@ -21,10 +20,8 @@ from PIL import ExifTags, Image, ImageOps
 from . import _short_arena, _tile_decoder
 from ._inference_runtime import is_litert
 from ._tile_plan import (
-    affected_interval as _affected_interval,
     repeated_tile_plan as _repeated_tile_plan,
     sparse_pairs as _sparse_pairs,
-    tile_cache_plan as _tile_cache_plan,
     tile_edges as _tile_edges,
     tile_starts,
     tile_windows as _tile_windows,

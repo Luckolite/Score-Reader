@@ -5,7 +5,6 @@
 An observation or geometric model does not select a timing policy. All unbound,
 contrary and unavailable requirements remain explicit records.
 """
-import io
 from itertools import groupby
 from operator import itemgetter
 import math

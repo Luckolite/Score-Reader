@@ -3,7 +3,6 @@
 """Project decoded note events through the production Java route, without re-inference."""
 import math
 import struct
-import warnings
 from bisect import bisect_left, bisect_right
 from ._java_export_bridge import pack_measure_beats, run_json_bridge
 from ._written_bars import written_successor

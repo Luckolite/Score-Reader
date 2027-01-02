@@ -115,7 +115,6 @@ def accompaniment_pages(document):
 def accompaniment_counts(page):
     """Read the physical widths of already-proved systems, including their silent bars."""
     score = page['score']
-    size = len(page['measureBeats'])
     stops = _mixed_staff_layout.system_stops(page, system_breaks)
     counts = {n['measureIndex']: n['staffCount'] for n in score.get('notes', ())}
     counts.update(_mixed_staff_layout._braces(page, score['measures'], stops))

@@ -4,7 +4,7 @@
 import unittest
 from unittest.mock import patch
 import numpy as np
-from sheet_music_recognition import reader
+from sheet_music_recognition import _tile_plan, reader
 
 
 class FakeRuntime:
@@ -240,7 +240,7 @@ class ExactWhitePredictionCacheTest(unittest.TestCase):
         keys = [1, 2, 2, 3, 3, 1, 4, 4]
         retained = set()
         hits = []
-        for index, (key, keep) in enumerate(reader._tile_cache_plan(keys, capacity=1)):
+        for index, (key, keep) in enumerate(_tile_plan.tile_cache_plan(keys, capacity=1)):
             if key in retained:
                 hits.append(index)
             retained.discard(key)
@@ -332,7 +332,7 @@ class ExactWhitePredictionCacheTest(unittest.TestCase):
             keys = list(reader._repeated_tile_plan(gray, rows, columns))
         self.assertEqual(2, crc.call_count)
         expected = [reader.zlib.crc32(np.ascontiguousarray(gray[:, col])) for col in columns]
-        self.assertEqual(list(reader._tile_cache_plan(expected)), keys)
+        self.assertEqual(list(_tile_plan.tile_cache_plan(expected)), keys)
 
     def test_sparse_pair_limits_and_white_reference_cost(self):
         gray = np.full((320, 320 * 34), 160, np.uint8)

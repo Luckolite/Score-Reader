@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 import numpy as np
 
-from sheet_music_recognition import reader
+from sheet_music_recognition import _tile_plan, reader
 from sheet_music_recognition.runtime import inference_interpreter
 
 
@@ -132,8 +132,8 @@ class TileDecoderTest(unittest.TestCase):
             for region, box in zip(layout.regions, layout.boxes):
                 ink = image[region] != 255
                 expected = None if not ink.any() else (
-                    reader._affected_interval(ink.any(axis=1)),
-                    reader._affected_interval(ink.any(axis=0)))
+                    _tile_plan.affected_interval(ink.any(axis=1)),
+                    _tile_plan.affected_interval(ink.any(axis=0)))
                 self.assertEqual(expected, box)
 
     def test_shaded_page_keeps_certified_core_tiles_when_wide_layout_fails(self):

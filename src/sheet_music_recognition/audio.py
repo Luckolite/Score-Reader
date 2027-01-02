@@ -134,7 +134,7 @@ def _pcm_blocks(events, end_sample):
             mix = np.zeros(count, dtype=np.float64)
             # Adjacent chord voices share an envelope only while their attack
             # and release samples agree. Pitch and channel gain stay independent.
-            envelope = None
+            envelope = last_start = last_release = None
             for voice in voices:
                 channel, pitch, velocity, start, released, phase, release_expression, key_released, release_bend = voice
                 bend = release_bend if key_released else bends[channel]
